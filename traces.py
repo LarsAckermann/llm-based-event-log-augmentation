@@ -120,9 +120,3 @@ def get_unique_resources(event_log: pd.DataFrame) -> typing.List[str]:
 
 def get_unique_activities(event_log: pd.DataFrame) -> typing.List[str]:
     return event_log['concept:name'].unique().tolist()
-
-
-if __name__ == '__main__':
-    event_log = read_log('data/train.xes')
-    for t in sample_traces(event_log, 20, 'rarity'):
-        print(get_trace_flow(t))

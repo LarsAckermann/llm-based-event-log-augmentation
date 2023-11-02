@@ -1,3 +1,4 @@
 import os
 
-os.environ["OPENAI_API_KEY"] = "YOUR KEY HERE"
+def set_open_api_key() -> None:
+    os.environ["OPENAI_API_KEY"] = "<YOUR KEY HERE>"

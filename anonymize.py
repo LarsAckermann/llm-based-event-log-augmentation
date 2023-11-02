@@ -80,5 +80,3 @@ def anonymize(event_logs: typing.List[pd.DataFrame]) -> typing.List[pd.DataFrame
     return anonymized_event_logs
 
 
-event_log_df = pm4py.read_xes('D:/Data/Real_Life_Event_Logs/Helpdesk.xes')
-anonymize([event_log_df])
