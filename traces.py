@@ -97,7 +97,7 @@ def format_event_data(event: pd.Series, key: str, masking_probability=.0) -> str
 
 
 def parse_trace(formatted_trace: str, attributes: typing.List[str] = None) -> pd.DataFrame:
-    formatted_events = formatted_trace.split(' >> ')
+    formatted_events = formatted_trace.split('>>')
     case_id = f'case_{uuid.uuid4()}'
     events = [parse_event(e, case_id, attributes) for e in formatted_events]
     return pd.concat(events)
