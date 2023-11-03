@@ -1,5 +1,6 @@
 import typing
 import pandas as pd
+import anonymize
 
 
 class DummyEvent:
@@ -28,18 +29,33 @@ class DummyEventLogDFBuilder:
         )
 
 
+def example_trace() -> pd.DataFrame:
+    return (DummyEventLogDFBuilder([
+        DummyEvent(case_id='1', activity='Fill in sugar', time_stamp='2023-11-02 10:30', resource='Max'),
+        DummyEvent(case_id='1', activity='Mix all ingredients', time_stamp='2023-11-02 10:31', resource='Maya'),
+        DummyEvent(case_id='1', activity='Prepare dishes', time_stamp='2023-11-02 10:32', resource='John')])
+            .build())
+
+
 def toy_example_abstract_ab_and_c_xor_d() -> pd.DataFrame:
+    return anonymize.anonymize([toy_example_realistic_ab_and_c_xor_d()])[0]
+
+
+def toy_example_realistic_ab_and_c_xor_d() -> pd.DataFrame:
     return DummyEventLogDFBuilder([
-        DummyEvent(case_id='1', activity='A', time_stamp='2023-11-02 10:30', resource='Max'),
-        DummyEvent(case_id='1', activity='B', time_stamp='2023-11-02 10:31', resource='Max'),
-        DummyEvent(case_id='1', activity='C', time_stamp='2023-11-02 10:32', resource='Max'),
+        DummyEvent(case_id='1', activity='Print form', time_stamp='2023-11-02 10:30', resource='Max'),
+        DummyEvent(case_id='1', activity='Enter core data', time_stamp='2023-11-02 10:31', resource='Max'),
+        DummyEvent(case_id='1', activity='Fill in detail fields', time_stamp='2023-11-02 10:32', resource='Max'),
+        DummyEvent(case_id='1', activity='Send form', time_stamp='2023-11-02 10:33', resource='Max'),
 
-        DummyEvent(case_id='2', activity='A', time_stamp='2023-11-03 10:32', resource='Max'),
-        DummyEvent(case_id='2', activity='C', time_stamp='2023-11-03 10:33', resource='Max'),
-        DummyEvent(case_id='2', activity='B', time_stamp='2023-11-03 10:34', resource='Max'),
+        DummyEvent(case_id='2', activity='Print form', time_stamp='2023-11-03 10:32', resource='Max'),
+        DummyEvent(case_id='2', activity='Fill in detail fields', time_stamp='2023-11-03 10:33', resource='Max'),
+        DummyEvent(case_id='2', activity='Enter core data', time_stamp='2023-11-03 10:34', resource='Max'),
+        DummyEvent(case_id='2', activity='Send form', time_stamp='2023-11-03 10:35', resource='Max'),
 
-        DummyEvent(case_id='3', activity='A', time_stamp='2023-11-04 10:35', resource='Max'),
-        DummyEvent(case_id='3', activity='B', time_stamp='2023-11-04 10:36', resource='Max'),
-        DummyEvent(case_id='3', activity='C', time_stamp='2023-11-04 10:37', resource='Max'),
-        DummyEvent(case_id='3', activity='D', time_stamp='2023-11-04 10:38', resource='Max'),
+        DummyEvent(case_id='3', activity='Print form', time_stamp='2023-11-04 10:35', resource='Max'),
+        DummyEvent(case_id='3', activity='Enter core data', time_stamp='2023-11-04 10:36', resource='Max'),
+        DummyEvent(case_id='3', activity='Fill in detail fields', time_stamp='2023-11-04 10:37', resource='Max'),
+        DummyEvent(case_id='3', activity='Check form', time_stamp='2023-11-04 10:38', resource='Max'),
+        DummyEvent(case_id='3', activity='Send form', time_stamp='2023-11-04 10:39', resource='Max'),
     ]).build()

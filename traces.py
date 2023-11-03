@@ -2,10 +2,10 @@ import random
 import typing
 import uuid
 
+import click
 import numpy as np
 import pandas as pd
 import pm4py
-import click
 
 
 def read_log(path: str) -> pd.DataFrame:
@@ -87,7 +87,7 @@ def format_event(event: pd.Series, masking_probability=.0) -> str:
     activity = format_event_data(event, 'concept:name', masking_probability)
     resource = format_event_data(event, 'org:resource', masking_probability)
     timestamp = format_event_data(event, 'time:timestamp', masking_probability)
-    return f'"{activity}"|"{resource}"|"{timestamp}"'
+    return f'{activity}"|"{resource}"|"{timestamp}'
 
 
 def format_event_data(event: pd.Series, key: str, masking_probability=.0) -> str:
@@ -97,7 +97,13 @@ def format_event_data(event: pd.Series, key: str, masking_probability=.0) -> str
 
 
 def parse_trace(formatted_trace: str, attributes: typing.List[str] = None) -> pd.DataFrame:
-    formatted_events = formatted_trace.split('>>')
+    if formatted_trace.find('\\n'):
+        formatted_events = formatted_trace.split('\\n')
+    if formatted_trace.find('>>'):
+        formatted_events = formatted_trace.split('>>')
+    else:
+        formatted_events = formatted_trace.split(' >> ')
+
     case_id = f'case_{uuid.uuid4()}'
     events = [parse_event(e, case_id, attributes) for e in formatted_events]
     return pd.concat(events)

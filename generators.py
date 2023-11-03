@@ -105,6 +105,7 @@ class PrefixCompletionTraceGenerator(TraceGenerator):
     def _get_system_prompt(self) -> langchain.prompts.chat.SystemMessage:
         return langchain.prompts.chat.SystemMessage(content='You are a business process management expert, '
                                                             'tasked with completing event log traces.\n'
+                                                            'The following encoding description must be used.'
                                                             'Each trace consists of events, separated by >>, '
                                                             'each event consists of attributes, '
                                                             'separated by | and enclosed in ".\n'
