@@ -126,3 +126,11 @@ def get_unique_resources(event_log: pd.DataFrame) -> typing.List[str]:
 
 def get_unique_activities(event_log: pd.DataFrame) -> typing.List[str]:
     return event_log['concept:name'].unique().tolist()
+
+
+def parse_trace_from_json(trace):
+    return None
+
+
+def format_event_log(log):
+    return None
