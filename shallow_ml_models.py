@@ -60,7 +60,7 @@ def get_data_set(X):
     prefixes = []
     for trace in traces:
         for i in range(1, len(trace)):
-            prefixes.append(trace[i:])
+            prefixes.append(trace[:i])
             y.append(trace[i])
 
     X = np.zeros((len(y), 5 * 10))
