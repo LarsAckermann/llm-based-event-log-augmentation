@@ -52,7 +52,7 @@ class Loader(BasePipelineStep):
         else:
             raise ValueError(f'Archive {file_path} does not contain a .xes file')
 
-    def run(self) -> pd.DataFrame:
+    def run(self, event_data: pd.DataFrame) -> pd.DataFrame:
         if self._verbose:
             print(f' Load event log from {self._file_path}')
         if Loader.can_import_from(self._file_path):

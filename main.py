@@ -2,27 +2,32 @@
 import pandas as pd
 
 import generators
-#import openapi_key
+# import openapi_key
 import toy_examples
 import traces
 import pm4py
-from evaluation.data_quality import conformance, directly_follow_graphs
 
-if __name__ == '__main__':
+from persistence.loader import Loader
+from pipelines.pipeline import AugmentationPipeline
+from splitting.splitter import Splitter, SplitterConfiguration
+
+# from evaluation.data_quality import conformance, directly_follow_graphs
+
+
+def run_toy_example():
     complete_log = pm4py.read_xes("./data/preprocessed.xes")
     train_log = pm4py.read_xes("./data/train.xes")
     aug_log = pm4py.read_xes("./data/train_aug.xes")
 
-    directly_follow_graphs.DirectlyFollowGraphsEvaluator.apply(complete_log, train_log, aug_log)
+    # directly_follow_graphs.DirectlyFollowGraphsEvaluator.apply(complete_log, train_log, aug_log)
 
-
-    #log = pm4py.read_xes("./data/test_log.xes", return_legacy_log_object=True)
-    #model = pm4py.read_bpmn('./data/diagram_1.bpmn')
-    #conformance.ConformanceEvaluator.check_conformance_of_log(model, log)
+    # log = pm4py.read_xes("./data/test_log.xes", return_legacy_log_object=True)
+    # model = pm4py.read_bpmn('./data/diagram_1.bpmn')
+    # conformance.ConformanceEvaluator.check_conformance_of_log(model, log)
 
     exit(-1)
     # Some setup stuff (API key, pandas configuration)
-    #openapi_key.set_open_api_key()
+    # openapi_key.set_open_api_key()
     pd.set_option('display.max_columns', None)
     pd.set_option('display.max_rows', None)
 
@@ -65,3 +70,18 @@ if __name__ == '__main__':
     print(toy_example_realistic_ab_and_c_xor_d_augmented)
 
     toy_example_realistic_ab_and_c_xor_d.to_csv('./data/toy_example_realistic_ab_and_c_xor_d.csv')
+
+
+if __name__ == '__main__':
+    augmentation_pipeline = AugmentationPipeline(
+        [
+            Loader(file_path='./data/test'),
+            Splitter(
+                SplitterConfiguration(
+                    name='',
+                    training_size=0.8,
+                    by='test'
+                )
+            )
+        ]
+    )
