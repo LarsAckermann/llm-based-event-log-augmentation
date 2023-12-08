@@ -7,9 +7,31 @@ import toy_examples
 import traces
 import pm4py
 from evaluation.data_quality import conformance, directly_follow_graphs
+from pm4py.objects.log.importer.xes import importer
+
+def create_sorted_event_log(event_log_df: pd.DataFrame, by: str) -> pd.DataFrame:
+    event_log = pm4py.convert_to_event_log(event_log_df)
+
+    data = []
+    for trace in event_log:
+        if len(trace) > 0:
+            time = trace[0]['time:timestamp'] if by == 'first' else trace[-1]['time:timestamp']
+            data.append([trace.attributes['concept:name'], time])
+
+    df = pd.DataFrame(data, columns=['case_id', 'time'])
+    df = df.sort_values(by=['time']).reset_index(drop=True)
+    print(df)
+    return df
+
 
 if __name__ == '__main__':
     complete_log = pm4py.read_xes("./data/preprocessed.xes")
+
+    create_sorted_event_log(complete_log, 'first')
+
+
+
+    exit(-1)
     train_log = pm4py.read_xes("./data/train.xes")
     aug_log = pm4py.read_xes("./data/train_aug.xes")
 
