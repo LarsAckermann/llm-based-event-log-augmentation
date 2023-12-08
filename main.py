@@ -1,15 +1,18 @@
 # Keep this import to set API keys
 import pandas as pd
+import pm4py
 
 import generators
 # import openapi_key
 import toy_examples
 import traces
-import pm4py
-
 from persistence.loader import Loader
 from pipelines.pipeline import AugmentationPipeline
-from splitting.splitter import Splitter, SplitterConfiguration
+from splitting.split import Splitter, SplitterConfiguration, DummySplitter
+from augmentation.augmenter import DummyAugmentation, Augmenter
+from persistence.xes_writer import XesWriter
+from splitting.splitter.time_splitter import TimeSortingOption
+
 
 # from evaluation.data_quality import conformance, directly_follow_graphs
 
@@ -75,13 +78,21 @@ def run_toy_example():
 if __name__ == '__main__':
     augmentation_pipeline = AugmentationPipeline(
         [
-            Loader(file_path='./data/test'),
-            Splitter(
-                SplitterConfiguration(
-                    name='',
-                    training_size=0.8,
-                    by='test'
-                )
-            )
+            Loader(file_path='./data/running-example.xes'),
+            # Splitter(
+            #     splitter_config=SplitterConfiguration(
+            #         name='time',
+            #         training_size=0.8,
+            #         by=TimeSortingOption.FIRST,
+            #         repetitions=1,
+            #         seeds=[42],
+            #         folds=1
+            #     ),
+            #     target_dir='./data/test'
+            # ),
+            DummySplitter(),
+            Augmenter(augmentations=[DummyAugmentation()]),
+            XesWriter(target_dir='./data/train', file_name='train.xes')
         ]
     )
+    augmentation_pipeline.run()
