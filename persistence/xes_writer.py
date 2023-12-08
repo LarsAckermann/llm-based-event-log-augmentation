@@ -1,0 +1,23 @@
+import os
+import typing
+import pandas as pd
+import pm4py
+from tqdm import tqdm
+
+
+class XesExporter:
+
+    @staticmethod
+    def write_xes(target_dir: str, file_name: str, event_log: pd.DataFrame):
+        os.makedirs(target_dir, exist_ok=True)
+        pm4py.write_xes(event_log, os.path.join(target_dir, file_name))
+
+    @staticmethod
+    def write_xes_batch(target_dir: str, file_names: typing.List[str], event_logs: typing.List[pd.DataFrame]):
+        assert len(file_names) == len(event_logs), f'Expect file_names and event_logs to be of same size, ' \
+                                                   f'but was {len(file_names)} and {len(event_logs)}'
+
+        os.makedirs(target_dir, exist_ok=True)
+
+        for file_name, event_log in tqdm(zip(file_names, event_logs)):
+            pm4py.write_xes(event_log, os.path.join(target_dir, file_name))
