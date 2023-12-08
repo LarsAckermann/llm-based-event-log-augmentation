@@ -14,7 +14,6 @@ class Loader(BasePipelineStep):
 
     SUPPORTED_FILE_EXTENSIONS = {XES_FILE_EXTENSION, ZIP_FILE_EXTENSION, GZ_FILE_EXTENSION}
 
-
     @classmethod
     def can_import_from(cls, file_path: str) -> bool:
         if len(file_path) == 0 or os.path.exists(file_path) is not True:
