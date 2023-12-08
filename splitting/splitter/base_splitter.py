@@ -10,7 +10,7 @@ class AbstractSplitter(ABC):
         raise NotImplementedError()
 
     @staticmethod
-    def format_id() -> str:
+    def name() -> str:
         raise NotImplementedError()
 
     @staticmethod

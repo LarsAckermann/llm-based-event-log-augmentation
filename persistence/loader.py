@@ -14,9 +14,6 @@ class Loader(BasePipelineStep):
 
     SUPPORTED_FILE_EXTENSIONS = {XES_FILE_EXTENSION, ZIP_FILE_EXTENSION, GZ_FILE_EXTENSION}
 
-    def __init__(self, file_path: str, verbose=False):
-        self._file_path = file_path
-        self._verbose = verbose
 
     @classmethod
     def can_import_from(cls, file_path: str) -> bool:
@@ -52,19 +49,19 @@ class Loader(BasePipelineStep):
         else:
             raise ValueError(f'Archive {file_path} does not contain a .xes file')
 
-    def run(self) -> pd.DataFrame:
-        if self._verbose:
-            print(f' Load event log from {self._file_path}')
-        if Loader.can_import_from(self._file_path):
-            extension = os.path.splitext(self._file_path)[-1].lower()
+    def run(self, file_path: str, verbose=False) -> pd.DataFrame:
+        if verbose:
+            print(f' Load event log from {file_path}')
+        if Loader.can_import_from(file_path):
+            extension = os.path.splitext(file_path)[-1].lower()
             if extension == Loader.XES_FILE_EXTENSION:
-                return pm4py.read_xes(self._file_path)
+                return pm4py.read_xes(file_path)
             elif extension == Loader.ZIP_FILE_EXTENSION:
-                return Loader._load_from_zip_archive(self._file_path)
+                return Loader._load_from_zip_archive(file_path)
             else:
-                return Loader._load_from_gz_archive(self._file_path)
+                return Loader._load_from_gz_archive(file_path)
 
-        raise NotImplementedError(f'Could not load event log from given file {self._file_path}')
+        raise NotImplementedError(f'Could not load event log from given file {file_path}')
 
     @staticmethod
     def get_name(self) -> str:

@@ -55,7 +55,7 @@ class KFoldSplitter(AbstractSplitter):
         return True
 
     @staticmethod
-    def format_id() -> str:
+    def name() -> str:
         return 'k_fold'
 
     @staticmethod

@@ -3,7 +3,7 @@ from abc import ABC
 
 class BasePipelineStep(ABC):
 
-    def run(self):
+    def run(self, **kwargs):
         raise NotImplementedError()
 
     @staticmethod

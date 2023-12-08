@@ -60,7 +60,7 @@ class TimeSplitter(AbstractSplitter):
         return False
 
     @staticmethod
-    def format_id() -> str:
+    def name() -> str:
         return 'time'
 
     @staticmethod
