@@ -1,50 +1,36 @@
 # Keep this import to set API keys
 import pandas as pd
+import pm4py
 
 import generators
-#import openapi_key
+# import openapi_key
 import toy_examples
 import traces
-import pm4py
-from evaluation.data_quality import conformance, directly_follow_graphs
-from pm4py.objects.log.importer.xes import importer
-
-def create_sorted_event_log(event_log_df: pd.DataFrame, by: str) -> pd.DataFrame:
-    event_log = pm4py.convert_to_event_log(event_log_df)
-
-    data = []
-    for trace in event_log:
-        if len(trace) > 0:
-            time = trace[0]['time:timestamp'] if by == 'first' else trace[-1]['time:timestamp']
-            data.append([trace.attributes['concept:name'], time])
-
-    df = pd.DataFrame(data, columns=['case_id', 'time'])
-    df = df.sort_values(by=['time']).reset_index(drop=True)
-    print(df)
-    return df
+from persistence.loader import Loader
+from pipelines.pipeline import AugmentationPipeline
+from splitting.split import Splitter, SplitterConfiguration, DummySplitter
+from augmentation.augmenter import DummyAugmentation, Augmenter
+from persistence.xes_writer import XesWriter
+from splitting.splitter.time_splitter import TimeSortingOption
 
 
-if __name__ == '__main__':
+# from evaluation.data_quality import conformance, directly_follow_graphs
+
+
+def run_toy_example():
     complete_log = pm4py.read_xes("./data/preprocessed.xes")
-
-    create_sorted_event_log(complete_log, 'first')
-
-
-
-    exit(-1)
     train_log = pm4py.read_xes("./data/train.xes")
     aug_log = pm4py.read_xes("./data/train_aug.xes")
 
-    directly_follow_graphs.DirectlyFollowGraphsEvaluator.apply(complete_log, train_log, aug_log)
+    # directly_follow_graphs.DirectlyFollowGraphsEvaluator.apply(complete_log, train_log, aug_log)
 
-
-    #log = pm4py.read_xes("./data/test_log.xes", return_legacy_log_object=True)
-    #model = pm4py.read_bpmn('./data/diagram_1.bpmn')
-    #conformance.ConformanceEvaluator.check_conformance_of_log(model, log)
+    # log = pm4py.read_xes("./data/test_log.xes", return_legacy_log_object=True)
+    # model = pm4py.read_bpmn('./data/diagram_1.bpmn')
+    # conformance.ConformanceEvaluator.check_conformance_of_log(model, log)
 
     exit(-1)
     # Some setup stuff (API key, pandas configuration)
-    #openapi_key.set_open_api_key()
+    # openapi_key.set_open_api_key()
     pd.set_option('display.max_columns', None)
     pd.set_option('display.max_rows', None)
 
@@ -87,3 +73,26 @@ if __name__ == '__main__':
     print(toy_example_realistic_ab_and_c_xor_d_augmented)
 
     toy_example_realistic_ab_and_c_xor_d.to_csv('./data/toy_example_realistic_ab_and_c_xor_d.csv')
+
+
+if __name__ == '__main__':
+    augmentation_pipeline = AugmentationPipeline(
+        [
+            Loader(file_path='./data/running-example.xes'),
+            # Splitter(
+            #     splitter_config=SplitterConfiguration(
+            #         name='time',
+            #         training_size=0.8,
+            #         by=TimeSortingOption.FIRST,
+            #         repetitions=1,
+            #         seeds=[42],
+            #         folds=1
+            #     ),
+            #     target_dir='./data/test'
+            # ),
+            DummySplitter(),
+            Augmenter(augmentations=[DummyAugmentation()]),
+            XesWriter(target_dir='./data/train', file_name='train.xes')
+        ]
+    )
+    augmentation_pipeline.run()

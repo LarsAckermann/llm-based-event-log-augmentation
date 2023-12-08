@@ -42,9 +42,10 @@ class TimeSplitter(AbstractSplitter):
         return result
 
     @staticmethod
-    def create_sorted_event_log(event_log: pd.DataFrame, by: str) -> pd.DataFrame:
+    def create_sorted_event_log(event_log_df: pd.DataFrame, by: str) -> pd.DataFrame:
         assert by in TimeSplitter.SUPPORTED_SORTING
 
+        event_log = pm4py.convert_to_event_log(event_log_df)
         data = []
         for trace in event_log:
             if len(trace) > 0:
