@@ -38,7 +38,7 @@ class TimeSplitter(AbstractSplitter):
         train_log = pm4py.filter_trace_attribute_values(event_log, 'concept:name', training_cases)
         test_log = pm4py.filter_trace_attribute_values(event_log, 'concept:name', test_cases)
 
-        result.append(SplitResult(f'{TimeSplitter.format_id()}_{by}', train_log, test_log))
+        result.append(SplitResult(f'{TimeSplitter.name()}_{by}', train_log, test_log))
         return result
 
     @staticmethod
