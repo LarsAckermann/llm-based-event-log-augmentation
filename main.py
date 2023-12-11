@@ -23,9 +23,9 @@ from persistence.xes_writer import XesWriter
 
 
 def run_toy_example():
-    complete_log = pm4py.read_xes("../data/preprocessed.xes")
-    train_log = pm4py.read_xes("../data/train.xes")
-    aug_log = pm4py.read_xes("../data/train_aug.xes")
+    complete_log = pm4py.read_xes("data/preprocessed.xes")
+    train_log = pm4py.read_xes("data/train.xes")
+    aug_log = pm4py.read_xes("data/train_aug.xes")
 
     # directly_follow_graphs.DirectlyFollowGraphsEvaluator.apply(complete_log, train_log, aug_log)
 
@@ -103,7 +103,7 @@ def run_ppm_pipeline(local: bool = True):
             })],
         prediction_tasks=[PredictionTask.NEXT_ACTIVITY_PREDICTION, PredictionTask.NEXT_TIMESTAMP_PREDICTION],
         time_unit=TimeUnit.DAYS,
-        job_directory='./data/runs'
+        job_directory=r'D:Workspace\llm-based-event-log-augmentation\data\runs'
     )
 
     ppm_pipeline.run()
