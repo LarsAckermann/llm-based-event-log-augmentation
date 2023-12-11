@@ -4,7 +4,7 @@ from zipfile import ZipFile
 import gzip
 import os
 
-from pipelines.step import BasePipelineStep
+from pipelines.augmentation.step import BasePipelineStep
 
 
 class Loader(BasePipelineStep):

@@ -1,17 +1,17 @@
 import os
-import typing
 import pandas as pd
 import pm4py
 from tqdm import tqdm
 import typing
 
-from pipelines.step import BasePipelineStep
+from pipelines.augmentation.step import BasePipelineStep
+from pm4py.objects.log.obj import EventLog
 
 
 class XesExporter:
 
     @staticmethod
-    def write_xes(target_dir: str, file_name: str, event_log: pd.DataFrame):
+    def write_xes(target_dir: str, file_name: str, event_log: pd.DataFrame | EventLog):
         os.makedirs(target_dir, exist_ok=True)
         pm4py.write_xes(event_log, os.path.join(target_dir, file_name))
 

@@ -1,7 +1,7 @@
 import typing
 from abc import ABC
 
-from pipelines.step import BasePipelineStep
+from pipelines.augmentation.step import BasePipelineStep
 
 
 class BasePipeline(ABC):

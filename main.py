@@ -6,21 +6,26 @@ import generators
 # import openapi_key
 import toy_examples
 import traces
+from approaches.approach import Approach
+from creator.groundtruth_creator import PredictionTask, TimeUnit
 from persistence.loader import Loader
-from pipelines.pipeline import AugmentationPipeline
-from splitting.split import Splitter, SplitterConfiguration, DummySplitter
+from pipelines.augmentation.pipeline import AugmentationPipeline
+from pipelines.ppm.pipeline import PpmPipeline
+from profile import AbstractProfile
+from profile.local import LocalProfile
+from profile.server import ServerProfile
+from splitting.split import DummySplitter
 from augmentation.augmenter import DummyAugmentation, Augmenter
 from persistence.xes_writer import XesWriter
-from splitting.splitter.time_splitter import TimeSortingOption
 
 
 # from evaluation.data_quality import conformance, directly_follow_graphs
 
 
 def run_toy_example():
-    complete_log = pm4py.read_xes("./data/preprocessed.xes")
-    train_log = pm4py.read_xes("./data/train.xes")
-    aug_log = pm4py.read_xes("./data/train_aug.xes")
+    complete_log = pm4py.read_xes("../data/preprocessed.xes")
+    train_log = pm4py.read_xes("../data/train.xes")
+    aug_log = pm4py.read_xes("../data/train_aug.xes")
 
     # directly_follow_graphs.DirectlyFollowGraphsEvaluator.apply(complete_log, train_log, aug_log)
 
@@ -75,7 +80,39 @@ def run_toy_example():
     toy_example_realistic_ab_and_c_xor_d.to_csv('./data/toy_example_realistic_ab_and_c_xor_d.csv')
 
 
+def run_ppm_pipeline(local: bool = True):
+    if local:
+        profile = LocalProfile()
+    else:
+        profile = ServerProfile()
+
+    ppm_pipeline = PpmPipeline(
+        data_dir='D:\Workspace\llm-based-event-log-augmentation\data\event_log_1',
+        min_pref_length=2,
+
+        approaches=[Approach(
+            'Buksh',
+            'process-transformer',
+            profile.get_approach_dir('Buksh'),
+            {
+            'task': 'next_activity',
+            'epochs': 10,
+            'batch_size': 12,
+            'learning_rate': 0.001,
+            'gpu': 0,
+            })],
+        prediction_tasks=[PredictionTask.NEXT_ACTIVITY_PREDICTION, PredictionTask.NEXT_TIMESTAMP_PREDICTION],
+        time_unit=TimeUnit.DAYS,
+        job_directory='./data/runs'
+    )
+
+    ppm_pipeline.run()
+
+
 if __name__ == '__main__':
+    run_ppm_pipeline()
+
+    exit(-1)
     augmentation_pipeline = AugmentationPipeline(
         [
             Loader(file_path='./data/running-example.xes'),

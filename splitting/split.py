@@ -3,7 +3,7 @@ import typing
 
 import pandas as pd
 
-from pipelines.step import BasePipelineStep
+from pipelines.augmentation.step import BasePipelineStep
 from splitting.splitter.configuration import SplitterConfiguration
 from splitting.splitter.k_fold_splitter import KFoldSplitter
 from splitting.splitter.random_splitter import RandomSplitter

@@ -3,7 +3,7 @@ import typing
 
 import pandas as pd
 
-from pipelines.step import BasePipelineStep
+from pipelines.augmentation.step import BasePipelineStep
 
 
 class Augmentation(abc.ABC):

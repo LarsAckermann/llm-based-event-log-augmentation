@@ -1,10 +1,10 @@
-import executor.profile
+from profile import AbstractProfile
 
 
-class ServerProfile(executor.profile.AbstractProfile):
+class ServerProfile(AbstractProfile):
 
-    def __init__(self, experiment_dir: str):
-        super().__init__(experiment_dir)
+    def __init__(self):
+        super().__init__()
         self._WORKSPACE_DIR = '/home/ai4-admin/workspace/llm-augmentation-pbpm'
         self._APPROACH_DIR = '/home/ai4-admin/workspace/'
         self._APPROACHES = {

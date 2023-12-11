@@ -4,10 +4,9 @@ import os
 
 class AbstractProfile(abc.ABC):
 
-    def __init__(self, experiment_dir: str):
+    def __init__(self):
         self._WORKSPACE_DIR = ''
         self._APPROACH_DIR = ''
-        self._EXPERIMENT_DIR = experiment_dir
         self._APPROACHES = {}
         self._DATASETS = {}
 

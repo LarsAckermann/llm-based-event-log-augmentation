@@ -1,20 +1,23 @@
-import executor.profile
+import os.path
+
+from profile import AbstractProfile
 
 
-class LocalProfile(executor.profile.AbstractProfile):
+class LocalProfile(AbstractProfile):
+    approaches = {}
 
-    def __init__(self, experiment_dir: str):
-        super().__init__(experiment_dir)
+    def __init__(self):
+        super().__init__()
         self._WORKSPACE_DIR = 'D:/Workspace/llm-augmentation-pbpm'
         self._APPROACH_DIR = 'D:/PBPM_Approaches'
         self._APPROACHES = {
             'Buksh': 'processtransformer/main.py',
-            'Pasquadibisceglie': 'pasquadibisceglie/main.py',
-            'Camargo': 'camargo/main.py',
-            'Theis': 'theis/main.py',
-            'Tax': 'tax/main.py',
-            'Khan': 'khan/main.py',
-            'Mauro': 'mauro/main.py'
+            'Pasquadibisceglie': os.path.join(self._APPROACH_DIR, 'pasquadibisceglie/main.py'),
+            'Camargo': os.path.join(self._APPROACH_DIR, 'camargo/main.py'),
+            'Theis': os.path.join(self._APPROACH_DIR, 'theis/main.py'),
+            'Tax': os.path.join(self._APPROACH_DIR, 'tax/main.py'),
+            'Khan': os.path.join(self._APPROACH_DIR, 'khan/main.py'),
+            'Mauro': os.path.join(self._APPROACH_DIR, 'mauro/main.py')
         }
         self._DATASETS = {
             'BPIC15_1': 'D:/Data/Real_Life_Event_Logs/BPIC15_1.xes',
