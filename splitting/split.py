@@ -1,0 +1,80 @@
+import os
+import typing
+
+import pandas as pd
+
+from pipelines.augmentation.step import BasePipelineStep
+from splitting.splitter.configuration import SplitterConfiguration
+from splitting.splitter.k_fold_splitter import KFoldSplitter
+from splitting.splitter.random_splitter import RandomSplitter
+from splitting.splitter.time_splitter import TimeSplitter
+
+
+class Splitter(BasePipelineStep):
+
+    def __init__(self, splitter_config: SplitterConfiguration, target_dir: str, verbose=False) -> None:
+        super().__init__()
+        self._configuration = splitter_config
+        self._target_dir = target_dir
+        self._verbose = verbose
+
+    def run(self, event_data: pd.DataFrame) -> typing.Union[pd.DataFrame, typing.List[pd.DataFrame]]:
+
+        if self._verbose:
+            print(f' Start splitting the event log into training and test data')
+
+        os.makedirs(self._target_dir, exist_ok=True)
+
+        if self._configuration.name == TimeSplitter.name():
+            event_log_splitter = TimeSplitter()
+
+            assert TimeSplitter.check_configuration(self._configuration), f'TimeSplitter configuration is not correct'
+            split_result = event_log_splitter.split(event_log=event_data,
+                                                    training_size=self._configuration.training_size,
+                                                    by=self._configuration.by)
+            split_result[0].store(train_dir=os.path.join(self._target_dir, 'train.xes'),
+                                  test_dir=os.path.join(self._target_dir, 'test.xes'),
+                                  verbose=self._verbose)
+
+        elif self._configuration.name == RandomSplitter.name():
+            event_log_splitter = RandomSplitter()
+
+            assert event_log_splitter.check_configuration(
+                self._configuration), f'RandomSplitter configuration is not correct'
+            split_result = event_log_splitter.split(event_data,
+                                                    training_size=self._configuration.training_size,
+                                                    seed=self._configuration.seeds[0])
+            split_result[0].store(train_dir=os.path.join(self._target_dir, 'train.xes'),
+                                  test_dir=os.path.join(self._target_dir, 'test.xes'),
+                                  verbose=self._verbose)
+
+        elif self._configuration.name == KFoldSplitter.name():
+            event_log_splitter = KFoldSplitter()
+
+            assert event_log_splitter.check_configuration(
+                self._configuration), f'KFoldSplitter configuration is not correct'
+
+            split_result = event_log_splitter.split(event_data,
+                                                    folds=self._configuration.folds,
+                                                    seed=self._configuration.seeds[0])
+            for i, fold in enumerate(split_result):
+                fold.store(train_dir=os.path.join(self._target_dir, f'train_{i}.xes'),
+                           test_dir=os.path.join(self._target_dir, f'test_{i}.xes'),
+                           verbose=self._verbose)
+        else:
+            raise ValueError(f'Splitter with name {self._configuration.name} does not exist.')
+
+        if self._verbose:
+            print(f' Splitting done!')
+
+        return split_result[0].train_log
+
+    @staticmethod
+    def get_name() -> str:
+        return 'TrainTest Split'
+
+
+class DummySplitter(BasePipelineStep):
+    def run(self, event_data: typing.Union[typing.List[pd.DataFrame], pd.DataFrame]) -> typing.Union[
+        typing.List[pd.DataFrame], pd.DataFrame]:
+        return event_data
