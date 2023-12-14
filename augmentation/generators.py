@@ -9,68 +9,69 @@ from langchain import prompts as lc_prompts
 from langchain.chat_models import base, ChatOpenAI
 from langchain.prompts import chat as lc_chat
 
-import traces
-from model import llm_input
+import utils.event_log_utils as log_utils
+from augmentation.model import llm_input_output
+from utils import event_log_utils
 
 
-class RecurrentTraceGenerator:
-    def __init__(self, activities: typing.List[str], resources: typing.List[str], event_log: pd.DataFrame,
-                 task_description: str):
-        self._event_log = event_log
-        self._activities = activities
-        self._resources = resources
-        self._producer = ChatOpenAI(model_name="gpt-3.5-turbo", temperature=0)
-        self._history = lc_memory.ChatMessageHistory()
-        self._history.add_message(self._compose_system_message(task_description))
-
-    def _compose_system_message(self, task_description: str):
-        RecurrentTraceGenerator._check_system_message_string(task_description)
-        system_message_prompt_template = lc_prompts.SystemMessagePromptTemplate(template=task_description,
-                                                                                input_variables=['event_log',
-                                                                                                 'activities',
-                                                                                                 'resources'
-                                                                                                 ])
-        system_prompt = system_message_prompt_template.format(event_log=traces.format_event_log(self._event_log),
-                                                              activities=self._activities,
-                                                              resources=self._resources)
-        return lc_chat.SystemMessage(template=system_prompt)
-
-    @staticmethod
-    def _check_system_message_string(task_description: str):
-        assert task_description, '"task_description" must not be empty or null"'
-        assert '{event_log}' in task_description, 'Placeholder "event_log" missing!'
-        assert '{activities}' in task_description, 'Placeholder "activities" missing!'
-        assert '{resources}' in task_description, 'Placeholder "resources" missing!'
-
-    @staticmethod
-    def format_input_trace(input_trace: pd.DataFrame) -> str:
-        raise NotImplementedError()
-
-    def add_examples(self, example_traces: typing.List[pd.DataFrame], masking_probability: float):
-        for trace in example_traces:
-            example_trace_as_string = traces.format_trace(trace, masking_probability)
-            self._history.add_ai_message ...
-
-    # TODO: Replace with sampling from a set of traces?
-    @staticmethod
-    def get_prompt(input_trace: pd.DataFrame) -> base.BaseMessage:
-        input_trace_as_string = traces.format_trace(input_trace, 0.0)
-        return llm_input.input_prompt_template(input_trace_as_string)
-
-    def generate_traces(self, input_trace: pd.DataFrame) -> typing.Tuple[str, pd.DataFrame]:
-        prompt = RecurrentTraceGenerator.get_prompt(input_trace)
-
-        print('~~~~~~~~~~~~~~~~~~~')
-        print(f'System: {self._history.messages[0]}')
-
-        for message in self._history.messages[1:]:
-            print('~~~~~~~~~~~~~~~~~~~~')
-            print(f'{message.type}: {message}')
-
-        self._history.add_message(prompt)
-        trace = self._producer(self._history.messages).content
-
-        return trace, traces.parse_trace_from_json(trace)
+# class RecurrentTraceGenerator:
+#     def __init__(self, activities: typing.List[str], resources: typing.List[str], event_log: pd.DataFrame,
+#                  task_description: str):
+#         self._event_log = event_log
+#         self._activities = activities
+#         self._resources = resources
+#         self._producer = ChatOpenAI(model_name="gpt-3.5-turbo", temperature=0)
+#         self._history = lc_memory.ChatMessageHistory()
+#         self._history.add_message(self._compose_system_message(task_description))
+#
+#     def _compose_system_message(self, task_description: str):
+#         RecurrentTraceGenerator._check_system_message_string(task_description)
+#         system_message_prompt_template = lc_prompts.SystemMessagePromptTemplate(template=task_description,
+#                                                                                 input_variables=['event_log',
+#                                                                                                  'activities',
+#                                                                                                  'resources'
+#                                                                                                  ])
+#         system_prompt = system_message_prompt_template.format(event_log=log_utils.format_event_log(self._event_log),
+#                                                               activities=self._activities,
+#                                                               resources=self._resources)
+#         return lc_chat.SystemMessage(template=system_prompt)
+#
+#     @staticmethod
+#     def _check_system_message_string(task_description: str):
+#         assert task_description, '"task_description" must not be empty or null"'
+#         assert '{event_log}' in task_description, 'Placeholder "event_log" missing!'
+#         assert '{activities}' in task_description, 'Placeholder "activities" missing!'
+#         assert '{resources}' in task_description, 'Placeholder "resources" missing!'
+#
+#     @staticmethod
+#     def format_input_trace(input_trace: pd.DataFrame) -> str:
+#         raise NotImplementedError()
+#
+#     def add_examples(self, example_traces: typing.List[pd.DataFrame], masking_probability: float):
+#         for trace in example_traces:
+#             example_trace_as_string = log_utils.format_trace(trace, masking_probability)
+#             self._history.add_ai_message...
+#
+#     # TODO: Replace with sampling from a set of traces?
+#     @staticmethod
+#     def get_prompt(input_trace: pd.DataFrame) -> base.BaseMessage:
+#         input_trace_as_string = log_utils.format_trace(input_trace, 0.0)
+#         return llm_input.input_prompt_template(input_trace_as_string)
+#
+#     def generate_traces(self, input_trace: pd.DataFrame) -> typing.Tuple[str, pd.DataFrame]:
+#         prompt = RecurrentTraceGenerator.get_prompt(input_trace)
+#
+#         print('~~~~~~~~~~~~~~~~~~~')
+#         print(f'System: {self._history.messages[0]}')
+#
+#         for message in self._history.messages[1:]:
+#             print('~~~~~~~~~~~~~~~~~~~~')
+#             print(f'{message.type}: {message}')
+#
+#         self._history.add_message(prompt)
+#         trace = self._producer(self._history.messages).content
+#
+#         return trace, log_utils.parse_trace_from_json(trace)
 
 
 class TraceGenerator(abc.ABC):
@@ -89,7 +90,7 @@ class TraceGenerator(abc.ABC):
         for trace in example_traces:
             human_message = f'{self.format_input_trace(trace)}'
             messages.append(langchain.prompts.chat.HumanMessage(content=human_message, example=True))
-            messages.append(langchain.prompts.chat.AIMessage(content=traces.format_trace(trace), example=True))
+            messages.append(langchain.prompts.chat.AIMessage(content=log_utils.format_trace(trace), example=True))
 
         human_message = f'{self.format_input_trace(input_trace)}'
         messages.append(langchain.prompts.chat.HumanMessage(content=human_message))
@@ -116,7 +117,7 @@ class TraceGenerator(abc.ABC):
 
         trace = self._producer(prompt).content
 
-        return trace, traces.parse_trace(trace)
+        return trace, log_utils.parse_trace(trace)
 
 
 class SynthesizerTraceGenerator(TraceGenerator):
@@ -135,7 +136,7 @@ class SynthesizerTraceGenerator(TraceGenerator):
 
     @staticmethod
     def format_input_trace(input_trace: pd.DataFrame) -> str:
-        return traces.format_trace(input_trace)
+        return log_utils.format_trace(input_trace)
 
 
 class UnMaskTraceGenerator(TraceGenerator):
@@ -162,7 +163,7 @@ class UnMaskTraceGenerator(TraceGenerator):
 
     @staticmethod
     def format_input_trace(input_trace: pd.DataFrame) -> str:
-        return traces.format_trace(input_trace, masking_probability=.25)
+        return log_utils.format_trace(input_trace, masking_probability=.25)
 
 
 class PrefixCompletionTraceGenerator(TraceGenerator):
@@ -196,4 +197,4 @@ class PrefixCompletionTraceGenerator(TraceGenerator):
 
     @staticmethod
     def format_input_trace(input_trace: pd.DataFrame) -> str:
-        return traces.format_trace(traces.get_trace_prefix(input_trace))
+        return log_utils.format_trace(event_log_utils.get_trace_prefix(input_trace))
