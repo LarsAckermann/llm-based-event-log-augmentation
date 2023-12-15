@@ -120,7 +120,7 @@ def run_augmentation_pipeline():
             Loader(file_path='./data/running-example.xes'),
             Splitter(
                 splitter_config=SplitterConfiguration(
-                    name='time',
+                    name='train_only',
                     training_size=0.8,
                     by=TimeSortingOption.FIRST,
                     repetitions=1,

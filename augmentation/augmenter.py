@@ -1,5 +1,6 @@
 import abc
 import dataclasses
+import json
 import typing
 from operator import itemgetter
 from typing import Any
@@ -55,7 +56,8 @@ class Augmentation(abc.ABC):
         )
 
     def get_input_message(self, input_trace: pd.DataFrame) -> BaseMessage:
-        input_trace_as_string = event_log_utils.format_trace(input_trace, 0.0)
+        input_trace_for_llm = event_log_utils.format_trace_for_llm(input_trace, 0.0)
+        input_trace_as_string = input_trace_for_llm.to_json()
         return llm_input_output.create_input_message_prompt_template(self._output_parser).format(
             input=input_trace_as_string)
 

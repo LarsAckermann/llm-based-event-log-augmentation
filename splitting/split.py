@@ -8,6 +8,7 @@ from splitting.splitter.configuration import SplitterConfiguration
 from splitting.splitter.k_fold_splitter import KFoldSplitter
 from splitting.splitter.random_splitter import RandomSplitter
 from splitting.splitter.time_splitter import TimeSplitter
+from splitting.splitter.train_only_splitter import TrainOnlySplitter
 
 
 class Splitter(BasePipelineStep):
@@ -61,6 +62,9 @@ class Splitter(BasePipelineStep):
                 fold.store(train_dir=os.path.join(self._target_dir, f'train_{i}.xes'),
                            test_dir=os.path.join(self._target_dir, f'test_{i}.xes'),
                            verbose=self._verbose)
+        elif self._configuration.name == TrainOnlySplitter.name():
+            event_log_splitter = TrainOnlySplitter()
+            split_result = event_log_splitter.split(event_data)
         else:
             raise ValueError(f'Splitter with name {self._configuration.name} does not exist.')
 
