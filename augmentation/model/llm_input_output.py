@@ -7,7 +7,7 @@ import langchain.pydantic_v1 as lc_pydantic_v1
 import pandas as pd
 from langchain.prompts import chat as lc_chat
 
-input_prompt_template = lc_chat.HumanMessagePromptTemplate(template='Input:\n {input}')
+from utils import event_log_utils
 
 
 @dataclasses.dataclass
@@ -41,12 +41,25 @@ class EventLogOutputSchema(lc_pydantic.BaseModel):
         description='Collection of traces forming a set of process executions')
 
 
-def input_prompt_template(input_as_string: str,
-                          output_parser: lc_pydantic.PydanticOutputParser) -> lc_chat.BaseMessage:
-    prompt = lc_prompts.HumanMessagePromptTemplate(
-        template=input_prompt_template,
+def create_system_message(task_description: TaskDescription, activities: typing.List[str], resources: typing.List[str],
+                          event_log: pd.DataFrame) -> lc_chat.BaseMessage:
+    system_message_prompt_template = lc_prompts.SystemMessagePromptTemplate.from_template(
+        template=task_description.system_prompt,
+        input_variables=['event_log', 'activities', 'resources'])
+    system_message = system_message_prompt_template.format(
+        event_log=event_log_utils.format_event_log(event_log),
+        activities=activities,
+        resources=resources)
+    return system_message
+
+
+def create_input_message_prompt_template(
+        output_parser: lc_pydantic.PydanticOutputParser) -> lc_prompts.HumanMessagePromptTemplate:
+    template = lc_prompts.PromptTemplate(
+        template='Input:\n {input}',
         input_variables=['input'],
         partial_variables={'format_instructions': output_parser.get_format_instructions()}
     )
-
-    return prompt.format(input=input_as_string)
+    return lc_prompts.HumanMessagePromptTemplate.from_template('{input}', partial_variables={
+        'format_instructions': output_parser.get_format_instructions()})
+    # return input_prompt_template.format(input=input_as_string)

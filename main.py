@@ -2,12 +2,12 @@
 import pandas as pd
 import pm4py
 
-from augmentation import generators
+# from augmentation import generators
 import openapi_key
 import utils.event_log_utils as log_utils
 from augmentation.model.llm_input_output import TaskDescription
 from experiment.prompts import TaskPrompts
-from utils import toy_examples, event_log_utils
+# from utils import toy_examples, event_log_utils
 from approaches.approach import Approach
 from augmentation.augmenter import Augmenter, ZeroShotLLMAugmentation, AugmentationConfig
 from creator.groundtruth_creator import PredictionTask, TimeUnit
@@ -25,61 +25,61 @@ from splitting.splitter.time_splitter import TimeSortingOption
 # from evaluation.data_quality import conformance, directly_follow_graphs
 
 
-def run_toy_example():
-    complete_log = pm4py.read_xes("data/preprocessed.xes")
-    train_log = pm4py.read_xes("data/train.xes")
-    aug_log = pm4py.read_xes("data/train_aug.xes")
-
-    # directly_follow_graphs.DirectlyFollowGraphsEvaluator.apply(complete_log, train_log, aug_log)
-
-    # log = pm4py.read_xes("./data/test_log.xes", return_legacy_log_object=True)
-    # model = pm4py.read_bpmn('./data/diagram_1.bpmn')
-    # conformance.ConformanceEvaluator.check_conformance_of_log(model, log)
-
-    # Some setup stuff (API key, pandas configuration)
-    # openapi_key.set_open_api_key()
-    pd.set_option('display.max_columns', None)
-    pd.set_option('display.max_rows', None)
-
-    # ABSTRACT TOY EXAMPLE
-    toy_example_abstract_ab_and_c_xor_d = toy_examples.toy_example_abstract_ab_and_c_xor_d()
-    from_prefix_generator = generators.PrefixCompletionTraceGenerator(
-        activities=log_utils.get_activities(toy_example_abstract_ab_and_c_xor_d),
-        resources=log_utils.get_resources(toy_example_abstract_ab_and_c_xor_d),
-    )
-    toy_example_abstract_ab_and_c_xor_d_augmented = from_prefix_generator.generate_trace([
-        toy_examples.example_trace()
-    ], pd.DataFrame.from_dict(
-        data={'row1': ['4', 'A', '2023-11-10 10:44', 'Max']},
-        orient='index',
-        columns=['case:concept:name',
-                 'concept:name',
-                 'time:timestamp',
-                 'org:resource']
-    ))
-    print(toy_example_abstract_ab_and_c_xor_d_augmented)
-
-    toy_example_abstract_ab_and_c_xor_d.to_csv('./data/toy_example_abstract_ab_and_c_xor_d.csv')
-
-    # REALISTIC TOY EXAMPLE
-    toy_example_realistic_ab_and_c_xor_d = toy_examples.toy_example_realistic_ab_and_c_xor_d()
-    from_prefix_generator2 = generators.PrefixCompletionTraceGenerator(
-        activities=log_utils.get_unique_activities(toy_example_realistic_ab_and_c_xor_d),
-        resources=log_utils.get_unique_resources(toy_example_realistic_ab_and_c_xor_d),
-    )
-    toy_example_realistic_ab_and_c_xor_d_augmented = from_prefix_generator2.generate_trace([
-        toy_examples.example_trace()
-    ], pd.DataFrame.from_dict(
-        data={'row1': ['4', 'Print form', '2023-11-10 10:44', 'Max']},
-        orient='index',
-        columns=['case:concept:name',
-                 'concept:name',
-                 'time:timestamp',
-                 'org:resource']
-    ))
-    print(toy_example_realistic_ab_and_c_xor_d_augmented)
-
-    toy_example_realistic_ab_and_c_xor_d.to_csv('./data/toy_example_realistic_ab_and_c_xor_d.csv')
+# def run_toy_example():
+#     complete_log = pm4py.read_xes("data/preprocessed.xes")
+#     train_log = pm4py.read_xes("data/train.xes")
+#     aug_log = pm4py.read_xes("data/train_aug.xes")
+#
+#     # directly_follow_graphs.DirectlyFollowGraphsEvaluator.apply(complete_log, train_log, aug_log)
+#
+#     # log = pm4py.read_xes("./data/test_log.xes", return_legacy_log_object=True)
+#     # model = pm4py.read_bpmn('./data/diagram_1.bpmn')
+#     # conformance.ConformanceEvaluator.check_conformance_of_log(model, log)
+#
+#     # Some setup stuff (API key, pandas configuration)
+#     # openapi_key.set_open_api_key()
+#     pd.set_option('display.max_columns', None)
+#     pd.set_option('display.max_rows', None)
+#
+#     # ABSTRACT TOY EXAMPLE
+#     toy_example_abstract_ab_and_c_xor_d = toy_examples.toy_example_abstract_ab_and_c_xor_d()
+#     from_prefix_generator = generators.PrefixCompletionTraceGenerator(
+#         activities=log_utils.get_activities(toy_example_abstract_ab_and_c_xor_d),
+#         resources=log_utils.get_resources(toy_example_abstract_ab_and_c_xor_d),
+#     )
+#     toy_example_abstract_ab_and_c_xor_d_augmented = from_prefix_generator.generate_trace([
+#         toy_examples.example_trace()
+#     ], pd.DataFrame.from_dict(
+#         data={'row1': ['4', 'A', '2023-11-10 10:44', 'Max']},
+#         orient='index',
+#         columns=['case:concept:name',
+#                  'concept:name',
+#                  'time:timestamp',
+#                  'org:resource']
+#     ))
+#     print(toy_example_abstract_ab_and_c_xor_d_augmented)
+#
+#     toy_example_abstract_ab_and_c_xor_d.to_csv('./data/toy_example_abstract_ab_and_c_xor_d.csv')
+#
+#     # REALISTIC TOY EXAMPLE
+#     toy_example_realistic_ab_and_c_xor_d = toy_examples.toy_example_realistic_ab_and_c_xor_d()
+#     from_prefix_generator2 = generators.PrefixCompletionTraceGenerator(
+#         activities=log_utils.get_unique_activities(toy_example_realistic_ab_and_c_xor_d),
+#         resources=log_utils.get_unique_resources(toy_example_realistic_ab_and_c_xor_d),
+#     )
+#     toy_example_realistic_ab_and_c_xor_d_augmented = from_prefix_generator2.generate_trace([
+#         toy_examples.example_trace()
+#     ], pd.DataFrame.from_dict(
+#         data={'row1': ['4', 'Print form', '2023-11-10 10:44', 'Max']},
+#         orient='index',
+#         columns=['case:concept:name',
+#                  'concept:name',
+#                  'time:timestamp',
+#                  'org:resource']
+#     ))
+#     print(toy_example_realistic_ab_and_c_xor_d_augmented)
+#
+#     toy_example_realistic_ab_and_c_xor_d.to_csv('./data/toy_example_realistic_ab_and_c_xor_d.csv')
 
 
 def run_ppm_pipeline(local: bool = True):

@@ -32,8 +32,8 @@ class Splitter(BasePipelineStep):
             split_result = event_log_splitter.split(event_log=event_data,
                                                     training_size=self._configuration.training_size,
                                                     by=self._configuration.by)
-            split_result[0].store(train_dir=os.path.join(self._target_dir, 'train.xes'),
-                                  test_dir=os.path.join(self._target_dir, 'test.xes'),
+            split_result[0].store(train_dir=self._target_dir,
+                                  test_dir=self._target_dir,
                                   verbose=self._verbose)
 
         elif self._configuration.name == RandomSplitter.name():
