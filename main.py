@@ -3,7 +3,7 @@ import pandas as pd
 import pm4py
 
 # from augmentation import generators
-import openapi_key
+#import openapi_key
 import utils.event_log_utils as log_utils
 from augmentation.model.llm_input_output import TaskDescription
 from experiment.prompts import TaskPrompts
@@ -120,7 +120,7 @@ def run_augmentation_pipeline():
             Loader(file_path='./data/running-example.xes'),
             Splitter(
                 splitter_config=SplitterConfiguration(
-                    name='train_only',
+                    name='time',
                     training_size=0.8,
                     by=TimeSortingOption.FIRST,
                     repetitions=1,
@@ -144,6 +144,6 @@ def run_augmentation_pipeline():
 
 if __name__ == '__main__':
     # run_ppm_pipeline()
-    openapi_key.set_open_api_key()
+    #openapi_key.set_open_api_key()
     run_augmentation_pipeline()
     # run_toy_example()

@@ -2,6 +2,7 @@ import os
 import typing
 
 import pandas as pd
+import pm4py
 
 from pipelines.augmentation.step import BasePipelineStep
 from splitting.splitter.configuration import SplitterConfiguration
@@ -71,7 +72,7 @@ class Splitter(BasePipelineStep):
         if self._verbose:
             print(f' Splitting done!')
 
-        return split_result[0].train_log
+        return pm4py.convert_to_dataframe(split_result[0].train_log)
 
     @staticmethod
     def get_name() -> str:
