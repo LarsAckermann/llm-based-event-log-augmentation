@@ -59,7 +59,7 @@ class EventLogOutputSchema(lc_pydantic.BaseModel):
                           sort_keys=True, indent=4)
 
 
-def create_system_message(task_description: TaskDescription, activities: typing.List[str], resources: typing.List[str],
+def create_system_message(task_description: TaskDescription, activities: typing.Set[str], resources: typing.List[str],
                           event_log: pd.DataFrame) -> lc_chat.BaseMessage:
     system_message_prompt_template = lc_prompts.SystemMessagePromptTemplate.from_template(
         template=task_description.system_prompt,
@@ -70,6 +70,8 @@ def create_system_message(task_description: TaskDescription, activities: typing.
         event_log=event_log_as_string,
         activities=activities,
         resources=resources)
+
+    print(f'System message: {system_message}')
     return system_message
 
 

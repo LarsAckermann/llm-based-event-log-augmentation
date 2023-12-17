@@ -1,7 +1,9 @@
 # Keep this import to set API keys
 import pandas as pd
 import pm4py
+from langchain import globals as lc_globals
 
+import openapi_key
 # from augmentation import generators
 #import openapi_key
 import utils.event_log_utils as log_utils
@@ -112,6 +114,9 @@ def run_ppm_pipeline(local: bool = True):
 
 
 def run_augmentation_pipeline():
+    lc_globals.set_debug(True)
+    lc_globals.set_verbose(True)
+
     pd.set_option('display.max_columns', None)
     pd.set_option('display.max_rows', None)
 
@@ -132,11 +137,11 @@ def run_augmentation_pipeline():
             Augmenter(augmentations=[
                 AugmentationConfig(
                     augmentation=ZeroShotLLMAugmentation,
-                    task_description=TaskDescription(system_prompt=TaskPrompts.prefix_simple.value),
+                    task_description=TaskDescription(system_prompt=TaskPrompts.prefix_simple_single_trace.value),
                     model_name='gpt-3.5-turbo'
                 )
             ]),
-            XesWriter(target_dir='./data/train', file_name='train.xes')
+            XesWriter(target_dir='./data/train', file_name='train_aug.xes')
         ]
     )
     augmentation_pipeline.run()
@@ -144,6 +149,6 @@ def run_augmentation_pipeline():
 
 if __name__ == '__main__':
     # run_ppm_pipeline()
-    #openapi_key.set_open_api_key()
+    openapi_key.set_open_api_key()
     run_augmentation_pipeline()
     # run_toy_example()

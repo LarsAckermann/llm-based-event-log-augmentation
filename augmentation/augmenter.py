@@ -18,20 +18,20 @@ from pydantic import BaseModel
 from pydantic.v1 import BaseModel
 
 from augmentation.model import llm_input_output
-from augmentation.model.llm_input_output import EventLogOutputSchema, TaskDescription
+from augmentation.model.llm_input_output import EventLogOutputSchema, TaskDescription, TraceOutputSchema
 from augmentation.utils import conversion
 from pipelines.augmentation.step import BasePipelineStep
 from utils import event_log_utils
 
 
 class Augmentation(abc.ABC):
-    def __init__(self, activities: typing.List[str], resources: typing.List[str], event_log: pd.DataFrame,
+    def __init__(self, activities: typing.Set[str], resources: typing.List[str], event_log: pd.DataFrame,
                  task_description: TaskDescription, model_name: str):
         self._model = ChatOpenAI(model_name=model_name)
         self._activities = activities
         self._resources = resources
         self._event_log = event_log
-        self._output_parser = lc_output_parsers.PydanticOutputParser(pydantic_object=EventLogOutputSchema)
+        self._output_parser = lc_output_parsers.PydanticOutputParser(pydantic_object=TraceOutputSchema)
         self._memory = lc_memory.ConversationBufferMemory(return_messages=True)
         self._chat = self.compose_chat(self._output_parser, self._model, task_description)
 
@@ -46,6 +46,7 @@ class Augmentation(abc.ABC):
                 llm_input_output.create_input_message_prompt_template(output_parser=output_parser)
             ]
         )
+        print(f'Format instructions: {output_parser.get_format_instructions()}')
         return (
                 lc_runnable.RunnablePassthrough.assign(
                     history=lc_runnable.RunnableLambda(self._memory.load_memory_variables) | itemgetter("history")
@@ -79,7 +80,8 @@ class Augmentation(abc.ABC):
         )
 
         # augmented_log = self._model(self._history.messages).content
-        return conversion.log_to_dataframe(augmented_log)
+        augmented_trace = conversion.trace_to_dataframe(augmented_log)
+        return pd.concat([self._event_log, augmented_trace])
 
 
 @dataclasses.dataclass
@@ -97,15 +99,16 @@ class Augmenter(BasePipelineStep):
 
     def run(self, event_data: typing.Union[typing.List[pd.DataFrame], pd.DataFrame]) -> typing.Union[
         typing.List[pd.DataFrame], pd.DataFrame]:
-        activities = []
-        resources = []
+        activities = event_log_utils.get_activities(event_log=event_data)
+        resources = event_log_utils.get_resources(event_log=event_data)
         # TODO: Assertion just for testing purposes ... make clean!
         assert isinstance(event_data, pd.DataFrame)
         all_augmentations = []
         for aug in self._augmentations:
             augmenter = aug.augmentation(activities=activities, resources=resources, event_log=event_data,
                                          task_description=aug.task_description, model_name=aug.model_name)
-            all_augmentations.append(augmenter.augment(event_data))
+            all_augmentations.append(augmenter.augment(
+                event_log_utils.sample_traces(event_log=event_data, num_samples=1, strategy='rarity')[0]))
         return all_augmentations
 
 
@@ -120,7 +123,7 @@ class ZeroShotLLMAugmentation(Augmentation):
 
 
 class FewShotLLMAugmentation(Augmentation):
-    def __init__(self, activities: typing.List[str], resources: typing.List[str], event_log: pd.DataFrame,
+    def __init__(self, activities: typing.Set[str], resources: typing.List[str], event_log: pd.DataFrame,
                  task_description: TaskDescription, model_name: str):
         super().__init__(activities=activities, resources=resources, event_log=event_log,
                          task_description=task_description, model_name=model_name)

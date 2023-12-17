@@ -106,7 +106,10 @@ def format_event(event: pd.Series, masking_probability=.0) -> str:
 def format_event_data(event: pd.Series, key: str, masking_probability=.0) -> str:
     if random.random() < masking_probability:
         return '?'
-    return event[key]
+    event_data_attribute = event[key]
+    if not isinstance(event_data_attribute, str):
+        event_data_attribute = str(event_data_attribute)
+    return event_data_attribute
 
 
 def format_event_log_for_llm(event_log: pd.DataFrame, masking_probability=.0) -> EventLogOutputSchema:
