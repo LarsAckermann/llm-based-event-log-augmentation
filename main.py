@@ -137,7 +137,7 @@ def run_augmentation_pipeline():
             Augmenter(augmentations=[
                 AugmentationConfig(
                     augmentation=ZeroShotLLMAugmentation,
-                    task_description=TaskDescription(system_prompt=TaskPrompts.prefix_simple_single_trace.value),
+                    task_description=TaskDescription(system_prompt=TaskPrompts.prefix_simple_multi_trace.value),
                     model_name='gpt-3.5-turbo'
                 )
             ]),
