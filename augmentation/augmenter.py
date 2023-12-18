@@ -1,26 +1,22 @@
 import abc
 import dataclasses
-import json
 import typing
 from operator import itemgetter
 from typing import Any
 
 import pandas as pd
 from langchain import memory as lc_memory
-from langchain import output_parsers as lc_output_parsers
 from langchain import prompts as lc_prompts
+from langchain import schema as lc_schema
 from langchain.callbacks import get_openai_callback
-from langchain.chat_models import base, ChatOpenAI
-
-from langchain.prompts import chat as lc_chat
-from langchain.chains import base as lc_chains
+from langchain.chat_models import ChatOpenAI
 from langchain.schema import runnable as lc_runnable, BaseMessage
-from pydantic import BaseModel
 from pydantic.v1 import BaseModel
 
 from augmentation.model import llm_input_output
-from augmentation.model.llm_input_output import EventLogOutputSchema, TaskDescription, TraceOutputSchema
-from augmentation.utils import conversion
+from augmentation.model.llm_input_output import TaskDescription
+from augmentation.utils import input_formatter
+from augmentation.utils.output_parser import CompactEventChainOutputParser
 from pipelines.augmentation.step import BasePipelineStep
 from utils import event_log_utils
 
@@ -32,11 +28,11 @@ class Augmentation(abc.ABC):
         self._activities = activities
         self._resources = resources
         self._event_log = event_log
-        self._output_parser = lc_output_parsers.PydanticOutputParser(pydantic_object=TraceOutputSchema)
+        self._output_parser = CompactEventChainOutputParser()
         self._memory = lc_memory.ConversationBufferMemory(return_messages=True)
         self._chat = self.compose_chat(self._output_parser, self._model, task_description)
 
-    def compose_chat(self, output_parser: lc_output_parsers.PydanticOutputParser, model: ChatOpenAI,
+    def compose_chat(self, output_parser: lc_schema.BaseOutputParser, model: ChatOpenAI,
                      task_description: TaskDescription) -> lc_runnable.RunnableSerializable[
         dict, BaseModel | BaseModel | Any]:
         conversation_prompt = lc_prompts.ChatPromptTemplate.from_messages(
@@ -58,10 +54,9 @@ class Augmentation(abc.ABC):
         )
 
     def get_input_message(self, input_trace: pd.DataFrame) -> BaseMessage:
-        input_trace_for_llm = event_log_utils.format_trace_for_llm(input_trace, 0.0)
-        input_trace_as_string = input_trace_for_llm.to_json()
+        input_trace_for_llm = input_formatter.format_trace(input_trace, 0.0)
         return llm_input_output.create_input_message_prompt_template(self._output_parser).format(
-            input=input_trace_as_string)
+            input=input_trace_for_llm)
 
     def augment(self, trace_to_augment: pd.DataFrame) -> pd.DataFrame:
         prompt = self.get_input_message(trace_to_augment)
@@ -82,9 +77,8 @@ class Augmentation(abc.ABC):
             )
 
         # augmented_log = self._model(self._history.messages).content
-        augmented_trace = conversion.trace_to_dataframe(augmented_log)
         print(cb)
-        return pd.concat([self._event_log, augmented_trace])
+        return pd.concat([self._event_log, augmented_log])
 
 
 @dataclasses.dataclass
