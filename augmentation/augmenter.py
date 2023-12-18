@@ -9,6 +9,7 @@ import pandas as pd
 from langchain import memory as lc_memory
 from langchain import output_parsers as lc_output_parsers
 from langchain import prompts as lc_prompts
+from langchain.callbacks import get_openai_callback
 from langchain.chat_models import base, ChatOpenAI
 
 from langchain.prompts import chat as lc_chat
@@ -73,14 +74,16 @@ class Augmentation(abc.ABC):
         #     print(f'{message.type}: {message}')
 
         # self._history.add_message(prompt)
-        augmented_log = self._chat.invoke(
-            {
-                'input': prompt
-            }
-        )
+        with get_openai_callback() as cb:
+            augmented_log = self._chat.invoke(
+                {
+                    'input': prompt
+                }
+            )
 
         # augmented_log = self._model(self._history.messages).content
         augmented_trace = conversion.trace_to_dataframe(augmented_log)
+        print(cb)
         return pd.concat([self._event_log, augmented_trace])
 
 
