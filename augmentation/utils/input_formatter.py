@@ -7,11 +7,10 @@ from augmentation.model.output_schema import EventLogOutputSchema, TraceOutputSc
 
 # FORMAT A LOG AS STRING:
 def format_event_log(event_log: pd.DataFrame, masking_probability=.0) -> str:
-    event_log_output = ''
+    traces = []
     for case_id, trace in event_log.groupby(by='case:concept:name'):
-        trace_for_llm = format_trace(trace, masking_probability)
-        '\n'.join(trace_for_llm)
-    return event_log_output
+        traces.append(format_trace(trace, masking_probability))
+    return '\n'.join(traces)
 
 
 def format_trace(trace: pd.DataFrame, masking_probability=.0) -> str:
@@ -26,7 +25,7 @@ def format_event(event: pd.Series, masking_probability=.0) -> str:
     activity = format_event_data(event, 'concept:name', masking_probability)
     resource = format_event_data(event, 'org:resource', masking_probability)
     timestamp = format_event_data(event, 'time:timestamp', masking_probability)
-    return f'{activity}"|"{resource}"|"{timestamp}'
+    return f'"{activity}"|"{resource}"|"{timestamp}"'
 
 
 def format_event_data(event: pd.Series, key: str, masking_probability=.0) -> str:

@@ -41,8 +41,11 @@ def create_system_message(task_description: TaskDescription, activities: typing.
 
 
 def create_input_message_prompt_template(
-        output_parser: lc_schema.BaseOutputParser) -> lc_prompts.HumanMessagePromptTemplate:
-    return lc_prompts.HumanMessagePromptTemplate.from_template('{format_instructions}\nInput:\n{input}',
-                                                               partial_variables={
-                                                                   'format_instructions':
-                                                                       output_parser.get_format_instructions()})
+        parser: lc_schema.BaseOutputParser, input_trace: str) -> lc_schema.BaseMessage:
+    input_prompt_template = lc_prompts.HumanMessagePromptTemplate.from_template(
+        '{format_instructions}\nInput:\n{input}',
+        input_variables=['format_instructions', 'input'],
+        partial_variables={
+            'format_instructions':
+                parser.get_format_instructions()})
+    return input_prompt_template.format(input=input_trace, format_instructions=parser.get_format_instructions())

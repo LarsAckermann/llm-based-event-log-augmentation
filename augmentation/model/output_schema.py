@@ -11,7 +11,7 @@ attributes = ['concept:name', 'org:resource', 'time:timestamp', 'case:concept:na
 
 
 class EventOutputSchema(lc_pydantic.BaseModel):
-    event_data: typing.List[typing.Union[str, datetime]] = lc_pydantic_v1.Field(
+    event_data: typing.List[typing.Union[str, datetime.datetime]] = lc_pydantic_v1.Field(
         description='Array of event details in the form [<activity>, <resource>, <timestamp>]')
 
     # activity: str = lc_pydantic_v1.Field('One working step in a process')

@@ -40,7 +40,6 @@ class Augmentation(abc.ABC):
                 llm_input_output.create_system_message(task_description=task_description, activities=self._activities,
                                                        resources=self._resources, event_log=self._event_log),
                 lc_prompts.MessagesPlaceholder(variable_name="history"),
-                llm_input_output.create_input_message_prompt_template(output_parser=output_parser)
             ]
         )
         print(f'Format instructions: {output_parser.get_format_instructions()}')
@@ -55,8 +54,8 @@ class Augmentation(abc.ABC):
 
     def get_input_message(self, input_trace: pd.DataFrame) -> BaseMessage:
         input_trace_for_llm = input_formatter.format_trace(input_trace, 0.0)
-        return llm_input_output.create_input_message_prompt_template(self._output_parser).format(
-            input=input_trace_for_llm)
+        return llm_input_output.create_input_message_prompt_template(parser=self._output_parser,
+                                                                     input_trace=input_trace_for_llm)
 
     def augment(self, trace_to_augment: pd.DataFrame) -> pd.DataFrame:
         prompt = self.get_input_message(trace_to_augment)
@@ -104,8 +103,13 @@ class Augmenter(BasePipelineStep):
         for aug in self._augmentations:
             augmenter = aug.augmentation(activities=activities, resources=resources, event_log=event_data,
                                          task_description=aug.task_description, model_name=aug.model_name)
+
+            # TODO: This is a first trial with a prefix equal to an existing trace. Change this by composing trace prefixes.
             all_augmentations.append(augmenter.augment(
                 event_log_utils.sample_traces(event_log=event_data, num_samples=1, strategy='rarity')[0]))
+            # TODO: This is a first trial without any prefix. Change this by composing trace prefixes.
+            # all_augmentations.append(augmenter.augment(
+            #     pd.DataFrame())
         return all_augmentations
 
 
