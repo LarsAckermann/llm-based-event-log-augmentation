@@ -5,12 +5,14 @@ from operator import itemgetter
 from typing import Any
 
 import pandas as pd
+import tiktoken
 from langchain import memory as lc_memory
 from langchain import prompts as lc_prompts
 from langchain import schema as lc_schema
 from langchain.callbacks import get_openai_callback
 from langchain.chat_models import ChatOpenAI
 from langchain.schema import runnable as lc_runnable, BaseMessage
+from langchain.text_splitter import RecursiveCharacterTextSplitter
 from pydantic.v1 import BaseModel
 
 from augmentation.model import llm_input_output
@@ -30,26 +32,30 @@ class Augmentation(abc.ABC):
         self._event_log = event_log
         self._output_parser = CompactEventChainOutputParser()
         self._memory = lc_memory.ConversationBufferMemory(return_messages=True)
-        self._chat = self.compose_chat(self._output_parser, self._model, task_description)
+        self._chat = self.compose_chat(task_description)
 
-    def compose_chat(self, output_parser: lc_schema.BaseOutputParser, model: ChatOpenAI,
-                     task_description: TaskDescription) -> lc_runnable.RunnableSerializable[
+    def compose_chat(self, task_description: TaskDescription) -> lc_runnable.RunnableSerializable[
         dict, BaseModel | BaseModel | Any]:
+        context_message = llm_input_output.create_system_message(task_description=task_description,
+                                                                 activities=self._activities,
+                                                                 resources=self._resources, event_log=self._event_log)
+        print(
+            f'System message\'s number of tokens: {tiktoken.encoding_for_model(self._model.model_name).encode(context_message.content).__len__()}')
+
         conversation_prompt = lc_prompts.ChatPromptTemplate.from_messages(
             [
-                llm_input_output.create_system_message(task_description=task_description, activities=self._activities,
-                                                       resources=self._resources, event_log=self._event_log),
+                context_message,
                 lc_prompts.MessagesPlaceholder(variable_name="history"),
             ]
         )
-        print(f'Format instructions: {output_parser.get_format_instructions()}')
+        print(f'Format instructions: {self._output_parser.get_format_instructions()}')
         return (
                 lc_runnable.RunnablePassthrough.assign(
                     history=lc_runnable.RunnableLambda(self._memory.load_memory_variables) | itemgetter("history")
                 )
                 | conversation_prompt
-                | model
-                | output_parser
+                | self._model
+                | self._output_parser
         )
 
     def get_input_message(self, input_trace: pd.DataFrame) -> BaseMessage:

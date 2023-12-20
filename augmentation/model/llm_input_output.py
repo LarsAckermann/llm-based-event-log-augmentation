@@ -7,6 +7,7 @@ from langchain import schema as lc_schema
 from langchain.prompts import chat as lc_chat
 
 from augmentation.utils import input_formatter
+import tiktoken
 
 
 @dataclasses.dataclass
@@ -21,14 +22,15 @@ class TaskDescription:
         assert sys_prompt, '"task_description" must not be empty or null"'
         assert '{event_log}' in sys_prompt, 'Placeholder "event_log" missing!'
         assert '{activities}' in sys_prompt, 'Placeholder "activities" missing!'
-        assert '{resources}' in sys_prompt, 'Placeholder "resources" missing!'
+        # assert '{resources}' in sys_prompt, 'Placeholder "resources" missing!'
 
 
 def create_system_message(task_description: TaskDescription, activities: typing.Set[str], resources: typing.List[str],
                           event_log: pd.DataFrame) -> lc_chat.BaseMessage:
     system_message_prompt_template = lc_prompts.SystemMessagePromptTemplate.from_template(
         template=task_description.system_prompt,
-        input_variables=['event_log', 'activities', 'resources'])
+        # input_variables=['event_log', 'activities', 'resources'])
+        input_variables=['event_log', 'activities'])
 
     event_log_as_string = input_formatter.format_event_log(event_log)
     system_message = system_message_prompt_template.format(

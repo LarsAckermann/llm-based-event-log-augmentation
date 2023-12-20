@@ -18,14 +18,15 @@ def format_trace(trace: pd.DataFrame, masking_probability=.0) -> str:
     for event in trace.iterrows():
         formatted_event = format_event(event[1], masking_probability)
         formatted_events.append(formatted_event)
-    return ' >> '.join(formatted_events)
+    return ' > '.join(formatted_events)
 
 
 def format_event(event: pd.Series, masking_probability=.0) -> str:
     activity = format_event_data(event, 'concept:name', masking_probability)
-    resource = format_event_data(event, 'org:resource', masking_probability)
+    # resource = format_event_data(event, 'org:resource', masking_probability)
     timestamp = format_event_data(event, 'time:timestamp', masking_probability)
-    return f'"{activity}"|"{resource}"|"{timestamp}"'
+    # return f'{activity}|{resource}|{timestamp}'
+    return f'{activity}|{timestamp}'
 
 
 def format_event_data(event: pd.Series, key: str, masking_probability=.0) -> str:
