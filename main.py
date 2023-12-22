@@ -24,6 +24,7 @@ from profile.server import ServerProfile
 from splitting.split import Splitter
 from splitting.splitter.configuration import SplitterConfiguration
 from splitting.splitter.time_splitter import TimeSortingOption
+from utils import event_log_utils
 
 
 # from evaluation.data_quality import conformance, directly_follow_graphs
@@ -124,7 +125,7 @@ def run_augmentation_pipeline():
 
     augmentation_pipeline = AugmentationPipeline(
         [
-            Loader(file_path='./data/Helpdesk.xes'),
+            Loader(file_path='./data/plg_scarcity_processed (1).xes'),
             Splitter(
                 splitter_config=SplitterConfiguration(
                     name='time',
@@ -139,7 +140,7 @@ def run_augmentation_pipeline():
             Augmenter(augmentations=[
                 AugmentationConfig(
                     augmentation=ZeroShotLLMAugmentation,
-                    task_description=TaskDescription(system_prompt=TaskPrompts.prefix_simple_multi_trace.value),
+                    task_description=TaskDescription(system_prompt=TaskPrompts.prefix_oversimplified_multi_trace.value),
                     model_name='gpt-3.5-turbo'
                 )
             ]),
@@ -153,8 +154,7 @@ if __name__ == '__main__':
     # run_ppm_pipeline()
     openapi_key.set_open_api_key()
     run_augmentation_pipeline()
-
-    # result_text = f'register request|2010-12-30 10:02:00+00:00 > examine thoroughly|2010-12-31 09:06:00+00:00 > check ticket|2011-01-05 14:12:00+00:00 > decide|2011-01-06 10:18:00+00:00 > reject request|2011-01-07 13:24:00+00:00 > reinitiate request|2011-01-07 14:30:00+00:00 > examine casually|2011-01-07 15:36:00+00:00 > check ticket|2011-01-10 10:42:00+00:00 > decide|2011-01-11 10:48:00+00:00 > pay compensation|2011-01-15 15:24:00+00:00\\nregister request|2010-12-30 10:32:00+00:00 > check ticket|2010-12-30 11:12:00+00:00 > examine casually|2010-12-30 13:16:00+00:00 > decide|2011-01-05 10:22:00+00:00 > pay compensation|2011-01-08 11:05:00+00:00 > reinitiate request|2011-01-08 12:11:00+00:00 > examine thoroughly|2011-01-08 13:17:00+00:00 > check ticket|2011-01-10 08:23:00+00:00 > decide|2011-01-12 08:29:00+00:00 > pay compensation|2011-01-16 13:05:00+00:00\\nregister request|2010-12-30 13:32:00+00:00 > examine casually|2010-12-30 14:06:00+00:00 > check ticket|2010-12-30 15:34:00+00:00 > decide|2011-01-06 08:18:00+00:00 > reinitiate request|2011-01-06 11:18:00+00:00 > examine thoroughly|2011-01-06 12:06:00+00:00 > check ticket|2011-01-08 10:43:00+00:00 > decide|2011-01-09 08:55:00+00:00 > pay compensation|2011-01-15 09:45:00+00:00 > reinitiate request|2011-01-15 10:51:00+00:00 > examine casually|2011-01-15 11:57:00+00:00 > check ticket|2011-01-18 07:03:00+00:00 > decide|2011-01-20 07:09:00+00:00 > reject request|2011-01-21 10:15:00+00:00\\nregister request|2011-01-06 08:02:00+00:00 > examine casually|2011-01-07 09:16:00+00:00 > check ticket|2011-01-08 10:22:00+00:00 > decide|2011-01-10 12:28:00+00:00 > reinitiate request|2011-01-11 15:18:00+00:00 > check ticket|2011-01-14 13:33:00+00:00 > examine casually|2011-01-16 14:50:00+00:00 > decide|2011-01-19 10:18:00+00:00 > reinitiate request|2011-01-20 11:48:00+00:00 > examine casually|2011-01-21 08:06:00+00:00 > check ticket|2011-01-21 10:34:00+00:00 > decide|2011-01-23 12:12:00+00:00 > reject request|2011-01-24 13:56:00+00:00 > reinitiate request|2011-01-24 15:02:00+00:00 > examine thoroughly|2011-01-24 16:08:00+00:00 > check ticket|2011-01-27 11:14:00+00:00 > decide|2011-01-29 11:20:00+00:00 > pay compensation|2011-02-03 15:56:00+00:00'
+    # result_text = f'Formular entwerfen|1970-01-01 00:00:00+00:00 > Formular ausdrucken|1970-01-01 02:18:25.374941+00:00 > Stammdaten eintragen|1970-01-01 03:18:17.994291+00:00 > Maßnahmen ausfüllen|1970-01-01 06:42:28.124650+00:00 > Formular kontrollieren (optional)|1970-01-01 07:16:02.035459+00:00 > Formular versenden|1970-01-01 07:50:11.392652+00:00 > Formular kontrollieren (optional)|1970-01-01 08:20:11.392652+00:00 > Formular versenden|1970-01-01 08:50:11.392652+00:00\nFormular entwerfen|1970-01-01 00:00:00+00:00 > Formular ausdrucken|1970-01-01 02:18:25.374941+00:00 > Stammdaten eintragen|1970-01-01 03:18:17.994291+00:00 > Maßnahmen ausfüllen|1970-01-01 06:42:28.124650+00:00 > Formular kontrollieren (optional)|1970-01-01 07:16:02.035459+00:00 > Formular versenden|1970-01-01 07:50:11.392652+00:00 > Formular versenden|1970-01-01 08:20:11.392652+00:00 > Formular versenden|1970-01-01 08:50:11.392652+00:00\nFormular entwerfen|1970-01-01 00:00:00+00:00 > Formular ausdrucken|1970-01-01 02:18:25.374941+00:00 > Stammdaten eintragen|1970-01-01 03:18:17.994291+00:00 > Maßnahmen ausfüllen|1970-01-01 06:42:28.124650+00:00 > Formular kontrollieren (optional)|1970-01-01 07:16:02.035459+00:00 > Formular kontrollieren (optional)|1970-01-01 07:46:02.035459+00:00 > Formular kontrollieren (optional)|1970-01-01 08:16:02.035459+00:00 > Formular versenden|1970-01-01 08:46:02.035459+00:00\nFormular entwerfen|1970-01-01 00:00:00+00:00 > Formular ausdrucken|1970-01-01 02:18:25.374941+00:00 > Stammdaten eintragen|1970-01-01 03:18:17.994291+00:00 > Maßnahmen ausfüllen|1970-01-01 06:42:28.124650+00:00 > Formular kontrollieren (optional)|1970-01-01 07:16:02.035459+00:00 > Formular kontrollieren (optional)|1970-01-01 07:46:02.035459+00:00 > Formular versenden|1970-01-01 08:16:02.035459+00:00 > Formular versenden|1970-01-01 08:46:02.035459+00:00 > Formular versenden|1970-01-01 09:16:02.035459+00:00\nFormular entwerfen|1970-01-01 00:00:00+00:00 > Formular ausdrucken|1970-01-01 02:18:25.374941+00:00 > Stammdaten eintragen|1970-01-01 03:18:17.994291+00:00 > Maßnahmen ausfüllen|1970-01-01 06:42:28.124650+00:00 > Formular kontrollieren (optional)|1970-01-01 07:16:02.035459+00:00 > Formular kontrollieren (optional)|1970-01-01 07:46:02.035459+00:00 > Formular versenden|1970-01-01 08:16:02.035459+00:00 > Formular versenden|1970-01-01 08:46:02.035459+00:00 > Formular versenden|1970-01-01 09:16:02.035459+00:00 > Formular versenden|1970-01-01 09:46:02.035459+00:00'
     # result = Generation(text=result_text)
     # parser = output_parser.CompactEventChainOutputParser()
     # parsing_result = parser.parse(result_text)

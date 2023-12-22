@@ -18,7 +18,10 @@ def get_activities(event_log: pd.DataFrame) -> typing.Set[str]:
 
 
 def get_resources(event_log: pd.DataFrame) -> typing.List[str]:
-    return event_log['org:resource'].unique().tolist()
+    if 'org:resource' in event_log.columns:
+        return event_log['org:resource'].unique().tolist()
+    else:
+        return []
 
 
 def sample_traces(event_log: pd.DataFrame, num_samples: int, strategy: str) -> typing.List[pd.DataFrame]:

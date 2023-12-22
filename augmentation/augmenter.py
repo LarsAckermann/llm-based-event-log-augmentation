@@ -41,7 +41,8 @@ class Augmentation(abc.ABC):
                                                                  resources=self._resources, event_log=self._event_log)
         print(
             f'System message\'s number of tokens: {tiktoken.encoding_for_model(self._model.model_name).encode(context_message.content).__len__()}')
-
+        time_millis = '1703065137544'
+        print(f'Number of tokens Time Millis: {tiktoken.encoding_for_model(self._model.model_name).encode(time_millis).__len__()} ')
         conversation_prompt = lc_prompts.ChatPromptTemplate.from_messages(
             [
                 context_message,
@@ -111,11 +112,10 @@ class Augmenter(BasePipelineStep):
                                          task_description=aug.task_description, model_name=aug.model_name)
 
             # TODO: This is a first trial with a prefix equal to an existing trace. Change this by composing trace prefixes.
-            all_augmentations.append(augmenter.augment(
-                event_log_utils.sample_traces(event_log=event_data, num_samples=1, strategy='rarity')[0]))
-            # TODO: This is a first trial without any prefix. Change this by composing trace prefixes.
             # all_augmentations.append(augmenter.augment(
-            #     pd.DataFrame())
+            #     event_log_utils.sample_traces(event_log=event_data, num_samples=1, strategy='rarity')[0]))
+            # TODO: This is a first trial without any prefix. Change this by composing trace prefixes.
+            all_augmentations.append(augmenter.augment(pd.DataFrame()))
         return all_augmentations
 
 
