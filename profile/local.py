@@ -16,7 +16,7 @@ class LocalProfile(AbstractProfile):
             'Camargo': os.path.join(self._APPROACH_DIR, 'camargo/main.py'),
             'Theis': os.path.join(self._APPROACH_DIR, 'theis-pydream/main.py'),
             'Tax': os.path.join(self._APPROACH_DIR, 'tax/main.py'),
-            'Khan': os.path.join(self._APPROACH_DIR, 'khan/main.py'),
+            'Khan': os.path.join(self._APPROACH_DIR, 'pbpm-khan/main.py'),
             'Mauro': os.path.join(self._APPROACH_DIR, 'mauro/main.py')
         }
         self._DATASETS = {
