@@ -204,7 +204,7 @@ if __name__ == '__main__':
     ]
 
     run_ppm_pipeline(approaches=approaches,
-                     data_dir=r'D:\Workspace\llm-based-event-log-augmentation\data\small_log',
+                     data_dir=r'D:\Workspace\llm-based-event-log-augmentation\data\small_exp',
                      result_dir=r'D:\Workspace\llm-based-event-log-augmentation\data\runs',
                      min_pref_length=2)
 

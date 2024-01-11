@@ -83,24 +83,37 @@ class TrainStep(BasePipelineStep):
         self._data_dir = data_dir
         self._job_directory = job_directory
 
+    @staticmethod
+    def parse_file_name(file_name: str) -> str:
+        parts = file_name.split('_')
+        assert len(parts) == 2, f'Incorrect format, expected a file name of form train_augfactor'
+        return parts[1].split('.')[0]
+
     def run(self):
         train_runs = [f for f in os.listdir(self._data_dir)
                       if os.path.isfile(os.path.join(self._data_dir, f)) and f.startswith('train')]
         test_samples = os.path.join(self._data_dir, 'test_pref.xes')
         complete_log = os.path.join(self._data_dir, 'preprocessed.xes')
 
-        jobs = []
-        for approach in self._approaches:
-            approach_dir = os.path.join(self._data_dir, approach.name)
-            os.makedirs(approach_dir, exist_ok=True)
+        augmentation_factors = []
+        for train_file in train_runs:
+            augmentation_factors.append(TrainStep.parse_file_name(train_file))
 
-            for train_file in train_runs:
+        jobs = []
+        for aug_factor in augmentation_factors:
+            aug_dir = os.path.join(self._data_dir, aug_factor)
+            os.makedirs(aug_dir, exist_ok=True)
+
+            for approach in self._approaches:
+                approach_dir = os.path.join(aug_dir, approach.name)
+                os.makedirs(approach_dir, exist_ok=True)
+
                 jobs.append(Job(
                     approach=approach,
                     dataset='',
                     iteration=0,
                     fold=0,
-                    path_training_file=os.path.join(self._data_dir, train_file),
+                    path_training_file=os.path.join(self._data_dir, f'train_{aug_factor}.xes'),
                     path_test_file=test_samples,
                     path_complete_log=complete_log,
                     job_directory=approach_dir,
