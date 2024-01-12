@@ -42,7 +42,7 @@ class CompactEventChainOutputParser(lc_schema.BaseOutputParser[pd.DataFrame]):
             return self._parse_log(text)
         except ValueError as e:
             name = pd.DataFrame.__name__
-            msg = f"Failed to parse {name} from completion {text}. Got: {e}"
+            msg = f"Failed to parse {name} from completion: {text}. Got: {e}"
             raise lc_schema.OutputParserException(msg, llm_output=text)
 
     def get_format_instructions(self) -> str:

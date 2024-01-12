@@ -27,7 +27,7 @@ class TaskPrompts(Enum):
     {event_log}"""
 
     prefix_oversimplified_multi_trace = """You are a process mining expert, tasked with completing event log traces.\n
-    Task: Generate 5 traces so that they are similar to those in the current event log, but at the same time unique. 
+    Task: Generate {amount} traces so that they are similar to those in the current event log, but at the same time unique. 
     Rigorously follow the output format instructions! You should not change the given trace prefix if one is given, 
     only add more events. Try to recognize patterns from the event data provided to generate valid traces not yet seen in the given event log.
     Try to figure out unseen activity orderings that are likely to be valid, too. Consider activity names when making your decisions.

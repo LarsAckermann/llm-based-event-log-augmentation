@@ -1,5 +1,6 @@
 import abc
 import dataclasses
+import math
 import typing
 from operator import itemgetter
 from typing import Any
@@ -8,11 +9,9 @@ import pandas as pd
 import tiktoken
 from langchain import memory as lc_memory
 from langchain import prompts as lc_prompts
-from langchain import schema as lc_schema
 from langchain.callbacks import get_openai_callback
 from langchain.chat_models import ChatOpenAI
 from langchain.schema import runnable as lc_runnable, BaseMessage
-from langchain.text_splitter import RecursiveCharacterTextSplitter
 from pydantic.v1 import BaseModel
 
 from augmentation.model import llm_input_output
@@ -25,7 +24,7 @@ from utils import event_log_utils
 
 class Augmentation(abc.ABC):
     def __init__(self, activities: typing.Set[str], resources: typing.List[str], event_log: pd.DataFrame,
-                 task_description: TaskDescription, model_name: str):
+                 task_description: TaskDescription, model_name: str, number_of_output_traces: int):
         self._model = ChatOpenAI(model_name=model_name)
         self._activities = activities
         self._resources = resources
@@ -33,16 +32,16 @@ class Augmentation(abc.ABC):
         self._output_parser = CompactEventChainOutputParser()
         self._memory = lc_memory.ConversationBufferMemory(return_messages=True)
         self._chat = self.compose_chat(task_description)
+        self._number_of_output_traces = number_of_output_traces
 
     def compose_chat(self, task_description: TaskDescription) -> lc_runnable.RunnableSerializable[
         dict, BaseModel | BaseModel | Any]:
         context_message = llm_input_output.create_system_message(task_description=task_description,
                                                                  activities=self._activities,
-                                                                 resources=self._resources, event_log=self._event_log)
+                                                                 resources=self._resources, event_log=self._event_log,
+                                                                 number_of_output_traces=self._number_of_output_traces)
         print(
             f'System message\'s number of tokens: {tiktoken.encoding_for_model(self._model.model_name).encode(context_message.content).__len__()}')
-        time_millis = '1703065137544'
-        print(f'Number of tokens Time Millis: {tiktoken.encoding_for_model(self._model.model_name).encode(time_millis).__len__()} ')
         conversation_prompt = lc_prompts.ChatPromptTemplate.from_messages(
             [
                 context_message,
@@ -92,6 +91,7 @@ class AugmentationConfig:
     augmentation: typing.Type[Augmentation]
     task_description: TaskDescription
     model_name: str
+    augmentation_factor: float
 
 
 class Augmenter(BasePipelineStep):
@@ -109,14 +109,32 @@ class Augmenter(BasePipelineStep):
         all_augmentations = []
         for aug in self._augmentations:
             augmenter = aug.augmentation(activities=activities, resources=resources, event_log=event_data,
-                                         task_description=aug.task_description, model_name=aug.model_name)
-
+                                         task_description=aug.task_description, model_name=aug.model_name,
+                                         number_of_output_traces=number_of_output_traces)
+            augmentation_result = Augmenter.partition_trace_generation(augmenter, event_data)
             # TODO: This is a first trial with a prefix equal to an existing trace. Change this by composing trace prefixes.
             # all_augmentations.append(augmenter.augment(
             #     event_log_utils.sample_traces(event_log=event_data, num_samples=1, strategy='rarity')[0]))
             # TODO: This is a first trial without any prefix. Change this by composing trace prefixes.
             all_augmentations.append(augmenter.augment(pd.DataFrame()))
         return all_augmentations
+
+    @staticmethod
+    def partition_trace_generation(aug: Augmentation, event_data: pd.DataFrame) -> typing.List[int]:
+        """
+        Returns a list specifying the number of traces to generate per step.
+        """
+        number_of_output_traces = math.ceil(aug.augmentation_factor * len(event_data)) - len(event_data)
+        # TODO: Calculate this based on the maximum trace length and a heuristic including a safety buffer
+        max_number_of_traces_per_iteration = 10
+        number_of_iterations = math.ceil(number_of_output_traces / max_number_of_traces_per_iteration)
+        number_of_traces_for_last_iteration = number_of_output_traces - number_of_iterations * max_number_of_traces_per_iteration
+
+        traces_per_iteration = [max_number_of_traces_per_iteration] * number_of_iterations
+        if number_of_traces_for_last_iteration > 0:
+            traces_per_iteration.append(number_of_traces_for_last_iteration)
+
+        return traces_per_iteration
 
 
 class DummyAugmentation(Augmentation):

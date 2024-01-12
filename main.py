@@ -1,4 +1,6 @@
 # Keep this import to set API keys
+from enum import Enum
+
 import pandas as pd
 import pm4py
 from langchain import globals as lc_globals
@@ -29,6 +31,9 @@ from utils import event_log_utils
 
 # from evaluation.data_quality import conformance, directly_follow_graphs
 
+class GPT_MODELS(Enum):
+    GPT_3_5 = 'gpt-3.5-turbo'
+    GPT_4 = 'gpt-4-1106-preview'
 
 # def run_toy_example():
 #     complete_log = pm4py.read_xes("data/preprocessed.xes")
@@ -141,7 +146,8 @@ def run_augmentation_pipeline():
                 AugmentationConfig(
                     augmentation=ZeroShotLLMAugmentation,
                     task_description=TaskDescription(system_prompt=TaskPrompts.prefix_oversimplified_multi_trace.value),
-                    model_name='gpt-3.5-turbo'
+                    model_name=GPT_MODELS.GPT_3_5.value,
+                    augmentation_factor=1.2
                 )
             ]),
             XesWriter(target_dir='./data/train', file_name='train_aug.xes')

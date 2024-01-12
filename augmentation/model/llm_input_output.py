@@ -26,17 +26,18 @@ class TaskDescription:
 
 
 def create_system_message(task_description: TaskDescription, activities: typing.Set[str], resources: typing.List[str],
-                          event_log: pd.DataFrame) -> lc_chat.BaseMessage:
+                          event_log: pd.DataFrame, number_of_output_traces: int) -> lc_chat.BaseMessage:
     system_message_prompt_template = lc_prompts.SystemMessagePromptTemplate.from_template(
         template=task_description.system_prompt,
         # input_variables=['event_log', 'activities', 'resources'])
-        input_variables=['event_log', 'activities'])
+        input_variables=['number_of_output_traces', 'event_log', 'activities'])
 
     event_log_as_string = input_formatter.format_event_log(event_log)
     system_message = system_message_prompt_template.format(
         event_log=event_log_as_string,
         activities=activities,
-        resources=resources)
+        amount=number_of_output_traces)
+        # resources=resources)
 
     print(f'System message: {system_message}')
     return system_message
