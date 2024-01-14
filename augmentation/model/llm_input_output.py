@@ -7,7 +7,6 @@ from langchain import schema as lc_schema
 from langchain.prompts import chat as lc_chat
 
 from augmentation.utils import input_formatter
-import tiktoken
 
 
 @dataclasses.dataclass
@@ -26,7 +25,7 @@ class TaskDescription:
 
 
 def create_system_message(task_description: TaskDescription, activities: typing.Set[str], resources: typing.List[str],
-                          event_log: pd.DataFrame, number_of_output_traces: int) -> lc_chat.BaseMessage:
+                          event_log: pd.DataFrame) -> lc_chat.BaseMessage:
     system_message_prompt_template = lc_prompts.SystemMessagePromptTemplate.from_template(
         template=task_description.system_prompt,
         # input_variables=['event_log', 'activities', 'resources'])
@@ -36,19 +35,58 @@ def create_system_message(task_description: TaskDescription, activities: typing.
     system_message = system_message_prompt_template.format(
         event_log=event_log_as_string,
         activities=activities,
-        amount=number_of_output_traces)
-        # resources=resources)
+        # resources=resources
+    )
 
     print(f'System message: {system_message}')
     return system_message
 
 
-def create_input_message_prompt_template(
-        parser: lc_schema.BaseOutputParser, input_trace: str) -> lc_schema.BaseMessage:
-    input_prompt_template = lc_prompts.HumanMessagePromptTemplate.from_template(
-        '{format_instructions}\nInput:\n{input}',
-        input_variables=['format_instructions', 'input'],
-        partial_variables={
-            'format_instructions':
-                parser.get_format_instructions()})
-    return input_prompt_template.format(input=input_trace, format_instructions=parser.get_format_instructions())
+def create_input_message_prompt_template_with_format_instructions(
+        parser: lc_schema.BaseOutputParser, input_trace: str,
+        number_of_traces_to_generate: int) -> lc_schema.BaseMessage:
+
+    """
+    Generates an input message that continues a previously started generation chain. Only use when already started
+    a conversation with output format instructions (see create_input_message_prompt_template_with_format_instructions).
+    :param input_trace: An optional prefix to complete via augmentation.
+    :param number_of_traces_to_generate: Number of traces aka size of the output.
+    :return: An input message for continuing a previously started generation chain.
+    """
+
+    if not input_trace:
+        input_prompt_template = lc_prompts.HumanMessagePromptTemplate.from_template(
+            '{format_instructions}\nNow generate {amount} traces!',
+            input_variables=['format_instructions', 'amount'],
+            partial_variables={
+                'format_instructions':
+                    parser.get_format_instructions()})
+    else:
+        input_prompt_template = lc_prompts.HumanMessagePromptTemplate.from_template(
+            '{format_instructions}\nNow generate {amount} traces for the following input:\n{input}',
+            input_variables=['format_instructions', 'input', 'amount'],
+            partial_variables={
+                'format_instructions':
+                    parser.get_format_instructions()})
+    return input_prompt_template.format(input=input_trace, amount=number_of_traces_to_generate,
+                                        format_instructions=parser.get_format_instructions())
+
+
+def create_continuation_input_message_prompt_template(input_trace: str,
+                                                      number_of_traces_to_generate: int) -> lc_schema.BaseMessage:
+    """
+    Generates an input message that continues a previously started generation chain. Only use when already started
+    a conversation with output format instructions (see create_input_message_prompt_template_with_format_instructions).
+    :param input_trace: An optional prefix to complete via augmentation.
+    :param number_of_traces_to_generate: Number of traces aka size of the output.
+    :return: An input message for continuing a previously started generation chain.
+    """
+    if not input_trace:
+        input_prompt_template = lc_prompts.HumanMessagePromptTemplate.from_template(
+            'Now generate {amount} traces!',
+            input_variables=['input', 'amount'])
+    else:
+        input_prompt_template = lc_prompts.HumanMessagePromptTemplate.from_template(
+            'Now generate {amount} traces for the following input:\n{input}',
+            input_variables=['input', 'amount'])
+    return input_prompt_template.format(input=input_trace, amount=number_of_traces_to_generate)

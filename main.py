@@ -2,21 +2,17 @@
 from enum import Enum
 
 import pandas as pd
-import pm4py
 from langchain import globals as lc_globals
-from langchain.schema import Generation
 
 import openapi_key
-# from augmentation import generators
-#import openapi_key
-import utils.event_log_utils as log_utils
-from augmentation.model.llm_input_output import TaskDescription
-from augmentation.utils import output_parser
-from experiment.prompts import TaskPrompts
 # from utils import toy_examples, event_log_utils
 from approaches.approach import Approach
 from augmentation.augmenter import Augmenter, ZeroShotLLMAugmentation, AugmentationConfig
+# from augmentation import generators
+# import openapi_key
+from augmentation.model.llm_input_output import TaskDescription
 from creator.groundtruth_creator import PredictionTask, TimeUnit
+from experiment.prompts import TaskPrompts
 from persistence.loader import Loader
 from persistence.xes_writer import XesWriter
 from pipelines.augmentation.pipeline import AugmentationPipeline
@@ -26,7 +22,6 @@ from profile.server import ServerProfile
 from splitting.split import Splitter
 from splitting.splitter.configuration import SplitterConfiguration
 from splitting.splitter.time_splitter import TimeSortingOption
-from utils import event_log_utils
 
 
 # from evaluation.data_quality import conformance, directly_follow_graphs
@@ -34,6 +29,7 @@ from utils import event_log_utils
 class GPT_MODELS(Enum):
     GPT_3_5 = 'gpt-3.5-turbo'
     GPT_4 = 'gpt-4-1106-preview'
+
 
 # def run_toy_example():
 #     complete_log = pm4py.read_xes("data/preprocessed.xes")
@@ -145,7 +141,7 @@ def run_augmentation_pipeline():
             Augmenter(augmentations=[
                 AugmentationConfig(
                     augmentation=ZeroShotLLMAugmentation,
-                    task_description=TaskDescription(system_prompt=TaskPrompts.prefix_oversimplified_multi_trace.value),
+                    task_description=TaskDescription(system_prompt=TaskPrompts.prefix_detailed_multi_trace.value),
                     model_name=GPT_MODELS.GPT_3_5.value,
                     augmentation_factor=1.2
                 )
@@ -165,6 +161,5 @@ if __name__ == '__main__':
     # parser = output_parser.CompactEventChainOutputParser()
     # parsing_result = parser.parse(result_text)
     # print(parsing_result)
-
 
     # run_toy_example()
