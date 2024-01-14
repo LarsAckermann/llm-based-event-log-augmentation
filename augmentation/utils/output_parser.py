@@ -33,6 +33,8 @@ The first attribute is the Activity, describing what was done in this event. The
 An example of a valid output consisting of two traces is:
 "Apply for trip" | "2010-12-30 10:02:00" > "Approve application" | "2010-12-30 10:45:00"\n
 "Apply for trip" | "2011-08-12 08:38:17" > "Reject application" | "2011-08-14 11:56:02"
+
+It is essential that you generate exactly the specified number of traces. 
 """
 
 
@@ -77,9 +79,9 @@ class CompactEventChainOutputParser(lc_schema.BaseOutputParser[pd.DataFrame]):
         # activity, resource, timestamp = formatted_event.split('|')
         activity, timestamp = formatted_event.split('|')
         # strip leading and trailing quotation marks "
-        # activity = activity.strip()[1:-1]
+        activity = activity.strip()[1:-1]
         # resource = resource.strip()[1:-1]
-        # timestamp = timestamp.strip()[1:-1]
+        timestamp = timestamp.strip()[1:-1]
 
         # event = pd.DataFrame([[activity, resource, timestamp, case_id]], columns=attributes)
         event = pd.DataFrame([[activity, timestamp, case_id]], columns=attributes)

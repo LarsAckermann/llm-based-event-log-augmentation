@@ -29,7 +29,7 @@ def create_system_message(task_description: TaskDescription, activities: typing.
     system_message_prompt_template = lc_prompts.SystemMessagePromptTemplate.from_template(
         template=task_description.system_prompt,
         # input_variables=['event_log', 'activities', 'resources'])
-        input_variables=['number_of_output_traces', 'event_log', 'activities'])
+        input_variables=['event_log', 'activities'])
 
     event_log_as_string = input_formatter.format_event_log(event_log)
     system_message = system_message_prompt_template.format(
@@ -54,23 +54,23 @@ def create_input_message_prompt_template_with_format_instructions(
     :return: An input message for continuing a previously started generation chain.
     """
 
-    if not input_trace:
+    if input_trace:
         input_prompt_template = lc_prompts.HumanMessagePromptTemplate.from_template(
-            '{format_instructions}\nNow generate {amount} traces!',
-            input_variables=['format_instructions', 'amount'],
-            partial_variables={
-                'format_instructions':
-                    parser.get_format_instructions()})
-        return input_prompt_template.format(amount=number_of_traces_to_generate,
-                                            format_instructions=parser.get_format_instructions())
-    else:
-        input_prompt_template = lc_prompts.HumanMessagePromptTemplate.from_template(
-            '{format_instructions}\nNow generate {amount} traces for the following input:\n{input}',
+            '{format_instructions}\nNow generate exactly {amount} traces for the following input:\n{input}',
             input_variables=['format_instructions', 'input', 'amount'],
             partial_variables={
                 'format_instructions':
                     parser.get_format_instructions()})
         return input_prompt_template.format(input=input_trace, amount=number_of_traces_to_generate,
+                                            format_instructions=parser.get_format_instructions())
+    else:
+        input_prompt_template = lc_prompts.HumanMessagePromptTemplate.from_template(
+            '{format_instructions}\nNow generate exactly {amount} traces!',
+            input_variables=['format_instructions', 'amount'],
+            partial_variables={
+                'format_instructions':
+                    parser.get_format_instructions()})
+        return input_prompt_template.format(amount=number_of_traces_to_generate,
                                             format_instructions=parser.get_format_instructions())
 
 
@@ -83,13 +83,14 @@ def create_continuation_input_message_prompt_template(input_trace: str,
     :param number_of_traces_to_generate: Number of traces aka size of the output.
     :return: An input message for continuing a previously started generation chain.
     """
-    if not input_trace:
+    if input_trace:
         input_prompt_template = lc_prompts.HumanMessagePromptTemplate.from_template(
-            'Now generate {amount} traces!',
-            input_variables=['amount'])
-        return input_prompt_template.format(amount=number_of_traces_to_generate)
-    else:
-        input_prompt_template = lc_prompts.HumanMessagePromptTemplate.from_template(
-            'Now generate {amount} traces for the following input:\n{input}',
+            'Now generate exactly {amount} traces for the following input:\n{input}',
             input_variables=['input', 'amount'])
         return input_prompt_template.format(input=input_trace, amount=number_of_traces_to_generate)
+    else:
+        input_prompt_template = lc_prompts.HumanMessagePromptTemplate.from_template(
+            'Now generate exactly {amount} traces!',
+            input_variables=['amount'])
+        return input_prompt_template.format(amount=number_of_traces_to_generate)
+
