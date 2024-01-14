@@ -35,6 +35,7 @@ def create_system_message(task_description: TaskDescription, activities: typing.
     system_message = system_message_prompt_template.format(
         event_log=event_log_as_string,
         activities=activities,
+        # TODO: This should be refactored. It should be possible to select event payload fields in augmentation config.
         # resources=resources
     )
 
@@ -45,7 +46,6 @@ def create_system_message(task_description: TaskDescription, activities: typing.
 def create_input_message_prompt_template_with_format_instructions(
         parser: lc_schema.BaseOutputParser, input_trace: str,
         number_of_traces_to_generate: int) -> lc_schema.BaseMessage:
-
     """
     Generates an input message that continues a previously started generation chain. Only use when already started
     a conversation with output format instructions (see create_input_message_prompt_template_with_format_instructions).
@@ -61,6 +61,8 @@ def create_input_message_prompt_template_with_format_instructions(
             partial_variables={
                 'format_instructions':
                     parser.get_format_instructions()})
+        return input_prompt_template.format(amount=number_of_traces_to_generate,
+                                            format_instructions=parser.get_format_instructions())
     else:
         input_prompt_template = lc_prompts.HumanMessagePromptTemplate.from_template(
             '{format_instructions}\nNow generate {amount} traces for the following input:\n{input}',
@@ -68,8 +70,8 @@ def create_input_message_prompt_template_with_format_instructions(
             partial_variables={
                 'format_instructions':
                     parser.get_format_instructions()})
-    return input_prompt_template.format(input=input_trace, amount=number_of_traces_to_generate,
-                                        format_instructions=parser.get_format_instructions())
+        return input_prompt_template.format(input=input_trace, amount=number_of_traces_to_generate,
+                                            format_instructions=parser.get_format_instructions())
 
 
 def create_continuation_input_message_prompt_template(input_trace: str,
@@ -84,9 +86,10 @@ def create_continuation_input_message_prompt_template(input_trace: str,
     if not input_trace:
         input_prompt_template = lc_prompts.HumanMessagePromptTemplate.from_template(
             'Now generate {amount} traces!',
-            input_variables=['input', 'amount'])
+            input_variables=['amount'])
+        return input_prompt_template.format(amount=number_of_traces_to_generate)
     else:
         input_prompt_template = lc_prompts.HumanMessagePromptTemplate.from_template(
             'Now generate {amount} traces for the following input:\n{input}',
             input_variables=['input', 'amount'])
-    return input_prompt_template.format(input=input_trace, amount=number_of_traces_to_generate)
+        return input_prompt_template.format(input=input_trace, amount=number_of_traces_to_generate)

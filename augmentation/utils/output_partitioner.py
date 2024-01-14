@@ -4,7 +4,6 @@ import typing
 
 import pandas as pd
 
-from augmentation.augmenter import AugmentationConfig
 import tiktoken
 
 
@@ -17,11 +16,14 @@ class OutputPartitioning:
 
 class OutputPartitioner:
     @staticmethod
-    def partition_trace_generation(model: str, augmentation_factor: int,
+    def partition_trace_generation(model: str, augmentation_factor: float,
                                    event_data: pd.DataFrame) -> OutputPartitioning:
         """
         Computes partitioning information for generating output recurrently.
         """
+        assert augmentation_factor > 1.0, 'augmentation_factor must be higher than 1.0!'
+        assert len(event_data) > 0.0, 'Cannot compute output partitioning for an empty event log!'
+
         number_of_output_traces = math.ceil(augmentation_factor * len(event_data)) - len(event_data)
         # TODO: Calculate this based on the maximum trace length and a heuristic including a safety buffer (find longest trace via method from utils (to be implemented), tokenize it using LLM tokenizer,
         #  estimate maximum number of output trace, define heuristics for safety buffer, apply to split input (take care how task is defined)!

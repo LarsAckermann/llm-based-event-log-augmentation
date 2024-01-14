@@ -25,7 +25,7 @@ from augmentation.utils.output_partitioner import OutputPartitioner
 
 class Augmentation(abc.ABC):
     def __init__(self, activities: typing.Set[str], resources: typing.List[str], event_log: pd.DataFrame,
-                 task_description: TaskDescription, model_name: str, augmentation_factor: int):
+                 task_description: TaskDescription, model_name: str, augmentation_factor: float):
         self._model = ChatOpenAI(model_name=model_name)
         self._activities = activities
         self._resources = resources
@@ -58,37 +58,61 @@ class Augmentation(abc.ABC):
                 | self._output_parser
         )
 
-    def get_initial_input_message(self, input_trace: pd.DataFrame, initial_number_of_output_traces: int) -> BaseMessage:
+    def get_input_message(self, input_trace: pd.DataFrame, number_of_output_traces: int,
+                          continuation: bool) -> BaseMessage:
         input_trace_for_llm = input_formatter.format_trace(input_trace, 0.0)
-        return llm_input_output.create_input_message_prompt_template_with_format_instructions(
-            parser=self._output_parser,
-            input_trace=input_trace_for_llm,
-            number_of_traces_to_generate=initial_number_of_output_traces)
+
+        if not continuation:
+            return llm_input_output.create_input_message_prompt_template_with_format_instructions(
+                parser=self._output_parser,
+                input_trace=input_trace_for_llm,
+                number_of_traces_to_generate=number_of_output_traces)
+        else:
+            return llm_input_output.create_continuation_input_message_prompt_template(
+                input_trace=input_trace_for_llm,
+                number_of_traces_to_generate=number_of_output_traces)
 
     def augment(self, trace_to_augment: pd.DataFrame) -> pd.DataFrame:
-        generation_partitioning = OutputPartitioner.partition_trace_generation(
-            augmentation_factor=self._augmentation_factor, event_data=self._event_log, model=self._model.model_name)
 
-        prompt = self.get_initial_input_message(trace_to_augment)
-
-        # print('~~~~~~~~~~~~~~~~~~~')
-        # print(f'System: {self._memory.messages[0]}')
-        #
-        # for message in self._memory.messages[1:]:
-        #     print('~~~~~~~~~~~~~~~~~~~~')
-        #     print(f'{message.type}: {message}')
-
-        # self._history.add_message(prompt)
-        with get_openai_callback() as cb:
-            augmented_log = self._chat.invoke(
+        def _invoke_chat(input_message: BaseMessage) -> pd.DataFrame:
+            return self._chat.invoke(
                 {
-                    'input': prompt
+                    'input': input_message
                 }
             )
 
+        generation_partitioning = OutputPartitioner.partition_trace_generation(
+            augmentation_factor=self._augmentation_factor, event_data=self._event_log, model=self._model.model_name)
+
+        augmentation_result = [self._event_log]
+        with get_openai_callback() as cb:
+            prompt = self.get_input_message(input_trace=trace_to_augment,
+                                            number_of_output_traces=generation_partitioning.number_of_traces_per_iteration,
+                                            continuation=False)
+
+            # Starting the generation task
+            augmented_log = _invoke_chat(prompt)
+            augmentation_result.append(augmented_log)
+
+            if generation_partitioning.number_of_iterations > 1:
+                prompt = self.get_input_message(input_trace=trace_to_augment,
+                                                number_of_output_traces=generation_partitioning.number_of_traces_per_iteration,
+                                                continuation=True)
+
+                # Now iterate until enough traces are generated
+                for i in range(1, generation_partitioning.number_of_iterations):
+                    augmentation_result.append(_invoke_chat(prompt))
+
+                # The rest of the traces to generate (i.e., no "full iteration")
+                if generation_partitioning.rest > 0:
+                    prompt = self.get_input_message(input_trace=trace_to_augment,
+                                                    number_of_output_traces=generation_partitioning.rest,
+                                                    continuation=True)
+                    augmentation_result.append(_invoke_chat(prompt))
+
         # augmented_log = self._model(self._history.messages).content
         print(cb)
-        return pd.concat([self._event_log, augmented_log])
+        return pd.concat(augmentation_result)
 
 
 @dataclasses.dataclass
@@ -115,7 +139,7 @@ class Augmenter(BasePipelineStep):
         for aug in self._augmentations:
             augmenter = aug.augmentation(activities=activities, resources=resources, event_log=event_data,
                                          task_description=aug.task_description, model_name=aug.model_name,
-                                         number_of_output_traces=number_of_output_traces)
+                                         augmentation_factor=aug.augmentation_factor)
             # TODO: This is a first trial with a prefix equal to an existing trace. Change this by composing trace prefixes.
             # all_augmentations.append(augmenter.augment(
             #     event_log_utils.sample_traces(event_log=event_data, num_samples=1, strategy='rarity')[0]))
