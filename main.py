@@ -119,7 +119,7 @@ def run_ppm_pipeline(local: bool = True):
 
 def run_augmentation_pipeline():
     lc_globals.set_debug(True)
-    lc_globals.set_verbose(True)
+    lc_globals.set_verbose(False)
 
     pd.set_option('display.max_columns', None)
     pd.set_option('display.max_rows', None)

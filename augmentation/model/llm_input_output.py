@@ -5,6 +5,7 @@ import langchain.prompts as lc_prompts
 import pandas as pd
 from langchain import schema as lc_schema
 from langchain.prompts import chat as lc_chat
+import langchain_core.messages as lc_c_messages
 
 from augmentation.utils import input_formatter
 
@@ -18,6 +19,7 @@ class TaskDescription:
 
     @staticmethod
     def validate_system_prompt(sys_prompt: str):
+        d: lc_c_messages.BaseMessage
         assert sys_prompt, '"task_description" must not be empty or null"'
         assert '{event_log}' in sys_prompt, 'Placeholder "event_log" missing!'
         assert '{activities}' in sys_prompt, 'Placeholder "activities" missing!'
@@ -25,7 +27,7 @@ class TaskDescription:
 
 
 def create_system_message(task_description: TaskDescription, activities: typing.Set[str], resources: typing.List[str],
-                          event_log: pd.DataFrame) -> lc_chat.BaseMessage:
+                          event_log: pd.DataFrame) -> lc_c_messages.BaseMessage:
     system_message_prompt_template = lc_prompts.SystemMessagePromptTemplate.from_template(
         template=task_description.system_prompt,
         # input_variables=['event_log', 'activities', 'resources'])
@@ -45,7 +47,7 @@ def create_system_message(task_description: TaskDescription, activities: typing.
 
 def create_input_message_prompt_template_with_format_instructions(
         parser: lc_schema.BaseOutputParser, input_trace: str,
-        number_of_traces_to_generate: int) -> lc_schema.BaseMessage:
+        number_of_traces_to_generate: int) -> lc_c_messages.BaseMessage:
     """
     Generates an input message that continues a previously started generation chain. Only use when already started
     a conversation with output format instructions (see create_input_message_prompt_template_with_format_instructions).
@@ -75,7 +77,7 @@ def create_input_message_prompt_template_with_format_instructions(
 
 
 def create_continuation_input_message_prompt_template(input_trace: str,
-                                                      number_of_traces_to_generate: int) -> lc_schema.BaseMessage:
+                                                      number_of_traces_to_generate: int) -> lc_c_messages.BaseMessage:
     """
     Generates an input message that continues a previously started generation chain. Only use when already started
     a conversation with output format instructions (see create_input_message_prompt_template_with_format_instructions).
@@ -85,12 +87,12 @@ def create_continuation_input_message_prompt_template(input_trace: str,
     """
     if input_trace:
         input_prompt_template = lc_prompts.HumanMessagePromptTemplate.from_template(
-            'Now generate exactly {amount} traces for the following input:\n{input}',
+            'Generate {amount} traces for the following input:\n{input}',
             input_variables=['input', 'amount'])
         return input_prompt_template.format(input=input_trace, amount=number_of_traces_to_generate)
     else:
         input_prompt_template = lc_prompts.HumanMessagePromptTemplate.from_template(
-            'Now generate exactly {amount} traces!',
+            'Generate {amount} traces!',
             input_variables=['amount'])
         return input_prompt_template.format(amount=number_of_traces_to_generate)
 

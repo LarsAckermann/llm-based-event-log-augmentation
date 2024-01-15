@@ -1,57 +1,63 @@
 import abc
 import dataclasses
-import math
 import typing
 from operator import itemgetter
 from typing import Any
 
+import langchain_core.messages as lc_c_messages
 import pandas as pd
 import tiktoken
 from langchain import memory as lc_memory
 from langchain import prompts as lc_prompts
-from langchain.callbacks import get_openai_callback
-from langchain.chat_models import ChatOpenAI
-from langchain.prompts import AIMessagePromptTemplate
-from langchain.schema import runnable as lc_runnable, BaseMessage, AIMessage
+from langchain_community.callbacks import get_openai_callback
+from langchain_community.chat_models import ChatOpenAI
+from langchain.schema import runnable as lc_runnable
 from pydantic.v1 import BaseModel
 
 from augmentation.model import llm_input_output
 from augmentation.model.llm_input_output import TaskDescription
 from augmentation.utils import input_formatter
 from augmentation.utils.output_parser import CompactEventChainOutputParser
+from augmentation.utils.output_partitioner import OutputPartitioner
 from pipelines.augmentation.step import BasePipelineStep
 from utils import event_log_utils
-from augmentation.utils.output_partitioner import OutputPartitioner
 
 
 class Augmentation(abc.ABC):
+    _output_parser = CompactEventChainOutputParser()
+    _memory = lc_memory.ConversationBufferMemory(return_messages=True)
+
     def __init__(self, activities: typing.Set[str], resources: typing.List[str], event_log: pd.DataFrame,
                  task_description: TaskDescription, model_name: str, augmentation_factor: float):
-        self._model = ChatOpenAI(model_name=model_name)
         self._activities = activities
         self._resources = resources
         self._event_log = event_log
-        self._output_parser = CompactEventChainOutputParser()
-        self._memory = lc_memory.ConversationBufferMemory(return_messages=True)
         self._task_description = task_description
         self._augmentation_factor = augmentation_factor
+        self._model = ChatOpenAI(model_name=model_name)
+        self._chat = self.compose_chat(task_description)
 
-    def compose_chat(self, task_description: TaskDescription,
-                     messages_after_context_message: typing.List[BaseMessage]) -> lc_runnable.RunnableSerializable[
+    def compose_chat(self, task_description: TaskDescription) -> lc_runnable.RunnableSerializable[
         dict, BaseModel | BaseModel | Any]:
         context_message = llm_input_output.create_system_message(task_description=task_description,
                                                                  activities=self._activities,
                                                                  resources=self._resources, event_log=self._event_log)
         print(
             f'System message\'s number of tokens: {tiktoken.encoding_for_model(self._model.model_name).encode(context_message.content).__len__()}')
-        messages = [context_message]
-        messages.extend(messages_after_context_message)
-        messages.append(lc_prompts.MessagesPlaceholder(variable_name="history"))
-        conversation_prompt = lc_prompts.ChatPromptTemplate.from_messages(messages)
+
+        # The following ai message is used to prevent the chat model from answering right to the context message.
+        dummy_ai_answer = ('ai', 'Understood my task! Give me format instructions and then I load data!')
+        input_placeholder = ('human', '{command}')
+        conversation_prompt = lc_prompts.ChatPromptTemplate.from_messages([
+            context_message,
+            dummy_ai_answer,
+            lc_prompts.MessagesPlaceholder(variable_name='history'),
+            input_placeholder
+        ])
         print(f'Format instructions: {self._output_parser.get_format_instructions()}')
         return (
                 lc_runnable.RunnablePassthrough.assign(
-                    history=lc_runnable.RunnableLambda(self._memory.load_memory_variables) | itemgetter("history")
+                    history=lc_runnable.RunnableLambda(self._memory.load_memory_variables) | itemgetter('history')
                 )
                 | conversation_prompt
                 | self._model
@@ -59,7 +65,7 @@ class Augmentation(abc.ABC):
         )
 
     def get_input_message(self, input_trace: pd.DataFrame, number_of_output_traces: int,
-                          continuation: bool) -> BaseMessage:
+                          continuation: bool) -> lc_c_messages.BaseMessage:
         input_trace_for_llm = input_formatter.format_trace(input_trace, 0.0)
 
         if continuation:
@@ -75,14 +81,16 @@ class Augmentation(abc.ABC):
 
     def augment(self, trace_to_augment: pd.DataFrame) -> pd.DataFrame:
 
-        def _invoke_chat(chat_model: lc_runnable.RunnableSerializable[
-            dict, BaseModel | BaseModel | Any], input_message: BaseMessage = None) -> pd.DataFrame:
+        def _invoke_chat(input_message: lc_c_messages.BaseMessage = None) -> pd.DataFrame:
 
-            return chat_model.invoke(
+            invocation_result = self._chat.invoke(
                 {
-                    # 'input': input_message
+                    'command': input_message.content
                 }
             )
+            self._memory.save_context({'command': input_message.content}, {'output': invocation_result.content})
+            print(self._memory.load_memory_variables({}))
+            return invocation_result
 
         generation_partitioning = OutputPartitioner.partition_trace_generation(
             augmentation_factor=self._augmentation_factor, event_data=self._event_log, model=self._model.model_name)
@@ -93,12 +101,8 @@ class Augmentation(abc.ABC):
                                             number_of_output_traces=generation_partitioning.number_of_traces_per_iteration,
                                             continuation=False)
 
-            dummy_ai_answer = ('ai', 'Understood my task! Give me format instructions!')
-            # Init the chat
-            chat = self.compose_chat(self._task_description, [dummy_ai_answer, prompt])
-
             # Starting the generation task
-            augmented_log = _invoke_chat(chat, prompt)
+            augmented_log = _invoke_chat(prompt)
             augmentation_result.append(augmented_log)
 
             if generation_partitioning.number_of_iterations > 1:
@@ -108,14 +112,14 @@ class Augmentation(abc.ABC):
 
                 # Now iterate until enough traces are generated
                 for i in range(1, generation_partitioning.number_of_iterations):
-                    augmentation_result.append(_invoke_chat(chat, prompt))
+                    augmentation_result.append(_invoke_chat(prompt))
 
                 # The rest of the traces to generate (i.e., no "full iteration")
                 if generation_partitioning.rest > 0:
                     prompt = self.get_input_message(input_trace=trace_to_augment,
                                                     number_of_output_traces=generation_partitioning.rest,
                                                     continuation=True)
-                    augmentation_result.append(_invoke_chat(chat, prompt))
+                    augmentation_result.append(_invoke_chat(prompt))
 
         # augmented_log = self._model(self._history.messages).content
         print(cb)

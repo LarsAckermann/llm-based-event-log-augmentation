@@ -9,6 +9,7 @@ Write all traces line by line (separator: \\n) Each trace consists of events, se
 attributes, separated by | and enclosed in ".\n
 The first attribute is the Activity, describing what was done in this event. The second attribute is the Resource, 
 that triggered the event. The third attribute is the Timestamp, that describes when the event was triggered.
+It is essential that you generate exactly the specified number of traces. Do not include anything but traces in your responses!
 
 An example of a valid output consisting of two traces is:
 "Apply for trip" | "Employee" | "2010-12-30 10:02:00+00:00" > "Approve application" | "CEO" | "2010-12-30 10:45:00+00:00"\n
@@ -19,6 +20,7 @@ COMPACT_EVENT_CHAIN_FORMAT_INSTRUCTIONS_NO_RESOURCE = """The output should be fo
 Write all traces line by line (separator: \\n) Each trace consists of events, separated by >, each event consists of 
 attributes, separated by | and enclosed in ".\n
 The first attribute is the Activity, describing what was done in this event. The second attribute is the Timestamp, that describes when the event was triggered.
+It is essential that you generate exactly the specified number of traces. Do not include anything but traces in your responses!
 
 An example of a valid output consisting of two traces is:
 "Apply for trip" | "2010-12-30 10:02:00+00:00" > "Approve application" | "2010-12-30 10:45:00+00:00"\n
@@ -29,12 +31,11 @@ COMPACT_EVENT_CHAIN_FORMAT_INSTRUCTIONS_NO_RESOURCE_CONDENSED_TIME = """The outp
 Write all traces line by line (separator: \\n) Each trace consists of events, separated by >, each event consists of 
 attributes, separated by | and enclosed in ".\n
 The first attribute is the Activity, describing what was done in this event. The second attribute is the Timestamp, that describes when the event was triggered.
+It is essential that you generate exactly the specified number of traces. Do not include anything but traces in your responses!
 
 An example of a valid output consisting of two traces is:
 "Apply for trip" | "2010-12-30 10:02:00" > "Approve application" | "2010-12-30 10:45:00"\n
 "Apply for trip" | "2011-08-12 08:38:17" > "Reject application" | "2011-08-14 11:56:02"
-
-It is essential that you generate exactly the specified number of traces. 
 """
 
 
@@ -48,7 +49,7 @@ class CompactEventChainOutputParser(lc_schema.BaseOutputParser[pd.DataFrame]):
             raise lc_schema.OutputParserException(msg, llm_output=text)
 
     def get_format_instructions(self) -> str:
-        return COMPACT_EVENT_CHAIN_FORMAT_INSTRUCTIONS_NO_RESOURCE
+        return COMPACT_EVENT_CHAIN_FORMAT_INSTRUCTIONS_NO_RESOURCE_CONDENSED_TIME
 
     @property
     def _type(self) -> str:

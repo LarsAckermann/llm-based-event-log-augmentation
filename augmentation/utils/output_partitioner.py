@@ -30,7 +30,7 @@ class OutputPartitioner:
         number_of_output_traces = math.ceil(augmentation_factor * number_of_traces_given) - number_of_traces_given
         # TODO: Calculate this based on the maximum trace length and a heuristic including a safety buffer (find longest trace via method from utils (to be implemented), tokenize it using LLM tokenizer,
         #  estimate maximum number of output trace, define heuristics for safety buffer, apply to split input (take care how task is defined)!
-        max_number_of_traces_per_iteration = 3
+        max_number_of_traces_per_iteration = 2
 
         if number_of_output_traces <= max_number_of_traces_per_iteration:
             return OutputPartitioning(number_of_iterations=1,
