@@ -57,8 +57,8 @@ class CompactEventChainOutputParser(lc_schema.BaseOutputParser[pd.DataFrame]):
 
     def _parse_log(self, formatted_log: str, attributes: typing.List[str] = None) -> pd.DataFrame:
         augmentation_results = []
-        for trace_string in formatted_log.split('\n'):
-            augmentation_results.append(self._parse_trace(trace_string))
+        for trace_string in formatted_log.strip().split('\n'):
+            augmentation_results.append(self._parse_trace(trace_string.strip()))
         return pd.concat(augmentation_results)
 
     def _parse_trace(self, formatted_trace: str, attributes: typing.List[str] = None) -> pd.DataFrame:
@@ -80,9 +80,11 @@ class CompactEventChainOutputParser(lc_schema.BaseOutputParser[pd.DataFrame]):
         # activity, resource, timestamp = formatted_event.split('|')
         activity, timestamp = formatted_event.split('|')
         # strip leading and trailing quotation marks "
-        activity = activity.strip()[1:-1]
+        activity = activity.strip()
+        activity = activity.strip('"')
         # resource = resource.strip()[1:-1]
-        timestamp = timestamp.strip()[1:-1]
+        timestamp = timestamp.strip()
+        timestamp = timestamp.strip('"')
 
         # event = pd.DataFrame([[activity, resource, timestamp, case_id]], columns=attributes)
         event = pd.DataFrame([[activity, timestamp, case_id]], columns=attributes)

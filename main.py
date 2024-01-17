@@ -28,6 +28,7 @@ from splitting.splitter.time_splitter import TimeSortingOption
 
 class GPT_MODELS(Enum):
     GPT_3_5 = 'gpt-3.5-turbo'
+    GPT_3_5_updated = 'gpt-3.5-turbo-1106'
     GPT_4 = 'gpt-4-1106-preview'
 
 
@@ -142,7 +143,7 @@ def run_augmentation_pipeline():
                 AugmentationConfig(
                     augmentation=ZeroShotLLMAugmentation,
                     task_description=TaskDescription(system_prompt=TaskPrompts.prefix_detailed_multi_trace.value),
-                    model_name=GPT_MODELS.GPT_3_5.value,
+                    model_name=GPT_MODELS.GPT_3_5_updated.value,
                     augmentation_factor=1.2
                 )
             ]),

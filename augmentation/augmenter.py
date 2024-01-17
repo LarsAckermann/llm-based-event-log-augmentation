@@ -9,14 +9,15 @@ import pandas as pd
 import tiktoken
 from langchain import memory as lc_memory
 from langchain import prompts as lc_prompts
+from langchain.schema import runnable as lc_runnable
 from langchain_community.callbacks import get_openai_callback
 from langchain_community.chat_models import ChatOpenAI
-from langchain.schema import runnable as lc_runnable
 from pydantic.v1 import BaseModel
 
 from augmentation.model import llm_input_output
 from augmentation.model.llm_input_output import TaskDescription
 from augmentation.utils import input_formatter
+from augmentation.utils.callbacks import GetRawResultCallback
 from augmentation.utils.output_parser import CompactEventChainOutputParser
 from augmentation.utils.output_partitioner import OutputPartitioner
 from pipelines.augmentation.step import BasePipelineStep
@@ -29,6 +30,7 @@ class Augmentation(abc.ABC):
 
     def __init__(self, activities: typing.Set[str], resources: typing.List[str], event_log: pd.DataFrame,
                  task_description: TaskDescription, model_name: str, augmentation_factor: float):
+        self._save_history_callback = GetRawResultCallback()
         self._activities = activities
         self._resources = resources
         self._event_log = event_log
@@ -86,9 +88,13 @@ class Augmentation(abc.ABC):
             invocation_result = self._chat.invoke(
                 {
                     'command': input_message.content
+                },
+                {
+                    'callbacks': [self._save_history_callback]
                 }
             )
-            self._memory.save_context({'command': input_message.content}, {'output': invocation_result.content})
+            self._memory.save_context({'command': input_message.content},
+                                      {'output': self._save_history_callback.get_raw_result_text()})
             print(self._memory.load_memory_variables({}))
             return invocation_result
 
