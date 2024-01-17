@@ -12,7 +12,7 @@ from augmentation.augmenter import Augmenter, ZeroShotLLMAugmentation, Augmentat
 # import openapi_key
 from augmentation.model.llm_input_output import TaskDescription
 from creator.groundtruth_creator import PredictionTask, TimeUnit
-from experiment.prompts import TaskPrompts
+from augmentation.experiment.prompts import TaskPrompts
 from persistence.loader import Loader
 from persistence.xes_writer import XesWriter
 from pipelines.augmentation.pipeline import AugmentationPipeline

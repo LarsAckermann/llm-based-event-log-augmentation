@@ -13,8 +13,7 @@ class TaskPrompts(Enum):
     Do never exceed the specified number of traces to be generated!
     The list of valid activities is:
     {activities}
-    The current event log we want to augment is:
-    {event_log}"""
+    The current event log we want to augment is:"""
 
     prefix_detailed_multi_trace_w_resources = """You are a process mining expert, tasked with completing event log traces.\n
     Task: Generate a specified number of traces so that they are similar to those in the current event log, but at the same time unique. 

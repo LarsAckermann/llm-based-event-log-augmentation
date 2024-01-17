@@ -19,7 +19,7 @@ from augmentation.model.llm_input_output import TaskDescription
 from augmentation.utils import input_formatter
 from augmentation.utils.callbacks import GetRawResultCallback
 from augmentation.utils.output_parser import CompactEventChainOutputParser
-from augmentation.utils.output_partitioner import OutputPartitioner
+from augmentation.utils.log_partitioner import OutputPartitioner
 from pipelines.augmentation.step import BasePipelineStep
 from utils import event_log_utils
 
@@ -42,12 +42,15 @@ class Augmentation(abc.ABC):
     def compose_chat(self, task_description: TaskDescription) -> lc_runnable.RunnableSerializable[
         dict, BaseModel | BaseModel | Any]:
         context_message = llm_input_output.create_system_message(task_description=task_description,
-                                                                 activities=self._activities,
-                                                                 resources=self._resources, event_log=self._event_log)
+                                                                 activities=self._activities)
         print(
             f'System message\'s number of tokens: {tiktoken.encoding_for_model(self._model.model_name).encode(context_message.content).__len__()}')
 
         # The following ai message is used to prevent the chat model from answering right to the context message.
+
+        log_as_partitioned_ai_messages = llm_input_output.create_event_log_messages(event_log=self._event_log,
+                                                                                    max_tokens=self._model.max_tokens,
+                                                                                    model_name=self._model.model_name)
         dummy_ai_answer = ('ai', 'Understood my task! Give me format instructions and then I load data!')
         input_placeholder = ('human', '{command}')
         conversation_prompt = lc_prompts.ChatPromptTemplate.from_messages([

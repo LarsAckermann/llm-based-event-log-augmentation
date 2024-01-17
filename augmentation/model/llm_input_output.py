@@ -7,7 +7,8 @@ from langchain import schema as lc_schema
 from langchain.prompts import chat as lc_chat
 import langchain_core.messages as lc_c_messages
 
-from augmentation.utils import input_formatter
+from augmentation.utils import input_formatter, log_partitioner
+from augmentation.utils.log_partitioner import InputPartitioner
 
 
 @dataclasses.dataclass
@@ -26,16 +27,12 @@ class TaskDescription:
         # assert '{resources}' in sys_prompt, 'Placeholder "resources" missing!'
 
 
-def create_system_message(task_description: TaskDescription, activities: typing.Set[str], resources: typing.List[str],
-                          event_log: pd.DataFrame) -> lc_c_messages.BaseMessage:
+def create_system_message(task_description: TaskDescription, activities: typing.Set[str]) -> lc_c_messages.BaseMessage:
     system_message_prompt_template = lc_prompts.SystemMessagePromptTemplate.from_template(
         template=task_description.system_prompt,
-        # input_variables=['event_log', 'activities', 'resources'])
-        input_variables=['event_log', 'activities'])
+        input_variables=['activities'])
 
-    event_log_as_string = input_formatter.format_event_log(event_log)
     system_message = system_message_prompt_template.format(
-        event_log=event_log_as_string,
         activities=activities,
         # TODO: This should be refactored. It should be possible to select event payload fields in augmentation config.
         # resources=resources
@@ -43,6 +40,10 @@ def create_system_message(task_description: TaskDescription, activities: typing.
 
     print(f'System message: {system_message}')
     return system_message
+
+def create_event_log_messages(event_log: pd.DataFrame, model_name: str, max_tokens: int) -> typing.List[lc_c_messages.AIMessage]:
+    log_input_partitioning = InputPartitioner.partition_log_reading(event_data=event_log, max_tokens=max_tokens, model_name=model_name)
+
 
 
 def create_input_message_prompt_template_with_format_instructions(
