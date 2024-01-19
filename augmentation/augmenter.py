@@ -58,7 +58,7 @@ class Augmentation(abc.ABC):
         print(f'Format instructions: {self._output_parser.get_format_instructions()}')
         return (
                 lc_runnable.RunnablePassthrough.assign(
-                    history=lc_runnable.RunnableLambda(self._memory.load_memory_variables) | itemgetter('history')
+                    chat_history=lc_runnable.RunnableLambda(self._memory.load_memory_variables) | itemgetter(HISTORY_KEY)
                 )
                 | conversation_prompt
                 | self._model
