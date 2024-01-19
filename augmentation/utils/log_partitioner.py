@@ -1,13 +1,12 @@
 import dataclasses
 import math
-import typing
 
 import pandas as pd
+from langchain_community.chat_models import ChatOpenAI
 
-import tiktoken
-
-from utils import event_log_utils
+from augmentation.experiment.ll_models import ModelInformation
 from augmentation.utils import input_formatter
+from utils import event_log_utils
 
 
 @dataclasses.dataclass
@@ -52,21 +51,49 @@ class OutputPartitioner:
 
 class InputPartitioner:
     @staticmethod
-    def determine_number_of_input_tokens(event_data: pd.DataFrame, model_name: str) -> int:
+    def determine_number_of_input_tokens(trace: str, model: ChatOpenAI) -> int:
         """
         Determines the number of tokens that the given model is going to process when processing event_data
-        :param event_data: The event log to process
-        :param model_name: The model used
-        :return: An estimated number of tokens to be processed by the model (with a safety buffer of 10%).
+        :param trace: A trace encoded as string
+        :param model: The large language model used
+        :return: An estimated number of tokens to be processed by the model (ATTENTION: This computation is not exact!
+        Please refer to https://jtokkit.knuddels.de/docs/getting-started/recipes/chatml).
         """
-        formatted_log = input_formatter.format_event_log(event_log=event_data)
-        return math.ceil(tiktoken.encoding_for_model(model_name).encode(formatted_log).__len__() * 1.1)
+        return model.get_num_tokens(trace)
 
     @staticmethod
-    def partition_log_reading(max_tokens: int, model_name: str, event_data: pd.DataFrame):
-        expected_number_of_tokens = InputPartitioner.determine_number_of_input_tokens(event_data=event_data,
-                                                                                      model_name=model_name)
-        max_token_exceedance = expected_number_of_tokens/max_tokens
-        # TODO: 1. iterate as long as i <= max_token_exceedance, 2. if max_token_exceedance - abrunden(max_token_exceedance) == 0: mach noch ne Nachricht für den Rest
-        # TODO: Es muss aber auch noch die Trace-Länge beachtet werden
+    def partition_log_reading(model_information: ModelInformation, model: ChatOpenAI, event_data: pd.DataFrame):
+        """
+        Partitions a given log into a set of messages depending on the maximum number of tokens per message. Takes into
+        account a safety buffer of 5%, since models often add additional tokens to each message
+        (see https://jtokkit.knuddels.de/docs/getting-started/recipes/chatml).
+        :param model_information: The maximum number of tokens the used model accepts
+        :param model: The large language model used
+        :param event_data: The event log to partition
+        :return: The event log encoded as a string and partitioned into multiple messages.
+        """
 
+        log_as_traces = event_log_utils.get_traces(event_log=event_data)
+        overall_tokens = 0
+        current_tokens = 0
+        current_message_content = []
+        messages = []
+        for case_id, trace in log_as_traces:
+            formatted_trace = input_formatter.format_trace(trace=trace, masking_probability=.0)
+            expected_number_of_tokens = InputPartitioner.determine_number_of_input_tokens(trace=formatted_trace,
+                                                                                          model=model)
+
+            if (current_tokens + expected_number_of_tokens) * 1.05 > model_information.max_tokens:
+                messages.append(input_formatter.join_formatted_traces(current_message_content))
+                overall_tokens += current_tokens
+                current_tokens = 0
+                current_message_content.clear()
+            else:
+                current_message_content.append(formatted_trace)
+                current_tokens += expected_number_of_tokens
+
+        assert overall_tokens * 1.1 < model_information.max_context_size, f"""Event log exceeds maximum context window 
+        size of model {model_information.model_name} (context window: {model_information.max_context_size}, 
+        number of log tokens: {overall_tokens})"""
+
+        return messages

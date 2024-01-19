@@ -2,8 +2,8 @@ from enum import Enum
 
 
 class TaskPrompts(Enum):
-    #Deleted: Set milliseconds for timestamps always to zero!
-    prefix_detailed_multi_trace = """You are a process mining expert, tasked with completing event log traces.\n
+    # Deleted: Set milliseconds for timestamps always to zero!
+    PREFIX_DETAILED_MULTI_TRACE = """You are a process mining expert, tasked with completing event log traces.\n
     Task: Generate a specified number of traces so that they are similar to those in the current event log, but at the same time unique. 
     Rigorously follow the output format instructions! You should not change the given trace prefix if one is given, 
     only add more events. Try to recognize patterns from the event data provided to generate valid traces not yet seen in the given event log.
@@ -15,7 +15,7 @@ class TaskPrompts(Enum):
     {activities}
     The current event log we want to augment is:"""
 
-    prefix_detailed_multi_trace_w_resources = """You are a process mining expert, tasked with completing event log traces.\n
+    PREFIX_DETAILED_MULTI_TRACE_W_RESOURCES = """You are a process mining expert, tasked with completing event log traces.\n
     Task: Generate a specified number of traces so that they are similar to those in the current event log, but at the same time unique. 
     Rigorously follow the output format instructions! You should not change the given trace prefix if one is given, 
     only add more events. Try to recognize patterns from the event data provided to generate valid traces not yet seen in the given event log.
@@ -28,3 +28,9 @@ class TaskPrompts(Enum):
     {resources}
     The current event log we want to augment is:
     {event_log}"""
+
+
+class ProvideInputPrompts(Enum):
+    START_LOADING_EVENT_LOG = 'Now start loading the event log iteratively:'
+    CONTINUE_LOADING_EVENT_LOG = 'Continue loading:'
+    DONE_LOADING_EVENT_LOG = '[DONE ALREADY]'

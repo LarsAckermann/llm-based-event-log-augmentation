@@ -1,16 +1,25 @@
 import random
+import typing
 
 import pandas as pd
 
 from augmentation.model.output_schema import EventLogOutputSchema, TraceOutputSchema, EventOutputSchema
+from utils import event_log_utils
+
+TRACE_SEPARATOR = '\n'
+EVENT_SEPARATOR = ' > '
 
 
 # FORMAT A LOG AS STRING:
 def format_event_log(event_log: pd.DataFrame, masking_probability=.0) -> str:
     traces = []
-    for case_id, trace in event_log.groupby(by='case:concept:name'):
+    for case_id, trace in event_log_utils.get_traces(event_log):
         traces.append(format_trace(trace, masking_probability))
-    return '\n'.join(traces)
+    return join_formatted_traces(traces=traces)
+
+
+def join_formatted_traces(traces: typing.List[str]) -> str:
+    return TRACE_SEPARATOR.join(traces)
 
 
 def format_trace(trace: pd.DataFrame, masking_probability=.0) -> str:

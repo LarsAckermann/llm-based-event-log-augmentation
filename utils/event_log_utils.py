@@ -3,6 +3,7 @@ import typing
 
 import numpy as np
 import pandas as pd
+import pandas.core.groupby as pd_groupby
 from pm4py.objects.log.obj import EventLog
 
 
@@ -22,6 +23,10 @@ def get_resources(event_log: pd.DataFrame) -> typing.List[str]:
         return event_log['org:resource'].unique().tolist()
     else:
         return []
+
+
+def get_traces(event_log: pd.DataFrame) -> pd_groupby.DataFrameGroupBy:
+    return event_log.sort_values(by='time:timestamp').groupby(by='case:concept:name')
 
 
 def sample_traces(event_log: pd.DataFrame, num_samples: int, strategy: str) -> typing.List[pd.DataFrame]:

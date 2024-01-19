@@ -2,12 +2,13 @@ import dataclasses
 import typing
 
 import langchain.prompts as lc_prompts
+import langchain_core.messages as lc_c_messages
 import pandas as pd
 from langchain import schema as lc_schema
-from langchain.prompts import chat as lc_chat
-import langchain_core.messages as lc_c_messages
+from langchain_community.chat_models import ChatOpenAI
 
-from augmentation.utils import input_formatter, log_partitioner
+from augmentation.experiment.ll_models import ModelInformation
+from augmentation.experiment.prompts import ProvideInputPrompts
 from augmentation.utils.log_partitioner import InputPartitioner
 
 
@@ -22,7 +23,6 @@ class TaskDescription:
     def validate_system_prompt(sys_prompt: str):
         d: lc_c_messages.BaseMessage
         assert sys_prompt, '"task_description" must not be empty or null"'
-        assert '{event_log}' in sys_prompt, 'Placeholder "event_log" missing!'
         assert '{activities}' in sys_prompt, 'Placeholder "activities" missing!'
         # assert '{resources}' in sys_prompt, 'Placeholder "resources" missing!'
 
@@ -41,17 +41,21 @@ def create_system_message(task_description: TaskDescription, activities: typing.
     print(f'System message: {system_message}')
     return system_message
 
-def create_event_log_messages(event_log: pd.DataFrame, model_name: str, max_tokens: int) -> typing.List[lc_c_messages.AIMessage]:
-    log_input_partitioning = InputPartitioner.partition_log_reading(event_data=event_log, max_tokens=max_tokens, model_name=model_name)
+
+def create_event_log_messages(event_log: pd.DataFrame, model: ChatOpenAI, model_information: ModelInformation) \
+        -> typing.List[lc_c_messages.BaseMessage]:
+    partitioned_log = InputPartitioner.partition_log_reading(model_information=model_information, event_data=event_log,
+                                                             model=model)
+    return generate_log_input_message_pairs(partitioned_log=partitioned_log)
 
 
-
-def create_input_message_prompt_template_with_format_instructions(
-        parser: lc_schema.BaseOutputParser, input_trace: str,
-        number_of_traces_to_generate: int) -> lc_c_messages.BaseMessage:
+def create_input_message_prompt_template_with_format_instructions(parser: lc_schema.BaseOutputParser, input_trace: str,
+                                                                  number_of_traces_to_generate: int) \
+        -> lc_c_messages.BaseMessage:
     """
     Generates an input message that continues a previously started generation chain. Only use when already started
     a conversation with output format instructions (see create_input_message_prompt_template_with_format_instructions).
+    :param parser: Parser for transforming model output to defined data structure.
     :param input_trace: An optional prefix to complete via augmentation.
     :param number_of_traces_to_generate: Number of traces aka size of the output.
     :return: An input message for continuing a previously started generation chain.
@@ -97,3 +101,15 @@ def create_continuation_input_message_prompt_template(input_trace: str,
             input_variables=['amount'])
         return input_prompt_template.format(amount=number_of_traces_to_generate)
 
+
+def generate_log_input_message_pairs(partitioned_log: typing.List[str]) -> typing.List[lc_c_messages.BaseMessage]:
+    assert len(partitioned_log) > 0, 'Cannot process an empty log!'
+
+    message_pairs = [
+        lc_c_messages.HumanMessage(content=ProvideInputPrompts.START_LOADING_EVENT_LOG)
+    ]
+    for log_partition in partitioned_log:
+        message_pairs.append(lc_c_messages.AIMessage(content=log_partition))
+        message_pairs.append(lc_c_messages.HumanMessage(content=ProvideInputPrompts.CONTINUE_LOADING_EVENT_LOG))
+    message_pairs.append(lc_c_messages.AIMessage(content=ProvideInputPrompts.DONE_LOADING_EVENT_LOG))
+    return message_pairs

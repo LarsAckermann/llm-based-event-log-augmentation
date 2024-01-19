@@ -14,12 +14,13 @@ from langchain_community.callbacks import get_openai_callback
 from langchain_community.chat_models import ChatOpenAI
 from pydantic.v1 import BaseModel
 
+from augmentation.experiment.ll_models import ModelInformation
 from augmentation.model import llm_input_output
 from augmentation.model.llm_input_output import TaskDescription
 from augmentation.utils import input_formatter
 from augmentation.utils.callbacks import GetRawResultCallback
-from augmentation.utils.output_parser import CompactEventChainOutputParser
 from augmentation.utils.log_partitioner import OutputPartitioner
+from augmentation.utils.output_parser import CompactEventChainOutputParser
 from pipelines.augmentation.step import BasePipelineStep
 from utils import event_log_utils
 
@@ -29,14 +30,15 @@ class Augmentation(abc.ABC):
     _memory = lc_memory.ConversationBufferMemory(return_messages=True)
 
     def __init__(self, activities: typing.Set[str], resources: typing.List[str], event_log: pd.DataFrame,
-                 task_description: TaskDescription, model_name: str, augmentation_factor: float):
+                 task_description: TaskDescription, model_information: ModelInformation, augmentation_factor: float):
         self._save_history_callback = GetRawResultCallback()
         self._activities = activities
         self._resources = resources
         self._event_log = event_log
         self._task_description = task_description
         self._augmentation_factor = augmentation_factor
-        self._model = ChatOpenAI(model_name=model_name)
+        self._model_information = model_information
+        self._model = ChatOpenAI(model_name=model_information.model_name)
         self._chat = self.compose_chat(task_description)
 
     def compose_chat(self, task_description: TaskDescription) -> lc_runnable.RunnableSerializable[
@@ -44,21 +46,23 @@ class Augmentation(abc.ABC):
         context_message = llm_input_output.create_system_message(task_description=task_description,
                                                                  activities=self._activities)
         print(
-            f'System message\'s number of tokens: {tiktoken.encoding_for_model(self._model.model_name).encode(context_message.content).__len__()}')
-
+            f'System message\'s number of tokens: {self._model.get_num_tokens_from_messages([context_message])}')
+        self._model.model_config
         # The following ai message is used to prevent the chat model from answering right to the context message.
 
-        log_as_partitioned_ai_messages = llm_input_output.create_event_log_messages(event_log=self._event_log,
-                                                                                    max_tokens=self._model.max_tokens,
-                                                                                    model_name=self._model.model_name)
-        dummy_ai_answer = ('ai', 'Understood my task! Give me format instructions and then I load data!')
+        log_as_input_ai_message_pairs = llm_input_output.create_event_log_messages(event_log=self._event_log,
+                                                                                   model_information=self._model_information,
+                                                                                   model=self._model)
         input_placeholder = ('human', '{command}')
-        conversation_prompt = lc_prompts.ChatPromptTemplate.from_messages([
-            context_message,
-            dummy_ai_answer,
+        messages = [
+            context_message
+        ]
+        messages.extend(log_as_input_ai_message_pairs)
+        messages.extend([
             lc_prompts.MessagesPlaceholder(variable_name='history'),
             input_placeholder
         ])
+        conversation_prompt = lc_prompts.ChatPromptTemplate.from_messages(messages=messages)
         print(f'Format instructions: {self._output_parser.get_format_instructions()}')
         return (
                 lc_runnable.RunnablePassthrough.assign(
@@ -134,15 +138,12 @@ class Augmentation(abc.ABC):
         print(cb)
         return pd.concat(augmentation_result)
 
-    def _init_augmentation_procedure(self):
-        pass
-
 
 @dataclasses.dataclass
 class AugmentationConfig:
     augmentation: typing.Type[Augmentation]
     task_description: TaskDescription
-    model_name: str
+    model_information: ModelInformation
     augmentation_factor: float
 
 
@@ -161,7 +162,7 @@ class Augmenter(BasePipelineStep):
         all_augmentations = []
         for aug in self._augmentations:
             augmenter = aug.augmentation(activities=activities, resources=resources, event_log=event_data,
-                                         task_description=aug.task_description, model_name=aug.model_name,
+                                         task_description=aug.task_description, model_information=aug.model_information,
                                          augmentation_factor=aug.augmentation_factor)
             # TODO: This is a first trial with a prefix equal to an existing trace. Change this by composing trace prefixes.
             # all_augmentations.append(augmenter.augment(
