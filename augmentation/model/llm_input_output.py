@@ -1,11 +1,13 @@
 import dataclasses
 import typing
+from typing import List, Tuple
 
 import langchain.prompts as lc_prompts
 import langchain_core.messages as lc_c_messages
 import pandas as pd
 from langchain import schema as lc_schema
 from langchain_community.chat_models import ChatOpenAI
+from langchain_core.messages import HumanMessage, AIMessage
 
 from augmentation.experiment.ll_models import ModelInformation
 from augmentation.experiment.prompts import ProvideInputPrompts
@@ -43,10 +45,14 @@ def create_system_message(task_description: TaskDescription, activities: typing.
 
 
 def create_event_log_messages(event_log: pd.DataFrame, model: ChatOpenAI, model_information: ModelInformation) \
-        -> typing.List[lc_c_messages.BaseMessage]:
+        -> list[tuple[HumanMessage, AIMessage]]:
     partitioned_log = InputPartitioner.partition_log_reading(model_information=model_information, event_data=event_log,
                                                              model=model)
     return generate_log_input_message_pairs(partitioned_log=partitioned_log)
+
+
+def create_input_placeholder_message() -> typing.Tuple[str, str]:
+    return 'human', '{command}'
 
 
 def create_input_message_prompt_template_with_format_instructions(parser: lc_schema.BaseOutputParser, input_trace: str,
@@ -102,14 +108,24 @@ def create_continuation_input_message_prompt_template(input_trace: str,
         return input_prompt_template.format(amount=number_of_traces_to_generate)
 
 
-def generate_log_input_message_pairs(partitioned_log: typing.List[str]) -> typing.List[lc_c_messages.BaseMessage]:
+def generate_log_input_message_pairs(partitioned_log: typing.List[str]) -> typing.List[
+    typing.Tuple[lc_c_messages.HumanMessage, lc_c_messages.AIMessage]]:
     assert len(partitioned_log) > 0, 'Cannot process an empty log!'
 
     message_pairs = [
-        lc_c_messages.HumanMessage(content=ProvideInputPrompts.START_LOADING_EVENT_LOG.value)
+
     ]
-    for log_partition in partitioned_log:
-        message_pairs.append(lc_c_messages.AIMessage(content=log_partition))
-        message_pairs.append(lc_c_messages.HumanMessage(content=ProvideInputPrompts.CONTINUE_LOADING_EVENT_LOG.value))
-    message_pairs.append(lc_c_messages.AIMessage(content=ProvideInputPrompts.DONE_LOADING_EVENT_LOG.value))
+    for idx, log_partition in enumerate(partitioned_log):
+        if idx == 0:
+            message_pairs.append(
+                (lc_c_messages.HumanMessage(content=ProvideInputPrompts.START_LOADING_EVENT_LOG.value),
+                 lc_c_messages.AIMessage(content=log_partition)
+                 ))
+        else:
+            message_pairs.append((
+                lc_c_messages.HumanMessage(content=ProvideInputPrompts.CONTINUE_LOADING_EVENT_LOG.value),
+                lc_c_messages.AIMessage(content=log_partition)
+            ))
+    lc_c_messages.HumanMessage(content=ProvideInputPrompts.CONTINUE_LOADING_EVENT_LOG.value),
+    lc_c_messages.AIMessage(content=ProvideInputPrompts.DONE_LOADING_EVENT_LOG.value)
     return message_pairs

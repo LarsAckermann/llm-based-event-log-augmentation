@@ -6,13 +6,14 @@ from typing import Any
 
 import langchain_core.messages as lc_c_messages
 import pandas as pd
-import tiktoken
 from langchain import memory as lc_memory
 from langchain import prompts as lc_prompts
 from langchain.schema import runnable as lc_runnable
 from langchain_community.callbacks import get_openai_callback
 from langchain_community.chat_models import ChatOpenAI
-from pydantic.v1 import BaseModel
+from langchain_core.prompts import MessagesPlaceholder
+from langchain_core.runnables import RunnableSerializable
+from pandas import DataFrame
 
 from augmentation.experiment.ll_models import ModelInformation
 from augmentation.model import llm_input_output
@@ -24,10 +25,12 @@ from augmentation.utils.output_parser import CompactEventChainOutputParser
 from pipelines.augmentation.step import BasePipelineStep
 from utils import event_log_utils
 
+HISTORY_KEY = 'chat_history'
+
 
 class Augmentation(abc.ABC):
     _output_parser = CompactEventChainOutputParser()
-    _memory = lc_memory.ConversationBufferMemory(return_messages=True)
+    _memory = lc_memory.ConversationBufferMemory(memory_key=HISTORY_KEY, return_messages=True)
 
     def __init__(self, activities: typing.Set[str], resources: typing.List[str], event_log: pd.DataFrame,
                  task_description: TaskDescription, model_information: ModelInformation, augmentation_factor: float):
@@ -41,25 +44,16 @@ class Augmentation(abc.ABC):
         self._model = ChatOpenAI(model_name=model_information.model_name)
         self._chat = self.compose_chat(task_description)
 
-    def compose_chat(self, task_description: TaskDescription) -> lc_runnable.RunnableSerializable[
-        dict, BaseModel | BaseModel | Any]:
+    def compose_chat(self, task_description: TaskDescription) -> RunnableSerializable[dict[str, Any], DataFrame]:
         context_message = llm_input_output.create_system_message(task_description=task_description,
                                                                  activities=self._activities)
         print(
             f'System message\'s number of tokens: {self._model.get_num_tokens_from_messages([context_message])}')
 
-        log_as_input_ai_message_pairs = llm_input_output.create_event_log_messages(event_log=self._event_log,
-                                                                                   model_information=self._model_information,
-                                                                                   model=self._model)
-        input_placeholder = ('human', '{command}')
         messages = [
             context_message
         ]
-        messages.extend(log_as_input_ai_message_pairs)
-        messages.extend([
-            lc_prompts.MessagesPlaceholder(variable_name='history'),
-            input_placeholder
-        ])
+        messages.extend(self._compose_chat_start_messages())
         conversation_prompt = lc_prompts.ChatPromptTemplate.from_messages(messages=messages)
         print(f'Format instructions: {self._output_parser.get_format_instructions()}')
         return (
@@ -70,6 +64,24 @@ class Augmentation(abc.ABC):
                 | self._model
                 | self._output_parser
         )
+
+    def _compose_chat_start_messages(self) -> list[MessagesPlaceholder | tuple[str, str]]:
+
+        log_as_input_ai_message_pairs = llm_input_output.create_event_log_messages(event_log=self._event_log,
+                                                                                   model_information=self._model_information,
+                                                                                   model=self._model)
+        for log_query, partial_log in log_as_input_ai_message_pairs:
+            self._add_to_history(log_query.content, partial_log.content)
+        input_placeholder = llm_input_output.create_input_placeholder_message()
+
+        return [
+            lc_prompts.MessagesPlaceholder(variable_name=HISTORY_KEY),
+            input_placeholder
+        ]
+
+    def _add_to_history(self, human_message: str, ai_message: str):
+        self._memory.save_context({'command': human_message},
+                                  {'output': ai_message})
 
     def get_input_message(self, input_trace: pd.DataFrame, number_of_output_traces: int,
                           continuation: bool) -> lc_c_messages.BaseMessage:
@@ -93,13 +105,14 @@ class Augmentation(abc.ABC):
             invocation_result = self._chat.invoke(
                 {
                     'command': input_message.content
-                },
+                }
+                ,
                 {
                     'callbacks': [self._save_history_callback]
                 }
             )
-            self._memory.save_context({'command': input_message.content},
-                                      {'output': self._save_history_callback.get_raw_result_text()})
+            self._add_to_history(input_message.content, self._save_history_callback.get_raw_result_text())
+
             print(self._memory.load_memory_variables({}))
             return invocation_result
 
