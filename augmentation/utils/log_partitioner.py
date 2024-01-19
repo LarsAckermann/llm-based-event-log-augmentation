@@ -92,6 +92,10 @@ class InputPartitioner:
                 current_message_content.append(formatted_trace)
                 current_tokens += expected_number_of_tokens
 
+        # If there is something
+        if len(current_message_content) > 0:
+            messages.append(input_formatter.join_formatted_traces(current_message_content))
+
         assert overall_tokens * 1.1 < model_information.max_context_size, f"""Event log exceeds maximum context window 
         size of model {model_information.model_name} (context window: {model_information.max_context_size}, 
         number of log tokens: {overall_tokens})"""

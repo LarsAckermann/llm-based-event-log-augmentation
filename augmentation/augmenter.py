@@ -47,8 +47,6 @@ class Augmentation(abc.ABC):
                                                                  activities=self._activities)
         print(
             f'System message\'s number of tokens: {self._model.get_num_tokens_from_messages([context_message])}')
-        self._model.model_config
-        # The following ai message is used to prevent the chat model from answering right to the context message.
 
         log_as_input_ai_message_pairs = llm_input_output.create_event_log_messages(event_log=self._event_log,
                                                                                    model_information=self._model_information,

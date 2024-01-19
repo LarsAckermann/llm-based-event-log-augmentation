@@ -106,10 +106,10 @@ def generate_log_input_message_pairs(partitioned_log: typing.List[str]) -> typin
     assert len(partitioned_log) > 0, 'Cannot process an empty log!'
 
     message_pairs = [
-        lc_c_messages.HumanMessage(content=ProvideInputPrompts.START_LOADING_EVENT_LOG)
+        lc_c_messages.HumanMessage(content=ProvideInputPrompts.START_LOADING_EVENT_LOG.value)
     ]
     for log_partition in partitioned_log:
         message_pairs.append(lc_c_messages.AIMessage(content=log_partition))
-        message_pairs.append(lc_c_messages.HumanMessage(content=ProvideInputPrompts.CONTINUE_LOADING_EVENT_LOG))
-    message_pairs.append(lc_c_messages.AIMessage(content=ProvideInputPrompts.DONE_LOADING_EVENT_LOG))
+        message_pairs.append(lc_c_messages.HumanMessage(content=ProvideInputPrompts.CONTINUE_LOADING_EVENT_LOG.value))
+    message_pairs.append(lc_c_messages.AIMessage(content=ProvideInputPrompts.DONE_LOADING_EVENT_LOG.value))
     return message_pairs
