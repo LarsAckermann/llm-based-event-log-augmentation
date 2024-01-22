@@ -62,11 +62,11 @@ def run_augmentation_pipeline():
 
     augmentation_pipeline = AugmentationPipeline(
         [
-            Loader(file_path='./data/plg_scarcity_processed (1).xes'),
+            Loader(file_path='./data/Helpdesk/Helpdesk.xes'),
             Splitter(
                 splitter_config=SplitterConfiguration(
                     name='time',
-                    training_size=0.8,
+                    training_size=0.1,
                     by=TimeSortingOption.FIRST,
                     repetitions=1,
                     seeds=[42],
@@ -78,7 +78,7 @@ def run_augmentation_pipeline():
                 AugmentationConfig(
                     augmentation=ZeroShotLLMAugmentation,
                     task_description=TaskDescription(system_prompt=TaskPrompts.PREFIX_DETAILED_MULTI_TRACE.value),
-                    model_information=Models.GPT_3_5_updated.value,
+                    model_information=Models.GPT_4.value,
                     augmentation_factor=1.2
                 )
             ]),

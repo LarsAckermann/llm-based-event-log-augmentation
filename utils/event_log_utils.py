@@ -90,3 +90,12 @@ def get_num_traces(event_log: pd.DataFrame) -> int:
 
 def get_trace_length(trace: pd.DataFrame) -> int:
     return len(trace.index)
+
+
+def get_longest_trace(event_log: pd.DataFrame) -> pd.DataFrame:
+    longest_length_longest_trace = (0, pd.DataFrame())
+    for case_id, trace in get_traces(event_log=event_log):
+        current_length = get_trace_length(trace=trace)
+        if longest_length_longest_trace[0] < current_length:
+            longest_length_longest_trace = (current_length, trace)
+    return longest_length_longest_trace[1]

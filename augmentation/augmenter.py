@@ -58,7 +58,8 @@ class Augmentation(abc.ABC):
         print(f'Format instructions: {self._output_parser.get_format_instructions()}')
         return (
                 lc_runnable.RunnablePassthrough.assign(
-                    chat_history=lc_runnable.RunnableLambda(self._memory.load_memory_variables) | itemgetter(HISTORY_KEY)
+                    chat_history=lc_runnable.RunnableLambda(self._memory.load_memory_variables) | itemgetter(
+                        HISTORY_KEY)
                 )
                 | conversation_prompt
                 | self._model
@@ -117,7 +118,8 @@ class Augmentation(abc.ABC):
             return invocation_result
 
         generation_partitioning = OutputPartitioner.partition_trace_generation(
-            augmentation_factor=self._augmentation_factor, event_data=self._event_log, model=self._model.model_name)
+            augmentation_factor=self._augmentation_factor, event_data=self._event_log,
+            model_information=self._model_information, model=self._model)
 
         augmentation_result = [self._event_log]
         with get_openai_callback() as cb:
