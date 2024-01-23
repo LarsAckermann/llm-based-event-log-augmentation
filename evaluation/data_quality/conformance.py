@@ -18,6 +18,7 @@ class ConformanceEvaluator:
 
     @staticmethod
     def check_conformance_of_log(process_model: BPMN, event_log: EventLog) -> typing.List[ConformanceCheckResult]:
+        
         petri_net, initial_marking, final_marking = pm4py.convert_to_petri_net(process_model)
         replayed_traces = token_replay.apply(event_log, petri_net, initial_marking, final_marking)
         results = []

@@ -95,7 +95,6 @@ class EvaluationPipeline:
         row = math.ceil(index / n_cols) - 1
         return axes[index] if n_rows == 1 else axes[row][index % n_cols]
 
-
     def check_completeness(self, augmentation_factors: typing.List[str]) -> bool:
         if len(augmentation_factors) < 2:
             print("At least two factors are required for comparison")
