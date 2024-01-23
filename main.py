@@ -17,6 +17,7 @@ from persistence.loader import Loader
 from persistence.xes_writer import XesWriter
 from pipelines.augmentation.pipeline import AugmentationPipeline
 from pipelines.ppm.pipeline import PpmPipeline
+from preprocessing.preprocessor import Preprocessor
 from profile.local import LocalProfile
 from profile.server import ServerProfile
 from splitting.split import Splitter
@@ -62,27 +63,28 @@ def run_augmentation_pipeline():
 
     augmentation_pipeline = AugmentationPipeline(
         [
-            Loader(file_path='./data/Helpdesk/Helpdesk.xes'),
+            Loader(file_path='./data/toyexample_formulare/toy_example_formulare.xes'),
+            Preprocessor(),
             Splitter(
                 splitter_config=SplitterConfiguration(
                     name='time',
-                    training_size=0.1,
+                    training_size=0.9,
                     by=TimeSortingOption.FIRST,
                     repetitions=1,
                     seeds=[42],
                     folds=1
                 ),
-                target_dir='./data/test'
+                target_dir='./data/toyexample_formulare/test'
             ),
             Augmenter(augmentations=[
                 AugmentationConfig(
                     augmentation=ZeroShotLLMAugmentation,
-                    task_description=TaskDescription(system_prompt=TaskPrompts.PREFIX_DETAILED_MULTI_TRACE.value),
-                    model_information=Models.GPT_4.value,
-                    augmentation_factor=1.2
+                    task_description=TaskDescription(system_prompt=TaskPrompts.PREFIX_DETAILED_MULTI_TRACE_CONCRETE.value),
+                    model_information=Models.GPT_3_5_updated.value,
+                    augmentation_factor=2.0
                 )
             ]),
-            XesWriter(target_dir='./data/train', file_name='train_aug.xes')
+            XesWriter(target_dir='./data/toyexample_formulare/train', file_name='train_aug')
         ]
     )
     augmentation_pipeline.run()
