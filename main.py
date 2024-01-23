@@ -1,10 +1,13 @@
+import argparse
+import os
+import typing
+
 import pandas as pd
+import pm4py
 from langchain import globals as lc_globals
 
 import openapi_key
-import os
-import typing
-import argparse
+import utils.event_log_utils
 # from utils import toy_examples, event_log_utils
 from approaches.approach import Approach
 from augmentation.augmenter import Augmenter, ZeroShotLLMAugmentation, AugmentationConfig
@@ -48,17 +51,13 @@ parser.add_argument('--local', action=argparse.BooleanOptionalAction)
 
 args = parser.parse_args()
 
-if __name__ == '__main__':
-    if args.local:
-        profile = LocalProfile()
-    else:
-        profile = ServerProfile()
 
+def run_evaluation_pipeline(given_profile: any):
     approaches = [
         Approach(
             name='Buksh',
             env_name='process-transformer',
-            dir=profile.get_approach_dir('Buksh'),
+            dir=given_profile.get_approach_dir('Buksh'),
             hyperparameter={
                 'seed': 123,
                 'mode': 'CPU',
@@ -71,7 +70,7 @@ if __name__ == '__main__':
         Approach(
             name='Pasquadibisceglie',
             env_name='pasquadibisceglie',
-            dir=profile.get_approach_dir('Pasquadibisceglie'),
+            dir=given_profile.get_approach_dir('Pasquadibisceglie'),
             hyperparameter={
                 'seed': 123,
                 'mode': 'CPU',
@@ -84,7 +83,7 @@ if __name__ == '__main__':
             }),
         Approach(name='Theis',
                  env_name='theis-pydream',
-                 dir=profile.get_approach_dir('Theis'),
+                 dir=given_profile.get_approach_dir('Theis'),
                  hyperparameter={
                      'seed': 123,
                      'mode': 'CPU',
@@ -96,7 +95,7 @@ if __name__ == '__main__':
                  }),
         Approach(name='Tax',
                  env_name='tax',
-                 dir=profile.get_approach_dir('Tax'),
+                 dir=given_profile.get_approach_dir('Tax'),
                  hyperparameter={
                      'seed': 123,
                      'mode': 'CPU',
@@ -111,7 +110,7 @@ if __name__ == '__main__':
                  }),
         Approach(name='Camargo',
                  env_name='camargo',
-                 dir=profile.get_approach_dir('Camargo'),
+                 dir=given_profile.get_approach_dir('Camargo'),
                  hyperparameter={
                      'seed': 123,
                      'mode': 'CPU',
@@ -129,7 +128,7 @@ if __name__ == '__main__':
                  }),
         Approach(name='Mauro',
                  env_name='mauro',
-                 dir=profile.get_approach_dir('Mauro'),
+                 dir=given_profile.get_approach_dir('Mauro'),
                  hyperparameter={
                      'seed': 123,
                      'mode': "CPU",
@@ -141,7 +140,7 @@ if __name__ == '__main__':
                  }),
         Approach(name='Khan',
                  env_name='khan',
-                 dir=profile.get_approach_dir('Khan'),
+                 dir=given_profile.get_approach_dir('Khan'),
                  hyperparameter={
                      'seed': 123,
                      'mode': "CPU",
@@ -192,8 +191,9 @@ def run_augmentation_pipeline():
             Augmenter(augmentations=[
                 AugmentationConfig(
                     augmentation=ZeroShotLLMAugmentation,
-                    task_description=TaskDescription(system_prompt=TaskPrompts.PREFIX_DETAILED_MULTI_TRACE_CONCRETE.value),
-                    model_information=Models.GPT_3_5_updated.value,
+                    task_description=TaskDescription(
+                        system_prompt=TaskPrompts.PREFIX_DETAILED_MULTI_TRACE_CONCRETE2.value),
+                    model_information=Models.GPT_4.value,
                     augmentation_factor=2.0
                 )
             ]),
@@ -204,13 +204,19 @@ def run_augmentation_pipeline():
 
 
 if __name__ == '__main__':
-    # run_ppm_pipeline()
+
+    # augmentation
     openapi_key.set_open_api_key()
     run_augmentation_pipeline()
-    # result_text = f'Formular entwerfen|1970-01-01 00:00:00+00:00 > Formular ausdrucken|1970-01-01 02:18:25.374941+00:00 > Stammdaten eintragen|1970-01-01 03:18:17.994291+00:00 > Maßnahmen ausfüllen|1970-01-01 06:42:28.124650+00:00 > Formular kontrollieren (optional)|1970-01-01 07:16:02.035459+00:00 > Formular versenden|1970-01-01 07:50:11.392652+00:00 > Formular kontrollieren (optional)|1970-01-01 08:20:11.392652+00:00 > Formular versenden|1970-01-01 08:50:11.392652+00:00\nFormular entwerfen|1970-01-01 00:00:00+00:00 > Formular ausdrucken|1970-01-01 02:18:25.374941+00:00 > Stammdaten eintragen|1970-01-01 03:18:17.994291+00:00 > Maßnahmen ausfüllen|1970-01-01 06:42:28.124650+00:00 > Formular kontrollieren (optional)|1970-01-01 07:16:02.035459+00:00 > Formular versenden|1970-01-01 07:50:11.392652+00:00 > Formular versenden|1970-01-01 08:20:11.392652+00:00 > Formular versenden|1970-01-01 08:50:11.392652+00:00\nFormular entwerfen|1970-01-01 00:00:00+00:00 > Formular ausdrucken|1970-01-01 02:18:25.374941+00:00 > Stammdaten eintragen|1970-01-01 03:18:17.994291+00:00 > Maßnahmen ausfüllen|1970-01-01 06:42:28.124650+00:00 > Formular kontrollieren (optional)|1970-01-01 07:16:02.035459+00:00 > Formular kontrollieren (optional)|1970-01-01 07:46:02.035459+00:00 > Formular kontrollieren (optional)|1970-01-01 08:16:02.035459+00:00 > Formular versenden|1970-01-01 08:46:02.035459+00:00\nFormular entwerfen|1970-01-01 00:00:00+00:00 > Formular ausdrucken|1970-01-01 02:18:25.374941+00:00 > Stammdaten eintragen|1970-01-01 03:18:17.994291+00:00 > Maßnahmen ausfüllen|1970-01-01 06:42:28.124650+00:00 > Formular kontrollieren (optional)|1970-01-01 07:16:02.035459+00:00 > Formular kontrollieren (optional)|1970-01-01 07:46:02.035459+00:00 > Formular versenden|1970-01-01 08:16:02.035459+00:00 > Formular versenden|1970-01-01 08:46:02.035459+00:00 > Formular versenden|1970-01-01 09:16:02.035459+00:00\nFormular entwerfen|1970-01-01 00:00:00+00:00 > Formular ausdrucken|1970-01-01 02:18:25.374941+00:00 > Stammdaten eintragen|1970-01-01 03:18:17.994291+00:00 > Maßnahmen ausfüllen|1970-01-01 06:42:28.124650+00:00 > Formular kontrollieren (optional)|1970-01-01 07:16:02.035459+00:00 > Formular kontrollieren (optional)|1970-01-01 07:46:02.035459+00:00 > Formular versenden|1970-01-01 08:16:02.035459+00:00 > Formular versenden|1970-01-01 08:46:02.035459+00:00 > Formular versenden|1970-01-01 09:16:02.035459+00:00 > Formular versenden|1970-01-01 09:46:02.035459+00:00'
-    # result = Generation(text=result_text)
-    # parser = output_parser.CompactEventChainOutputParser()
-    # parsing_result = parser.parse(result_text)
-    # print(parsing_result)
 
-    # run_toy_example()
+    # # evaluation
+    # if args.local:
+    #     profile = LocalProfile()
+    # else:
+    #     profile = ServerProfile()
+    # run_evaluation_pipeline(given_profile=profile)
+
+    augmented_xes = pm4py.read_xes('./data/toyexample_formulare/train/train_aug.xes')
+    for trace in utils.event_log_utils.get_variants(augmented_xes):
+        print(trace)
+
