@@ -1,6 +1,9 @@
+import random
 import typing
 
+import numpy as np
 import pandas as pd
+import pandas.core.groupby as pd_groupby
 from pm4py.objects.log.obj import EventLog
 
 
@@ -13,3 +16,86 @@ def get_case_ids(event_log: EventLog | pd.DataFrame) -> typing.Set:
 
 def get_activities(event_log: pd.DataFrame) -> typing.Set[str]:
     return set([s for s in event_log['concept:name'].unique()])
+
+
+def get_resources(event_log: pd.DataFrame) -> typing.List[str]:
+    if 'org:resource' in event_log.columns:
+        return event_log['org:resource'].unique().tolist()
+    else:
+        return []
+
+
+def get_traces(event_log: pd.DataFrame) -> pd_groupby.DataFrameGroupBy:
+    return event_log.sort_values(by='time:timestamp').groupby(by='case:concept:name')
+
+
+def sample_traces(event_log: pd.DataFrame, num_samples: int, strategy: str) -> typing.List[pd.DataFrame]:
+    assert strategy in ['uniform', 'rarity']
+
+    cases = event_log['case:concept:name'].unique()
+    if len(cases.tolist()) < num_samples:
+        raise ValueError(f'Sampling {num_samples} traces, but log only contains {len(cases.tolist())}, '
+                         f'returning only {num_samples} traces!')
+    else:
+        if strategy == 'uniform':
+            cases = _sample_cases_uniformly(event_log, num_samples, cases)
+        else:
+            cases = _sample_cases_by_rarity(event_log, num_samples, cases)
+    return [
+        event_log[event_log['case:concept:name'] == c] for c in cases
+    ]
+
+
+def _sample_cases_uniformly(_: pd.DataFrame, num_samples: int, cases: str) -> typing.Iterable[str]:
+    return np.random.choice(cases, num_samples, replace=False)
+
+
+def _sample_cases_by_rarity(event_log: pd.DataFrame, num_samples: int, cases: str) -> typing.Iterable[str]:
+    trace_variants: typing.Dict[str, typing.List[str]] = {}
+    for case in cases:
+        trace = event_log[event_log['case:concept:name'] == case]
+        trace_id = get_trace_flow(trace)
+        if trace_id not in trace_variants:
+            trace_variants[trace_id] = []
+        trace_variants[trace_id].append(case)
+    traces_count = [len(traces) for traces in trace_variants.values()]
+    total_count = sum(traces_count)
+
+    # invert the chance to draw this trace --> rare = high chance, common = low chance
+    p = [total_count / v for v in traces_count]
+
+    # rescale to sum(p) == 1.0
+    total_count = sum(p)
+    p = [v / total_count for v in p]
+
+    selected_trace_variants = np.random.choice(list(trace_variants.keys()), num_samples, replace=True, p=p)
+    return [random.choice(trace_variants[trace_variant_id]) for trace_variant_id in selected_trace_variants]
+
+
+def get_trace_flow(trace: pd.DataFrame) -> str:
+    return ' >> '.join([e for e in trace['concept:name']])
+
+
+def trace_contains_activity(trace: pd.DataFrame, activity: str) -> bool:
+    return activity in trace['concept:name'].unique()
+
+
+def get_trace_prefix(trace: pd.DataFrame, prefix_length=2) -> pd.DataFrame:
+    return trace.head(prefix_length)
+
+
+def get_num_traces(event_log: pd.DataFrame) -> int:
+    return len(event_log['case:concept:name'].unique().tolist())
+
+
+def get_trace_length(trace: pd.DataFrame) -> int:
+    return len(trace.index)
+
+
+def get_longest_trace(event_log: pd.DataFrame) -> pd.DataFrame:
+    longest_length_longest_trace = (0, pd.DataFrame())
+    for case_id, trace in get_traces(event_log=event_log):
+        current_length = get_trace_length(trace=trace)
+        if longest_length_longest_trace[0] < current_length:
+            longest_length_longest_trace = (current_length, trace)
+    return longest_length_longest_trace[1]

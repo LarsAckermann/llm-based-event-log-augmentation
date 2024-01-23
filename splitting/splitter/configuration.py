@@ -5,6 +5,7 @@ import os
 
 import pandas as pd
 import pm4py
+from pm4py.objects.log.obj import EventLog
 
 
 @dataclasses.dataclass
@@ -52,8 +53,8 @@ class SplitterConfiguration:
 @dataclasses.dataclass
 class SplitResult:
     type: str
-    train_log: pd.DataFrame
-    test_log: pd.DataFrame
+    train_log: EventLog
+    test_log: EventLog
 
     def store(self, train_dir: str, test_dir: str, verbose: bool = False) -> typing.Tuple[str, str]:
         """

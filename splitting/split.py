@@ -2,12 +2,14 @@ import os
 import typing
 
 import pandas as pd
+import pm4py
 
 from pipelines.augmentation.step import BasePipelineStep
 from splitting.splitter.configuration import SplitterConfiguration
 from splitting.splitter.k_fold_splitter import KFoldSplitter
 from splitting.splitter.random_splitter import RandomSplitter
 from splitting.splitter.time_splitter import TimeSplitter
+from splitting.splitter.train_only_splitter import TrainOnlySplitter
 
 
 class Splitter(BasePipelineStep):
@@ -32,8 +34,8 @@ class Splitter(BasePipelineStep):
             split_result = event_log_splitter.split(event_log=event_data,
                                                     training_size=self._configuration.training_size,
                                                     by=self._configuration.by)
-            split_result[0].store(train_dir=os.path.join(self._target_dir, 'train.xes'),
-                                  test_dir=os.path.join(self._target_dir, 'test.xes'),
+            split_result[0].store(train_dir=self._target_dir,
+                                  test_dir=self._target_dir,
                                   verbose=self._verbose)
 
         elif self._configuration.name == RandomSplitter.name():
@@ -61,13 +63,16 @@ class Splitter(BasePipelineStep):
                 fold.store(train_dir=os.path.join(self._target_dir, f'train_{i}.xes'),
                            test_dir=os.path.join(self._target_dir, f'test_{i}.xes'),
                            verbose=self._verbose)
+        elif self._configuration.name == TrainOnlySplitter.name():
+            event_log_splitter = TrainOnlySplitter()
+            split_result = event_log_splitter.split(event_data)
         else:
             raise ValueError(f'Splitter with name {self._configuration.name} does not exist.')
 
         if self._verbose:
             print(f' Splitting done!')
 
-        return split_result[0].train_log
+        return pm4py.convert_to_dataframe(split_result[0].train_log)
 
     @staticmethod
     def get_name() -> str:
