@@ -1,6 +1,7 @@
 import pm4py
 import typing
 import pandas as pd
+from pm4py.objects.log.obj import EventLog
 
 from splitting.splitter import get_partition
 from splitting.splitter.base_splitter import AbstractSplitter
@@ -30,6 +31,7 @@ class TimeSplitter(AbstractSplitter):
                                              f"options: {', '.join(self.SUPPORTED_SORTING)}"
 
         result = []
+        event_log = pm4py.convert_to_event_log(event_log)
 
         # Build a DataFrame with case id and the corresponding starting time
         df = TimeSplitter.create_sorted_event_log(event_log, by)
@@ -42,10 +44,9 @@ class TimeSplitter(AbstractSplitter):
         return result
 
     @staticmethod
-    def create_sorted_event_log(event_log_df: pd.DataFrame, by: str) -> pd.DataFrame:
+    def create_sorted_event_log(event_log: EventLog, by: str) -> pd.DataFrame:
         assert by in TimeSplitter.SUPPORTED_SORTING
 
-        event_log = pm4py.convert_to_event_log(event_log_df)
         data = []
         for trace in event_log:
             if len(trace) > 0:

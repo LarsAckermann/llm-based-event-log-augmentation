@@ -13,7 +13,8 @@ class XesExporter:
     @staticmethod
     def write_xes(target_dir: str, file_name: str, event_log: pd.DataFrame | EventLog):
         os.makedirs(target_dir, exist_ok=True)
-        pm4py.write_xes(event_log, os.path.join(target_dir, file_name))
+        event_log.to_csv(os.path.join(target_dir, f'{file_name}.csv'))
+        pm4py.write_xes(event_log, os.path.join(target_dir, f'{file_name}.xes'))
 
     @staticmethod
     def write_xes_batch(target_dir: str, file_names: typing.List[str], event_logs: typing.List[pd.DataFrame]):
