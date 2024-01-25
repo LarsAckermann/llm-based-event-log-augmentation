@@ -175,18 +175,18 @@ def run_augmentation_pipeline():
 
     augmentation_pipeline = AugmentationPipeline(
         [
-            Loader(file_path='./data/toyexample_formulare/toy_example_formulare.xes'),
+            Loader(file_path='./data/Helpdesk/Helpdesk.xes'),
             Preprocessor(),
             Splitter(
                 splitter_config=SplitterConfiguration(
                     name='time',
-                    training_size=0.9,
+                    training_size=0.05,
                     by=TimeSortingOption.FIRST,
                     repetitions=1,
                     seeds=[42],
                     folds=1
                 ),
-                target_dir='./data/toyexample_formulare/test'
+                target_dir='./data/Helpdesk/test'
             ),
             Augmenter(augmentations=[
                 AugmentationConfig(
@@ -197,7 +197,7 @@ def run_augmentation_pipeline():
                     augmentation_factor=1.2
                 )
             ]),
-            XesWriter(target_dir='./data/toyexample_formulare/train', file_name='train_aug')
+            XesWriter(target_dir='./data/Helpdesk/train', file_name='train_aug')
         ]
     )
     augmentation_pipeline.run()

@@ -76,7 +76,7 @@ class OutputPartitioner(Partitioner):
                                 rest=0,
                                 refresh_after_iterations=0)
         else:
-            number_of_iterations = math.ceil(number_of_output_traces / max_number_of_traces_per_iteration)
+            number_of_iterations = math.floor(number_of_output_traces / max_number_of_traces_per_iteration)
             number_of_traces_for_last_iteration = number_of_output_traces - number_of_iterations * max_number_of_traces_per_iteration
 
             traces_per_iteration = [max_number_of_traces_per_iteration] * number_of_iterations
@@ -90,7 +90,6 @@ class OutputPartitioner(Partitioner):
             # Adding a safety buffer (refresh sooner than the very last opportunity)
             refreshing_necessary_after_iterations = max(1, math.ceil(refreshing_necessary_after_iterations / 2))
 
-            refreshing_necessary_after_iterations = 1
             return Partitioning(number_of_iterations=number_of_iterations,
                                 number_of_traces_per_iteration=max_number_of_traces_per_iteration,
                                 refresh_after_iterations=refreshing_necessary_after_iterations,

@@ -121,11 +121,12 @@ class Augmentation(abc.ABC):
             last_iteration_index = max(iterations)
 
             # Starting the generation task
-            for i in tqdm(range(0, generation_partitioning.number_of_iterations), desc='Executing augmentation steps'):
+            for i in tqdm(iterations, desc='Executing augmentation steps'):
                 # First augmentation step requires different prompt...
                 if i == 0:
                     augmented_log = self._invoke_chat(initiation_prompt)
                     augmentation_result.append(augmented_log)
+
                 # Regular iterations with equal number of traces
                 elif i < last_iteration_index | generation_partitioning.rest == 0:
                     prompt = self.get_input_message(input_trace=trace_to_augment,
@@ -135,8 +136,9 @@ class Augmentation(abc.ABC):
                     # Now iterate until enough traces are generated
                     self.generate_self_refreshing(current_iteration=i, partitioning=generation_partitioning,
                                                   prompt_without_refreshing=prompt)
+
+                # The rest of the traces to generate (i.e., no "full iteration")
                 else:
-                    # The rest of the traces to generate (i.e., no "full iteration")
                     prompt = self.get_input_message(input_trace=trace_to_augment,
                                                     number_of_output_traces=generation_partitioning.rest,
                                                     continuation=True)
