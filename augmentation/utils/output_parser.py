@@ -71,9 +71,9 @@ class CompactEventChainOutputParser(lc_schema.BaseOutputParser[pd.DataFrame]):
         activity, timestamp = formatted_event.split('|')
         # strip leading and trailing quotation marks "
         activity = activity.strip()
-        activity = activity.strip('"')
+        activity = activity.strip('"\n')
         timestamp = timestamp.strip()
-        timestamp = timestamp.strip('"')
+        timestamp = timestamp.strip('"\n')
         timestamp = pd.to_datetime(timestamp, utc=True)
         # event = pd.DataFrame([[activity, resource, timestamp, case_id]], columns=attributes)
         event = pd.DataFrame([[activity, timestamp, case_id]], columns=attributes)

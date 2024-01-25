@@ -15,9 +15,15 @@ CONTEXT_SIZE_SAFETY_BUFFER_FACTOR = 1.1
 
 @dataclasses.dataclass
 class Partitioning:
+    # Number of generation steps/API requests
     number_of_iterations: int
+    # Number of traces generated with one API request
     number_of_traces_per_iteration: int
+    # Remaining number of traces to generate (!=0 if number_of_iterations * number_of_traces_per_iteration < number of
+    # traces to generate
     rest: int
+    # Number of iterations after which the task needs to be refreshed (cf. context window size of the model used)
+    refresh_after_iterations: int
 
 
 class Partitioner(abc.ABC):
@@ -67,7 +73,8 @@ class OutputPartitioner(Partitioner):
         if number_of_output_traces <= max_number_of_traces_per_iteration:
             return Partitioning(number_of_iterations=1,
                                 number_of_traces_per_iteration=number_of_output_traces,
-                                rest=0)
+                                rest=0,
+                                refresh_after_iterations=0)
         else:
             number_of_iterations = math.ceil(number_of_output_traces / max_number_of_traces_per_iteration)
             number_of_traces_for_last_iteration = number_of_output_traces - number_of_iterations * max_number_of_traces_per_iteration
@@ -76,8 +83,17 @@ class OutputPartitioner(Partitioner):
             if number_of_traces_for_last_iteration > 0:
                 traces_per_iteration.append(number_of_traces_for_last_iteration)
 
+            # Assuming the maximum number of output tokens per iteration leads to a conservative estimation of the
+            # number of iterations after which the task should be refreshed.
+            refreshing_necessary_after_iterations = math.floor(
+                model_information.max_context_size / model_information.max_tokens)
+            # Adding a safety buffer (refresh sooner than the very last opportunity)
+            refreshing_necessary_after_iterations = max(1, math.ceil(refreshing_necessary_after_iterations / 2))
+
+            refreshing_necessary_after_iterations = 1
             return Partitioning(number_of_iterations=number_of_iterations,
                                 number_of_traces_per_iteration=max_number_of_traces_per_iteration,
+                                refresh_after_iterations=refreshing_necessary_after_iterations,
                                 rest=number_of_traces_for_last_iteration)
 
 

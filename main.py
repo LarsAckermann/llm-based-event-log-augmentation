@@ -192,9 +192,9 @@ def run_augmentation_pipeline():
                 AugmentationConfig(
                     augmentation=ZeroShotLLMAugmentation,
                     task_description=TaskDescription(
-                        system_prompt=TaskPrompts.PREFIX_DETAILED_MULTI_TRACE_CONCRETE2.value),
+                        task_instructions=TaskPrompts.PREFIX_DETAILED_MULTI_TRACE_HELPDESK.value),
                     model_information=Models.GPT_4.value,
-                    augmentation_factor=2.0
+                    augmentation_factor=1.2
                 )
             ]),
             XesWriter(target_dir='./data/toyexample_formulare/train', file_name='train_aug')
@@ -216,7 +216,15 @@ if __name__ == '__main__':
     #     profile = ServerProfile()
     # run_evaluation_pipeline(given_profile=profile)
 
-    augmented_xes = pm4py.read_xes('./data/toyexample_formulare/train/train_aug.xes')
-    for trace in utils.event_log_utils.get_variants(augmented_xes):
-        print(trace)
-
+    # augmented_xes = pm4py.read_xes('./data/toyexample_formulare/train/train_aug.xes')
+    # vars1 = utils.event_log_utils.get_variants(augmented_xes)
+    #
+    # augmented_xes2 = pm4py.read_xes(r'E:\nextcloudNeu\AI4-Cloud\Publications\NewPublications\2023-DSS-Task-Agnostic-Event-Log-Augmentation\results\toyexample_formulare_first_trial_gpt_4\train\train_aug.xes')
+    # vars2 = utils.event_log_utils.get_variants(augmented_xes2)
+    #
+    # diff = vars1.symmetric_difference(vars2)
+    # if len(diff) > 0:
+    #     for trace in diff:
+    #         print(trace)
+    # else:
+    #     print(f'Sets are equal!')

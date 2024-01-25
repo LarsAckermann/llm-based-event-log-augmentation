@@ -10,16 +10,17 @@ from langchain_community.chat_models import ChatOpenAI
 from langchain_core.messages import HumanMessage, AIMessage
 
 from augmentation.experiment.ll_models import ModelInformation
-from augmentation.experiment.prompts import ProvideInputPrompts
+from augmentation.experiment.prompts import ProvideInputPrompts, TaskInitAndRefreshPrompt
 from augmentation.utils.log_partitioner import InputPartitioner
 
 
 @dataclasses.dataclass
 class TaskDescription:
-    system_prompt: str
+    task_instructions: TaskInitAndRefreshPrompt
 
     def __post_init__(self):
-        TaskDescription.validate_system_prompt(self.system_prompt)
+        TaskDescription.validate_system_prompt(self.task_instructions.task_prompt)
+        TaskDescription.validate_system_prompt(self.task_instructions.refresh_prompt)
 
     @staticmethod
     def validate_system_prompt(sys_prompt: str):
@@ -31,7 +32,7 @@ class TaskDescription:
 
 def create_system_message(task_description: TaskDescription, activities: typing.Set[str]) -> lc_c_messages.BaseMessage:
     system_message_prompt_template = lc_prompts.SystemMessagePromptTemplate.from_template(
-        template=task_description.system_prompt,
+        template=task_description.task_instructions.task_prompt,
         input_variables=['activities'])
 
     system_message = system_message_prompt_template.format(
@@ -55,8 +56,9 @@ def create_input_placeholder_message() -> typing.Tuple[str, str]:
     return 'human', '{command}'
 
 
-def create_input_message_prompt_template_with_format_instructions(parser: lc_schema.BaseOutputParser, input_trace: str,
-                                                                  number_of_traces_to_generate: int) \
+def create_input_message_prompt_with_format_instructions(parser: lc_schema.BaseOutputParser,
+                                                         number_of_traces_to_generate: int,
+                                                         input_trace: str | None = None) \
         -> lc_c_messages.BaseMessage:
     """
     Generates an input message that continues a previously started generation chain. Only use when already started
@@ -87,8 +89,18 @@ def create_input_message_prompt_template_with_format_instructions(parser: lc_sch
                                             format_instructions=parser.get_format_instructions())
 
 
-def create_continuation_input_message_prompt_template(input_trace: str,
-                                                      number_of_traces_to_generate: int) -> lc_c_messages.BaseMessage:
+def create_refreshing_input_message_prompt_with_format_instructions(refreshing_instructions: str,
+                                                                    number_of_traces_to_generate: int,
+                                                                    parser: lc_schema.BaseOutputParser,
+                                                                    input_trace: str | None = None):
+    refreshing_message = create_input_message_prompt_with_format_instructions(parser=parser, input_trace=input_trace,
+                                                                              number_of_traces_to_generate=number_of_traces_to_generate)
+    refreshing_message.content = f'{refreshing_instructions}\n{refreshing_message.content}'
+    return refreshing_message
+
+
+def create_continuation_input_message_prompt(input_trace: str,
+                                             number_of_traces_to_generate: int) -> lc_c_messages.BaseMessage:
     """
     Generates an input message that continues a previously started generation chain. Only use when already started
     a conversation with output format instructions (see create_input_message_prompt_template_with_format_instructions).
