@@ -166,6 +166,11 @@ def run_evaluation_pipeline(given_profile: any):
                      min_pref_length=2)
 
 
+def format_train_file_name(file_basename: str, aug_factor: float):
+    aug_factor_part = '{:.1f}'.format(aug_factor).replace('.', '')
+    return f'{file_basename}_{aug_factor_part}'
+
+
 def run_augmentation_pipeline():
     lc_globals.set_debug(True)
     lc_globals.set_verbose(False)
@@ -173,9 +178,12 @@ def run_augmentation_pipeline():
     pd.set_option('display.max_columns', None)
     pd.set_option('display.max_rows', None)
 
+    augmentation_factor = 1.2
+    input_output_folder = './data/Sepsis'
+
     augmentation_pipeline = AugmentationPipeline(
         [
-            Loader(file_path='./data/Helpdesk/Helpdesk.xes'),
+            Loader(file_path=f'{input_output_folder}/preprocessed.xes'),
             Preprocessor(),
             Splitter(
                 splitter_config=SplitterConfiguration(
@@ -186,7 +194,7 @@ def run_augmentation_pipeline():
                     seeds=[42],
                     folds=1
                 ),
-                target_dir='./data/Helpdesk/test'
+                target_dir=input_output_folder
             ),
             Augmenter(augmentations=[
                 AugmentationConfig(
@@ -194,17 +202,17 @@ def run_augmentation_pipeline():
                     task_description=TaskDescription(
                         task_instructions=TaskPrompts.PREFIX_DETAILED_MULTI_TRACE_HELPDESK.value),
                     model_information=Models.GPT_4.value,
-                    augmentation_factor=1.2
+                    augmentation_factor=augmentation_factor
                 )
             ]),
-            XesWriter(target_dir='./data/Helpdesk/train', file_name='train_aug')
+            XesWriter(target_dir=input_output_folder,
+                      file_name=format_train_file_name('train_aug', augmentation_factor))
         ]
     )
     augmentation_pipeline.run()
 
 
 if __name__ == '__main__':
-
     # augmentation
     openapi_key.set_open_api_key()
     run_augmentation_pipeline()

@@ -251,7 +251,7 @@ r'D:/Workspace/llm-based-event-log-augmentation/data/real/BPI_Challenge_2013_clo
 r'D:/Workspace/llm-based-event-log-augmentation/data/real/BPI_Challenge_2013_incidents.xes',
 r'D:/Workspace/llm-based-event-log-augmentation/data/real/BPIC15_1.xes',
 r'D:/Workspace/llm-based-event-log-augmentation/data/real/Helpdesk.xes',
-r'D:/Workspace/llm-based-event-log-augmentation/data/real/Sepsis.xes',
+r'D:/Workspace/llm-based-event-log-augmentation/data/real/preprocessed.xes',
 ]
 event_log_names = [
     'BPIC12',
