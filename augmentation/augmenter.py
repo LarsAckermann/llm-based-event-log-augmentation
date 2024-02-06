@@ -42,7 +42,7 @@ class Augmentation(abc.ABC):
         self._task_description = task_description
         self._augmentation_factor = augmentation_factor
         self._model_information = model_information
-        self._model = ChatOpenAI(model_name=model_information.model_name)
+        self._model = ChatOpenAI(model_name=model_information.model_name, temperature=0.5)
         self._chat = self.compose_chat(task_description)
 
     def compose_chat(self, task_description: TaskDescription) -> RunnableSerializable[dict[str, Any], DataFrame]:
@@ -138,13 +138,16 @@ class Augmentation(abc.ABC):
                                                   prompt_without_refreshing=prompt)
 
                 # The rest of the traces to generate (i.e., no "full iteration")
-                else:
+                elif generation_partitioning.rest != 0:
                     prompt = self.get_input_message(input_trace=trace_to_augment,
                                                     number_of_output_traces=generation_partitioning.rest,
                                                     continuation=True)
                     augmentation_result.append(
                         self.generate_self_refreshing(current_iteration=i, partitioning=generation_partitioning,
                                                       prompt_without_refreshing=prompt))
+                else:
+                    # There is nothing to do anymore!
+                    pass
 
         # augmented_log = self._model(self._history.messages).content
         print(cb)

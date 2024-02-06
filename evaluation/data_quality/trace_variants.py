@@ -250,7 +250,7 @@ r'D:/Workspace/llm-based-event-log-augmentation/data/real/BPI_Challenge_2012.xes
 r'D:/Workspace/llm-based-event-log-augmentation/data/real/BPI_Challenge_2013_closed_problems.xes',
 r'D:/Workspace/llm-based-event-log-augmentation/data/real/BPI_Challenge_2013_incidents.xes',
 r'D:/Workspace/llm-based-event-log-augmentation/data/real/BPIC15_1.xes',
-r'D:/Workspace/llm-based-event-log-augmentation/data/real/Helpdesk.xes',
+r'D:/Workspace/llm-based-event-log-augmentation/data/real/preprocessed.xes',
 r'D:/Workspace/llm-based-event-log-augmentation/data/real/preprocessed.xes',
 ]
 event_log_names = [

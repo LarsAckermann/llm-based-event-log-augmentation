@@ -1,3 +1,4 @@
+import re
 import typing
 import uuid
 from datetime import timezone
@@ -6,7 +7,7 @@ import pandas as pd
 from langchain import schema as lc_schema
 
 COMPACT_EVENT_CHAIN_FORMAT_INSTRUCTIONS = """The output should be formatted as a string following the schema below. 
-Write all traces line by line (separator: \\n) Each trace consists of events, separated by >, each event consists of 
+Write all traces line by line (separator: \n) Each trace consists of events, separated by >, each event consists of 
 attributes, separated by | and enclosed in ".\n
 The first attribute is the Activity, describing what was done in this event. The second attribute is the Resource, 
 that triggered the event. The third attribute is the Timestamp, that describes when the event was triggered.
@@ -18,7 +19,7 @@ An example of a valid output consisting of two traces is:
 """
 
 COMPACT_EVENT_CHAIN_FORMAT_INSTRUCTIONS_NO_RESOURCE_CONDENSED_TIME = """The output should be formatted as a string following the schema below. 
-Write all traces line by line (separator: \\n) Each trace consists of events, separated by >, each event consists of 
+Write all traces line by line (separator: \n) Each trace consists of events, separated by >, each event consists of 
 attributes, separated by | and enclosed in ".\n
 The first attribute is the Activity, describing what was done in this event. The second attribute is the Timestamp, that describes when the event was triggered.
 It is essential that you generate exactly the specified number of traces. Do not include anything but traces in your responses!
@@ -47,13 +48,13 @@ class CompactEventChainOutputParser(lc_schema.BaseOutputParser[pd.DataFrame]):
 
     def _parse_log(self, formatted_log: str, attributes: typing.List[str] = None) -> pd.DataFrame:
         augmentation_results = []
-        for trace_string in formatted_log.strip().split('\n'):
+        for trace_string in re.split(r'\n+', formatted_log.strip()):
             augmentation_results.append(self._parse_trace(trace_string.strip()))
         return pd.concat(augmentation_results)
 
     def _parse_trace(self, formatted_trace: str, attributes: typing.List[str] = None) -> pd.DataFrame:
-        if formatted_trace.find('\\n'):
-            formatted_events = formatted_trace.split('\\n')
+        if formatted_trace.find('\n'):
+            formatted_events = formatted_trace.split('\n')
         if formatted_trace.find('>'):
             formatted_events = formatted_trace.split('>')
         else:

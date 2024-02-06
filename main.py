@@ -178,8 +178,10 @@ def run_augmentation_pipeline():
     pd.set_option('display.max_columns', None)
     pd.set_option('display.max_rows', None)
 
+    training_size = 0.05
     augmentation_factor = 1.2
-    input_output_folder = './data/Sepsis'
+    input_output_folder = './data/Helpdesk'
+    temperature = 0.0  # TODO: Add this to augmentation parameters
 
     augmentation_pipeline = AugmentationPipeline(
         [
@@ -188,7 +190,7 @@ def run_augmentation_pipeline():
             Splitter(
                 splitter_config=SplitterConfiguration(
                     name='time',
-                    training_size=0.05,
+                    training_size=training_size,
                     by=TimeSortingOption.FIRST,
                     repetitions=1,
                     seeds=[42],
