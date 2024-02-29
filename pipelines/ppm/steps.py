@@ -47,8 +47,8 @@ class TestSampleCreationStep(BasePipelineStep):
         creator = PrefixCreator(self._min_pref_length)
         prefix_log, suffix_log = creator.create_samples(test_log)
 
-        XesExporter.write_xes(self._target_dir, 'test_pref.xes', prefix_log)
-        XesExporter.write_xes(self._target_dir, 'test_suf.xes', suffix_log)
+        XesExporter.write_xes(self._target_dir, 'test_pref', prefix_log)
+        XesExporter.write_xes(self._target_dir, 'test_suf', suffix_log)
 
         return prefix_log, suffix_log
 
@@ -96,8 +96,11 @@ class TrainStep(BasePipelineStep):
         complete_log = os.path.join(self._data_dir, 'preprocessed.xes')
 
         augmentation_factors = []
+        print(train_runs)
         for train_file in train_runs:
             augmentation_factors.append(TrainStep.parse_file_name(train_file))
+
+        print(augmentation_factors)
 
         jobs = []
         for aug_factor in augmentation_factors:
@@ -120,6 +123,7 @@ class TrainStep(BasePipelineStep):
                     seed=42,
                     metadata={}
                 ))
+
 
         executor = JobExecutor(self._job_directory, jobs)
         executor.run()
