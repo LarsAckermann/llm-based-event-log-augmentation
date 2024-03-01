@@ -1,4 +1,3 @@
-import json
 import os
 import typing
 
@@ -8,7 +7,9 @@ import matplotlib.pyplot as plt
 import pandas as pd
 import math
 
-from evaluation import evaluation
+from pipelines.evaluation.steps.event_log_evaluation import EventLogCharacteristicEvaluation
+from pipelines.evaluation.steps.prediction_model_evaluation import PredictionModelEvaluation
+from pipelines.evaluation.steps.training_process_evaluation import TrainingProcessEvaluation
 from utils import event_log_utils
 
 COMPLETE_LOG = 'preprocessed.xes'
@@ -23,75 +24,6 @@ DETAILED_NEXT_ACTIVITY_PREDICTION = 'detailed_next_activity_results.jsonl'
 RESULT_FILE = 'result.csv'
 SYSTEM_INFO = 'system_info.json'
 TF_CONFIG_FILE = 'tf_config.json'
-
-
-def get_event_log_characteristics(event_log_df: pd.DataFrame) -> typing.Dict:
-    results = {}
-
-    results['Variants'] = len(event_log_utils.get_variants(event_log_df))
-    results['AVG_Trace_Length'] = event_log_utils.df_average_trace_length(event_log_df)
-    results['Min_Trace_Length'] = event_log_utils.df_min_trace_length(event_log_df)
-    results['Max_Trace_Length'] = event_log_utils.df_max_trace_length(event_log_df)
-    results['AVG_Time'] = event_log_utils.df_average_case_duration(event_log_df)
-    results['Min_Time'] = event_log_utils.df_minimal_case_duration(event_log_df)
-    results['Max_Time'] = event_log_utils.df_maximal_case_duration(event_log_df)
-
-    return results
-
-
-def create_event_log_characteristics_data_frame(data_dict: typing.Dict) -> typing.Tuple[pd.DataFrame, pd.DataFrame]:
-    # Convert the dictionary to a DataFrame
-    df = pd.DataFrame.from_dict({(i, j): data_dict[i][j]
-                                 for i in data_dict.keys()
-                                 for j in data_dict[i].keys()},
-                                orient='index')
-    df.index = pd.MultiIndex.from_tuples(df.index)  # MultiIndex for augmentation factor and characteristic
-    df = df.reset_index()
-    df.columns = ['Augmentation_Factor', 'Characteristic', 'Value']
-
-    # Since Time deltas cannot be directly plotted as y-values in seaborn, we convert them to a numeric form (total seconds)
-    df['Value'] = df.apply(
-        lambda row: row['Value'].total_seconds() if isinstance(row['Value'], pd.Timedelta) else row['Value'], axis=1)
-
-    df['Augmentation_Factor'] = df.apply(lambda row: int(row['Augmentation_Factor']) / 10, axis=1)
-
-    # Split the data into separate DataFrames for numeric and timedelta characteristics for separate handling
-    numeric_df = df[~df['Characteristic'].str.contains('Time')]
-    time_df = df[df['Characteristic'].str.contains('Time')]
-
-    # Convert the timedelta values back to a more readable format (days) for plotting
-    time_df['Value'] = time_df['Value'] / (60 * 60 * 24)
-
-    return numeric_df, time_df
-
-
-def plot_facet_grid_from_dicts(data_dict: typing.Dict):
-    # Initialize an empty DataFrame
-    df_long = pd.DataFrame()
-
-    # Convert the dictionary into a long format DataFrame manually
-    for approach, aug_factors in data_dict.items():
-        for aug_factor, history in data_dict[approach].items():
-            temp = pd.DataFrame({
-                'Approach': approach,
-                'Augmentation Factor': aug_factor,
-                'Loss': history,
-                'Epoch': range(len(history))
-            })
-            df_long = pd.concat([df_long, temp], ignore_index=True)
-
-    # Create a FacetGrid, mapping each dataset to its own line plot
-    sns.set_theme()
-    g = sns.FacetGrid(df_long, col='Approach', col_wrap=3, sharex=True, sharey=True, height=3)
-    g.map(sns.lineplot, 'Epoch', 'Loss', 'Augmentation Factor')
-
-    # Enhancements for readability
-    g.add_legend()
-    g.set_axis_labels('Epoch', 'Loss')
-    g.fig.subplots_adjust(top=0.9)
-    g.fig.suptitle('Training Process Stability Helpdesk')
-
-    plt.show()
 
 
 def plot_lines_from_dict(data_dict):
@@ -120,14 +52,6 @@ def plot_lines_from_dict(data_dict):
     plt.tight_layout()
     plt.show()
 
-def parse_training_history_string(history: str) -> typing.Dict:
-    try:
-        # Using eval to parse the string into a dictionary
-        parsed_dict = eval(history)
-        return parsed_dict
-    except SyntaxError as e:
-        raise Exception(f'Error parsing {history}')
-
 
 class EvaluationPipeline:
 
@@ -141,138 +65,45 @@ class EvaluationPipeline:
 
         augmentation_factors = [d for d in os.listdir(self._result_dir)
                                 if os.path.isdir(os.path.join(self._result_dir, d))]
+        augmentation_factors.remove('10')
         augmentation_factors.sort()
+
+        print(augmentation_factors)
 
         assert self.check_completeness(augmentation_factors)
 
         approaches = [d for d in os.listdir(os.path.join(self._result_dir, '10'))
                       if os.path.isdir(os.path.join(self._result_dir, '10', d))]
 
-        for augmentation_factor in augmentation_factors:
-            for approach in approaches:
-                EvaluationPipeline.check_completeness_of_approach_specific_files(os.path.join(self._result_dir,
-                                                                                              augmentation_factor,
-                                                                                              approach))
+        original_train_log_path = os.path.join(self._result_dir, f'train_10.xes')
+        original_train_log = pm4py.read_xes(original_train_log_path)
 
-        # Event log characteristic
-        results = {factor: {} for factor in augmentation_factors}
+        #for approach in approaches:
+        #    EvaluationPipeline.check_completeness_of_approach_specific_files(os.path.join(self._result_dir,
+        #                                                                                  augmentation_factor,
+        #                                                                                  approach))
+
+        augmented_event_logs = []
         for augmentation_factor in augmentation_factors:
+            print(augmentation_factor)
             train_log_path = os.path.join(self._result_dir, f'train_{augmentation_factor}.xes')
             train_log_df = pm4py.read_xes(train_log_path)
+            augmented_event_logs.append(train_log_df)
 
-            results[augmentation_factor] = get_event_log_characteristics(train_log_df)
+        step = EventLogCharacteristicEvaluation()
+        step.run(original_train_log, augmented_event_logs, augmentation_factors)
 
-        numeric_df, time_df = create_event_log_characteristics_data_frame(results)
-        combined_df = pd.concat([numeric_df, time_df])
+        tp_step = TrainingProcessEvaluation()
+        tp_step.run(self._result_dir)
 
-        print(numeric_df)
-        xticks = [int(x) / 10 for x in augmentation_factors]
-        xticks.append(1)
-        # Plotting
-        sns.set_theme()
-        fig, axes = plt.subplots(nrows=2, ncols=4, figsize=(10,5))
-        fig.suptitle('Event Log Characteristics by Augmentation Factor')
-        axes = axes.flatten()
-        # Plot each characteristic
-        for i, characteristic in enumerate(combined_df['Characteristic'].unique()):
-            sns.lineplot(data=combined_df[combined_df['Characteristic'] == characteristic],
-                         x='Augmentation_Factor', y='Value', ax=axes[i], marker='o')
-            axes[i].set_title(characteristic.replace('_', ' '))
-            max_y_value = 0
-            if 'Time' in characteristic:
-                axes[i].set_ylabel('Days')
-                max_y_value = combined_df[combined_df['Characteristic'] == characteristic]['Value'].max()*1.1
-            else:
-                axes[i].set_ylabel('Value')
-                max_y_value = combined_df[combined_df['Characteristic'] == characteristic]['Value'].max()*1.1
-
-            axes[i].set_xlabel('Augmentation Factor')
-            axes[i].set_ylim(bottom=0, top=max_y_value)
-            # TODO: Replace by maximal augmentation factor
-            axes[i].set_xlim(xmin=1, xmax=1.6)
-            axes[i].set_xticks(xticks)
-
-        # Hide any unused subplots
-        for j in range(i + 1, len(axes)):
-            axes[j].set_visible(False)
-
-        plt.tight_layout()
-        plt.show()
-
+        pred_step = PredictionModelEvaluation()
+        pred_step.run(self._result_dir)
         exit(-1)
-
-
-
-
-
-
-
-
-        # Trainings process evaluation
-        losses = {appr: {factor: [] for factor in augmentation_factors} for appr in approaches}
-        for augmentation_factor in augmentation_factors:
-            for approach in approaches:
-                additional_measurements = os.path.join(self._result_dir, augmentation_factor, approach, ADDITIONAL_MEASUREMENTS)
-
-                with open(additional_measurements) as f:
-                    measurements = json.load(f)
-
-                loss_measurements = parse_training_history_string(measurements['training_history'])
-                losses[approach][augmentation_factor] = loss_measurements['loss']
-
-
-        plot_facet_grid_from_dicts(losses)
-
-
-        print(losses)
-        exit(-1)
-
 
         # Black box evaluation
-        scores = {}
-        for augmentation_factor in augmentation_factors:
-            aug_dir = os.path.join(self._result_dir, augmentation_factor)
-            scores_per_approach = {}
-            for approach in approaches:
-                approach_dir = os.path.join(aug_dir, approach)
-                scores_per_approach[approach] = evaluation.evaluate(
-                    labeled_file=os.path.join(self._result_dir, GROUND_TRUTH_FILE),
-                    prediction_file=os.path.join(approach_dir, RESULT_FILE))
-            scores[augmentation_factor] = scores_per_approach
-
-        # create_plot_df
-        lines = []
-        for augmentation_factor in scores.keys():
-            for approach in scores[augmentation_factor].keys():
-                for metric in scores[augmentation_factor][approach].keys():
-                    lines.append([float(augmentation_factor) / 10, approach, metric, scores[augmentation_factor][approach][metric]])
-
-        plot_df = pd.DataFrame(lines, columns=['augmentation_factor', 'approach', 'metric', 'score'])
-
-        metrics = plot_df['metric'].unique()
-        all_approaches = plot_df['approach'].unique().tolist()
-
-        color_palette = sns.color_palette(n_colors=len(all_approaches))
-        palette = {}
-        for color, approach in zip(color_palette, all_approaches):
-            palette[approach] = color
-        sns.set_theme()
-
-        g = sns.FacetGrid(plot_df, col='metric', col_wrap=3)
-        g.map_dataframe(sns.scatterplot, x="augmentation_factor", y="score", hue="approach", palette=palette)
-        g.map_dataframe(sns.lineplot, x='augmentation_factor', y='score', hue='approach', linewidth=1.0, palette=palette)
-        g.add_legend()
-        g.set_xlabels('Augmentation Factor', fontsize=14)
-        g.set_ylabels('Value', fontsize=14)
-        sns.move_legend(g, "upper left", bbox_to_anchor=(.55, .45), title='Approach')
-
-        plt.tight_layout()
-        plt.show()
 
         # Runtime evaluation
         self.conformance_evaluation()
-
-
 
         # Architectural evaluation
 

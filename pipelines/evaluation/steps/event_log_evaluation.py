@@ -1,0 +1,111 @@
+import typing
+import pandas as pd
+import seaborn as sns
+import matplotlib.pyplot as plt
+from utils import event_log_utils
+
+from pipelines.evaluation.steps.evaluation_step import BaseEvaluationPipelineStep
+
+
+class EventLogCharacteristicEvaluation(BaseEvaluationPipelineStep):
+
+    @staticmethod
+    def get_event_log_characteristics(event_log_df: pd.DataFrame) -> typing.Dict:
+        results = {'Variants': len(event_log_utils.get_variants(event_log_df)),
+                   'AVG_Trace_Length': event_log_utils.df_average_trace_length(event_log_df),
+                   'Min_Trace_Length': event_log_utils.df_min_trace_length(event_log_df),
+                   'Max_Trace_Length': event_log_utils.df_max_trace_length(event_log_df),
+                   'AVG_Time': event_log_utils.df_average_case_duration(event_log_df),
+                   'Min_Time': event_log_utils.df_minimal_case_duration(event_log_df),
+                   'Max_Time': event_log_utils.df_maximal_case_duration(event_log_df)}
+
+        return results
+
+    @staticmethod
+    def create_event_log_characteristics_data_frame(data_dict: typing.Dict) -> typing.Tuple[pd.DataFrame, pd.DataFrame]:
+        # Convert the dictionary to a DataFrame
+        df = pd.DataFrame.from_dict({(i, j): data_dict[i][j]
+                                     for i in data_dict.keys()
+                                     for j in data_dict[i].keys()},
+                                    orient='index')
+        df.index = pd.MultiIndex.from_tuples(df.index)  # MultiIndex for augmentation factor and characteristic
+        df = df.reset_index()
+        df.columns = ['Augmentation_Factor', 'Characteristic', 'Value']
+
+        # Since Time deltas cannot be directly plotted as y-values in seaborn,
+        # we convert them to a numeric form (total seconds)
+        df['Value'] = df.apply(
+            lambda row: row['Value'].total_seconds() if isinstance(row['Value'], pd.Timedelta) else row['Value'],
+            axis=1)
+
+        df['Augmentation_Factor'] = df.apply(lambda row: int(row['Augmentation_Factor']) / 10, axis=1)
+
+        # Split the data into separate DataFrames for numeric and timedelta characteristics for separate handling
+        numeric_df = df[~df['Characteristic'].str.contains('Time')]
+        time_df = df[df['Characteristic'].str.contains('Time')]
+
+        # Convert the timedelta values back to a more readable format (days) for plotting
+        time_df['Value'] = time_df['Value'] / (60 * 60 * 24)
+
+        return numeric_df, time_df
+
+    @staticmethod
+    def plot(data_df: pd.DataFrame):
+        sns.set_theme()
+
+        fig, axes = plt.subplots(nrows=2, ncols=4, figsize=(10, 5), sharex=True)
+        axes = axes.flatten()
+
+        xticks = [x for x in data_df['Augmentation_Factor'].unique()]
+
+        # Plot each characteristic
+        for i, characteristic in enumerate(data_df['Characteristic'].unique()):
+            sns.lineplot(data=data_df[data_df['Characteristic'] == characteristic],
+                         x='Augmentation_Factor', y='Value', ax=axes[i], marker='o')
+            axes[i].set_title(characteristic.replace('_', ' '))
+            max_y_value = 0
+            if 'Time' in characteristic:
+                axes[i].set_ylabel('Days')
+                max_y_value = data_df[data_df['Characteristic'] == characteristic]['Value'].max() * 1.1
+            else:
+                axes[i].set_ylabel('Value')
+                max_y_value = data_df[data_df['Characteristic'] == characteristic]['Value'].max() * 1.1
+
+            axes[i].set_xlabel('Augmentation Factor')
+            axes[i].set_ylim(bottom=0, top=max_y_value)
+            axes[i].set_xlim(xmin=1*0.95, xmax=max(xticks)*1.05)
+            axes[i].set_xticks(xticks)
+
+        # Hide any unused subplots
+        for j in range(i + 1, len(axes)):
+            axes[j].set_visible(False)
+
+        plt.tight_layout()
+        plt.show()
+
+    def run(self, original_event_log: pd.DataFrame,
+            augmented_event_logs: typing.List[pd.DataFrame],
+            augmentation_factors: typing.List[str]):
+
+        assert len(augmented_event_logs) == len(augmentation_factors), f'Number of augmented event logs and ' \
+                                                                       f'augmentation factors must be identical, ' \
+                                                                       f'but was {len(augmented_event_logs)} and {len(augmentation_factors)}'
+
+        aug_factors = ['10']
+        aug_factors.extend(augmentation_factors)
+
+        event_logs = [original_event_log]
+        event_logs.extend(augmented_event_logs)
+
+        results = {factor: {} for factor in aug_factors}
+        for augmentation_factor, train_log_df in zip(aug_factors, event_logs):
+            results[augmentation_factor] = EventLogCharacteristicEvaluation.get_event_log_characteristics(train_log_df)
+
+        numeric_df, time_df = EventLogCharacteristicEvaluation.create_event_log_characteristics_data_frame(results)
+        combined_df = pd.concat([numeric_df, time_df])
+
+        EventLogCharacteristicEvaluation.plot(combined_df)
+
+    @staticmethod
+    def get_name(self) -> str:
+        return 'EventLogCharacteristicEvaluation'
