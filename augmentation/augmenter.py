@@ -237,3 +237,7 @@ class Augmenter(BasePipelineStep):
             aug_configs.append(aug_config_to_log)
 
         return aug_configs
+
+
+class ZeroShotLLMAugmentation(Augmentation):
+    pass
