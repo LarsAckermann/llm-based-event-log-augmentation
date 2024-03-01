@@ -1,13 +1,13 @@
 import argparse
+import datetime
+import logging
 import os
 import typing
 
 import pandas as pd
-import pm4py
 from langchain import globals as lc_globals
 
 import openapi_key
-import utils.event_log_utils
 # from utils import toy_examples, event_log_utils
 from approaches.approach import Approach
 from augmentation.augmenter import Augmenter, ZeroShotLLMAugmentation, AugmentationConfig
@@ -22,8 +22,6 @@ from persistence.xes_writer import XesWriter
 from pipelines.augmentation.pipeline import AugmentationPipeline
 from pipelines.ppm.pipeline import PpmPipeline
 from preprocessing.preprocessor import Preprocessor
-from profile.local import LocalProfile
-from profile.server import ServerProfile
 from splitting.split import Splitter
 from splitting.splitter.configuration import SplitterConfiguration
 from splitting.splitter.time_splitter import TimeSortingOption
@@ -178,14 +176,18 @@ def run_augmentation_pipeline():
     pd.set_option('display.max_columns', None)
     pd.set_option('display.max_rows', None)
 
-    training_size = 0.05
+    training_size = 0.01
     augmentation_factor = 1.2
-    input_output_folder = './data/Helpdesk'
+    input_folder = './data/Sepsis'
+    date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    output_folder = f'{input_folder}/train_{training_size}_aug_{augmentation_factor}_{date_formatted}'
+
+    logging.basicConfig(level=logging.INFO, filename='sample.log')
     temperature = 0.0  # TODO: Add this to augmentation parameters
 
     augmentation_pipeline = AugmentationPipeline(
         [
-            Loader(file_path=f'{input_output_folder}/preprocessed.xes'),
+            Loader(file_path=f'{input_folder}/preprocessed.xes'),
             Preprocessor(),
             Splitter(
                 splitter_config=SplitterConfiguration(
@@ -196,7 +198,7 @@ def run_augmentation_pipeline():
                     seeds=[42],
                     folds=1
                 ),
-                target_dir=input_output_folder
+                target_dir=output_folder
             ),
             Augmenter(augmentations=[
                 AugmentationConfig(
@@ -207,9 +209,10 @@ def run_augmentation_pipeline():
                     augmentation_factor=augmentation_factor
                 )
             ]),
-            XesWriter(target_dir=input_output_folder,
+            XesWriter(target_dir=output_folder,
                       file_name=format_train_file_name('train_aug', augmentation_factor))
-        ]
+        ],
+        dry_run=True
     )
     augmentation_pipeline.run()
 

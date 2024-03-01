@@ -34,7 +34,8 @@ class Augmentation(abc.ABC):
     _memory = lc_memory.ConversationBufferMemory(memory_key=HISTORY_KEY, return_messages=True)
 
     def __init__(self, activities: typing.Set[str], resources: typing.List[str], event_log: pd.DataFrame,
-                 task_description: TaskDescription, model_information: ModelInformation, augmentation_factor: float):
+                 task_description: TaskDescription, model_information: ModelInformation, augmentation_factor: float,
+                 dry_run: bool):
         self._save_history_callback = GetRawResultCallback()
         self._activities = activities
         self._resources = resources
@@ -44,6 +45,7 @@ class Augmentation(abc.ABC):
         self._model_information = model_information
         self._model = ChatOpenAI(model_name=model_information.model_name, temperature=0.5)
         self._chat = self.compose_chat(task_description)
+        self._dry_run = dry_run
 
     def compose_chat(self, task_description: TaskDescription) -> RunnableSerializable[dict[str, Any], DataFrame]:
         context_message = llm_input_output.create_system_message(task_description=task_description,
@@ -105,6 +107,9 @@ class Augmentation(abc.ABC):
         generation_partitioning = OutputPartitioner.partition_trace_generation(
             augmentation_factor=self._augmentation_factor, event_data=self._event_log,
             model_information=self._model_information, model=self._model)
+
+        if self._dry_run:
+            return self._event_log
 
         augmentation_result = [self._event_log]
         initiation_prompt = self.get_input_message(input_trace=trace_to_augment,
@@ -197,7 +202,7 @@ class Augmenter(BasePipelineStep):
         super().__init__()
         self._augmentations = augmentations
 
-    def run(self, event_data: typing.Union[typing.List[pd.DataFrame], pd.DataFrame]) -> typing.Union[
+    def run(self, event_data: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], dry_run: bool) -> typing.Union[
         typing.List[pd.DataFrame], pd.DataFrame]:
         activities = event_log_utils.get_activities(event_log=event_data)
         resources = event_log_utils.get_resources(event_log=event_data)
@@ -207,7 +212,7 @@ class Augmenter(BasePipelineStep):
         for aug in self._augmentations:
             augmenter = aug.augmentation(activities=activities, resources=resources, event_log=event_data,
                                          task_description=aug.task_description, model_information=aug.model_information,
-                                         augmentation_factor=aug.augmentation_factor)
+                                         augmentation_factor=aug.augmentation_factor, dry_run=dry_run)
             # TODO: This is a first trial with a prefix equal to an existing trace. Change this by composing trace prefixes.
             # all_augmentations.append(augmenter.augment(
             #     event_log_utils.sample_traces(event_log=event_data, num_samples=1, strategy='rarity')[0]))
@@ -215,22 +220,20 @@ class Augmenter(BasePipelineStep):
             all_augmentations.append(augmenter.augment(pd.DataFrame()))
         return all_augmentations
 
+    @staticmethod
+    def get_name() -> str:
+        return 'Augmenter'
 
-class DummyAugmentation(Augmentation):
+    def get_logging_content(self) -> typing.Dict | typing.List | str:
+        aug_configs = []
+        for aug in self._augmentations:
+            aug_config_to_log = {
+                'aug_name': aug.augmentation.__name__,
+                'augmentation factor': aug.augmentation_factor,
+                'model': aug.model_information.model_name,
+                'sys_prompt': aug.task_description.task_instructions.task_prompt,
+                'refresh_prompt': aug.task_description.task_instructions.refresh_prompt
+            }
+            aug_configs.append(aug_config_to_log)
 
-    def augment(self, trace_to_augment: pd.DataFrame, example_traces: typing.List[pd.DataFrame] = None) -> pd.DataFrame:
-        return trace_to_augment
-
-
-class ZeroShotLLMAugmentation(Augmentation):
-    pass
-
-
-class FewShotLLMAugmentation(Augmentation):
-    def __init__(self, activities: typing.Set[str], resources: typing.List[str], event_log: pd.DataFrame,
-                 task_description: TaskDescription, model_name: str):
-        super().__init__(activities=activities, resources=resources, event_log=event_log,
-                         task_description=task_description, model_name=model_name)
-
-        # TODO: Add examples by extending init step! See FewShotPromptTemplate from the docu (or the old
-        #  RecurrentTraceGenerator for a manually implemented example)!
+        return aug_configs

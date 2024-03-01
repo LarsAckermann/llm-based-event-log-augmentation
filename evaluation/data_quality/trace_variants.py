@@ -247,7 +247,7 @@ def plot_combined(event_logs: typing.List[str], titles: typing.List[str], n_cols
 
 event_log_paths = [
 r'D:/Workspace/llm-based-event-log-augmentation/data/real/BPI_Challenge_2012.xes',
-r'D:/Workspace/llm-based-event-log-augmentation/data/real/BPI_Challenge_2013_closed_problems.xes',
+r'D:/Workspace/llm-based-event-log-augmentation/data/real/preprocessed.xes',
 r'D:/Workspace/llm-based-event-log-augmentation/data/real/BPI_Challenge_2013_incidents.xes',
 r'D:/Workspace/llm-based-event-log-augmentation/data/real/BPIC15_1.xes',
 r'D:/Workspace/llm-based-event-log-augmentation/data/real/preprocessed.xes',

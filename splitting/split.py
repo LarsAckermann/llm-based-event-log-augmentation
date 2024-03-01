@@ -20,7 +20,7 @@ class Splitter(BasePipelineStep):
         self._target_dir = target_dir
         self._verbose = verbose
 
-    def run(self, event_data: pd.DataFrame) -> typing.Union[pd.DataFrame, typing.List[pd.DataFrame]]:
+    def run(self, event_data: pd.DataFrame, dry_run: bool) -> typing.Union[pd.DataFrame, typing.List[pd.DataFrame]]:
 
         if self._verbose:
             print(f' Start splitting the event log into training and test data')

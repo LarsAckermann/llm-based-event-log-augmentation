@@ -26,7 +26,7 @@ class LocalProfile(AbstractProfile):
             'BPIC15_4': 'D:/Data/Real_Life_Event_Logs/BPIC15_4.xes',
             'BPIC15_5': 'D:/Data/Real_Life_Event_Logs/BPIC15_5.xes',
             'BPIC12': 'D:/Data/Real_Life_Event_Logs/BPI_Challenge_2012.xes',
-            'BPIC13_closed_problems': 'D:/Data/Real_Life_Event_Logs/BPI_Challenge_2013_closed_problems.xes',
+            'BPIC13_closed_problems': 'D:/Data/Real_Life_Event_Logs/preprocessed.xes',
             'BPIC13_incidents': 'D:/Data/Real_Life_Event_Logs/BPI_Challenge_2013_incidents.xes',
             'BPIC17': 'D:/Data/Real_Life_Event_Logs/BPI_Challenge_2017.xes',
             'BPIC18': 'D:/Data/Real_Life_Event_Logs/BPI_Challenge_2018.xes',
