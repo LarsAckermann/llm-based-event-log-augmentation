@@ -74,6 +74,12 @@ class Splitter(BasePipelineStep):
 
         return pm4py.convert_to_dataframe(split_result[0].train_log)
 
+    def get_logging_content(self) -> typing.Dict | typing.List | str:
+        return {
+            'target dir': self._target_dir,
+            'config': self._configuration.to_dict()
+        }
+
     @staticmethod
     def get_name() -> str:
         return 'TrainTest Split'
