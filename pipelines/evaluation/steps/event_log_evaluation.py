@@ -107,5 +107,5 @@ class EventLogCharacteristicEvaluation(BaseEvaluationPipelineStep):
         EventLogCharacteristicEvaluation.plot(combined_df)
 
     @staticmethod
-    def get_name(self) -> str:
+    def get_name() -> str:
         return 'EventLogCharacteristicEvaluation'

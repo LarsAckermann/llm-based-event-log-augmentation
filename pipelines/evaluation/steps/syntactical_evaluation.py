@@ -116,5 +116,5 @@ class SyntacticalEvaluation(BaseEvaluationPipelineStep):
         return [case_id for case_id, x in event_log.groupby('case:concept:name') if len(x) == 0]
 
     @staticmethod
-    def get_name(self) -> str:
+    def get_name() -> str:
         return 'SyntacticalEvaluation'

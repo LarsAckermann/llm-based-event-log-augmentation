@@ -65,5 +65,5 @@ class DurationEvaluation(BaseEvaluationPipelineStep):
         return result_df
 
     @staticmethod
-    def get_name(self) -> str:
+    def get_name() -> str:
         return 'TimeFeatureEvaluation'

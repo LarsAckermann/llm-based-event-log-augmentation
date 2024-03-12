@@ -1,7 +1,4 @@
-import typing
 from abc import ABC
-
-import pandas as pd
 
 
 class BaseEvaluationPipelineStep(ABC):
@@ -10,5 +7,5 @@ class BaseEvaluationPipelineStep(ABC):
         raise NotImplementedError()
 
     @staticmethod
-    def get_name(self) -> str:
+    def get_name() -> str:
         raise NotImplementedError()
