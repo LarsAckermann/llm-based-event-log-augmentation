@@ -10,6 +10,7 @@ import math
 from pipelines.evaluation.steps.event_log_evaluation import EventLogCharacteristicEvaluation
 from pipelines.evaluation.steps.prediction_model_evaluation import PredictionModelEvaluation
 from pipelines.evaluation.steps.training_process_evaluation import TrainingProcessEvaluation
+from pipelines.evaluation.steps.duration_evaluation import DurationEvaluation
 from utils import event_log_utils
 
 COMPLETE_LOG = 'preprocessed.xes'
@@ -90,6 +91,9 @@ class EvaluationPipeline:
             train_log_df = pm4py.read_xes(train_log_path)
             augmented_event_logs.append(train_log_df)
 
+        time_feature_step = DurationEvaluation()
+        time_feature_step.run(original_train_log, augmented_event_logs, augmentation_factors)
+
         step = EventLogCharacteristicEvaluation()
         step.run(original_train_log, augmented_event_logs, augmentation_factors)
 
@@ -112,7 +116,6 @@ class EvaluationPipeline:
         preprocessed_log = pm4py.read_xes(os.path.join(self._result_dir, 'preprocessed.xes'))
         all_variants = event_log_utils.get_variants(preprocessed_log)
         print(f'Number of trace variants all: ', len(all_variants))
-
 
         # Already known trace variant (variants of the base)
         base_train_log = pm4py.read_xes(os.path.join(self._result_dir, 'train_0.xes'))
