@@ -29,7 +29,7 @@ class SyntacticalEvaluation(BaseEvaluationPipelineStep):
                                                                                              valid_activities)
             _, invalid_ordered_traces = self.check_event_order(event_log)
             used_test_only_activities = self.used_test_only_activities(event_log, test_only_activities)
-            empty_traces = self.check_emptyness(event_log)
+            empty_traces = self.check_emptiness(event_log)
             result = {
                 'n_traces': n_traces,
                 'only_valid_activities': only_valid_activities,
@@ -112,7 +112,7 @@ class SyntacticalEvaluation(BaseEvaluationPipelineStep):
         return set(event_log['concept:name'].unique()).intersection(test_only_activities)
 
     @staticmethod
-    def check_emptyness(event_log: pd.DataFrame) -> typing.List:
+    def check_emptiness(event_log: pd.DataFrame) -> typing.List:
         return [case_id for case_id, x in event_log.groupby('case:concept:name') if len(x) == 0]
 
     @staticmethod
