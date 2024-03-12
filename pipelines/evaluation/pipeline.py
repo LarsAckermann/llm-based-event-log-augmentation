@@ -11,6 +11,7 @@ from pipelines.evaluation.steps.event_log_evaluation import EventLogCharacterist
 from pipelines.evaluation.steps.prediction_model_evaluation import PredictionModelEvaluation
 from pipelines.evaluation.steps.training_process_evaluation import TrainingProcessEvaluation
 from pipelines.evaluation.steps.duration_evaluation import DurationEvaluation
+from pipelines.evaluation.steps.directly_follow_duration_evaluation import DirectlyFollowDurationEvaluation
 from utils import event_log_utils
 
 COMPLETE_LOG = 'preprocessed.xes'
@@ -90,6 +91,11 @@ class EvaluationPipeline:
             train_log_path = os.path.join(self._result_dir, f'train_{augmentation_factor}.xes')
             train_log_df = pm4py.read_xes(train_log_path)
             augmented_event_logs.append(train_log_df)
+
+        directly_follow_duration = DirectlyFollowDurationEvaluation()
+        directly_follow_duration.run(original_train_log, augmented_event_logs, augmentation_factors)
+
+        exit(-1)
 
         time_feature_step = DurationEvaluation()
         time_feature_step.run(original_train_log, augmented_event_logs, augmentation_factors)
