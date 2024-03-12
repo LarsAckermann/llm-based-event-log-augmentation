@@ -3,36 +3,49 @@ import pandas as pd
 import seaborn as sns
 import matplotlib.pyplot as plt
 from pipelines.evaluation.steps.evaluation_step import BaseEvaluationPipelineStep
+from utils.viz import PlotExporter
 
 
 class DirectlyFollowDurationEvaluation(BaseEvaluationPipelineStep):
 
-    def run(self, original_event_log: pd.DataFrame,
-            augmented_event_logs: typing.List[pd.DataFrame],
-            augmentation_factors: typing.List[str]):
-
+    def __init__(self, original_event_log: pd.DataFrame,
+                 augmented_event_logs: typing.List[pd.DataFrame],
+                 augmentation_factors: typing.List[str]):
         assert len(augmented_event_logs) == len(augmentation_factors), f'Number of augmented event logs and ' \
                                                                        f'augmentation factors must be identical, ' \
                                                                        f'but was {len(augmented_event_logs)} and {len(augmentation_factors)}'
 
-        plot_df = self.create_plot_df(original_event_log, augmented_event_logs, augmentation_factors)
+        self.original_event_log = original_event_log
+        self.augmented_event_logs = augmented_event_logs
+        self.augmentation_factors = augmentation_factors
+
+        self.plot = None
+
+    def run(self, ):
+        plot_df = self.create_plot_df(self.original_event_log, self.augmented_event_logs, self.augmentation_factors)
 
         sns.set_theme()
         fig, axs = plt.subplots(nrows=3, ncols=1, sharex=True, figsize=(8, 12))
         data_df = plot_df[plot_df['aug_factor'] == 1.0][['relation', 'duration']]
         sns.boxplot(data=data_df, x='relation', y='duration', ax=axs[0], palette=['b'])
         axs[0].set_title('Original event log')
-
-        for i, aug_factor in enumerate(augmentation_factors):
+        for i, aug_factor in enumerate(self.augmentation_factors):
             data_df = plot_df[plot_df['aug_factor'] == int(aug_factor) / 10][['relation', 'duration']]
-            print(data_df)
-            sns.boxplot(data=data_df, x='relation', y='duration', ax=axs[i+1], palette=['b'])
-            axs[i+1].set_title(aug_factor)
-
+            sns.boxplot(data=data_df, x='relation', y='duration', ax=axs[i + 1], palette=['b'])
+            axs[i + 1].set_title(aug_factor)
         plt.xlabel('Relation')
 
         plt.tight_layout()
-        plt.show()
+        self.plot = fig
+
+    def print_to_console(self):
+        report = '\n########################################\n DIRECTLY FOLLOW DURATION EVALUATION ' \
+                 '\n########################################\n'
+        report = report + 'No console output available. Please have a look into the generated plots.'
+        print(report)
+
+    def store_results(self, result_dir: str, visualizer: PlotExporter):
+        visualizer.export(self.plot, result_dir, 'directly_follow_duration_evaluation')
 
     def create_plot_df(self, original_event_log: pd.DataFrame,
                        augmented_event_logs: typing.List[pd.DataFrame],

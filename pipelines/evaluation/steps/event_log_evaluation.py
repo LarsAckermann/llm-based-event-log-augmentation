@@ -2,22 +2,73 @@ import typing
 import pandas as pd
 import seaborn as sns
 import matplotlib.pyplot as plt
-from utils import event_log_utils
+import os
+import json
 
+from utils import event_log_utils
 from pipelines.evaluation.steps.evaluation_step import BaseEvaluationPipelineStep
+from utils.viz import PlotExporter
 
 
 class EventLogCharacteristicEvaluation(BaseEvaluationPipelineStep):
+
+    def __init__(self, original_event_log: pd.DataFrame,
+                 augmented_event_logs: typing.List[pd.DataFrame],
+                 augmentation_factors: typing.List[str]):
+        assert len(augmented_event_logs) == len(augmentation_factors), f'Number of augmented event logs and ' \
+                                                                       f'augmentation factors must be identical, ' \
+                                                                       f'but was {len(augmented_event_logs)} ' \
+                                                                       f'and {len(augmentation_factors)}'
+
+        self.original_event_log = original_event_log
+        self.augmented_event_logs = augmented_event_logs
+        self.augmentation_factors = augmentation_factors
+
+        # Results
+        self.event_log_characteristics = {}
+        self.plot = None
+
+    def run(self):
+        aug_factors = ['10']
+        aug_factors.extend(self.augmentation_factors)
+
+        event_logs = [self.original_event_log]
+        event_logs.extend(self.augmented_event_logs)
+
+        results = {factor: {} for factor in aug_factors}
+        for augmentation_factor, train_log_df in zip(aug_factors, event_logs):
+            results[augmentation_factor] = self.get_event_log_characteristics(train_log_df)
+
+        numeric_df, time_df = self.create_event_log_characteristics_data_frame(results)
+        combined_df = pd.concat([numeric_df, time_df])
+
+        self.event_log_characteristics = results
+        self.create_plot(combined_df)
+
+    def print_to_console(self):
+        report = '\n########################################\n EVENT LOG CHARACTERISTIC EVALUATION ' \
+                 '\n########################################\n'
+        for characteristic in self.event_log_characteristics.keys():
+            report = report + f'{characteristic}: {self.event_log_characteristics[characteristic]}\n'
+
+        report = report + 'For visualization, please have a look into the generated plots.'
+        print(report)
+
+    def store_results(self, result_dir: str, visualizer: PlotExporter):
+        visualizer.export(self.plot, result_dir, 'event_log_characteristics_evaluation')
+
+        with open(os.path.join(result_dir, 'event_log_characteristics_evaluation.json'), 'w', encoding='utf8') as f:
+            json.dump(self.event_log_characteristics, f)
 
     @staticmethod
     def get_event_log_characteristics(event_log_df: pd.DataFrame) -> typing.Dict:
         results = {'Variants': len(event_log_utils.get_variants(event_log_df)),
                    'AVG_Trace_Length': event_log_utils.df_average_trace_length(event_log_df),
-                   'Min_Trace_Length': event_log_utils.df_min_trace_length(event_log_df),
-                   'Max_Trace_Length': event_log_utils.df_max_trace_length(event_log_df),
-                   'AVG_Time': event_log_utils.df_average_case_duration(event_log_df),
-                   'Min_Time': event_log_utils.df_minimal_case_duration(event_log_df),
-                   'Max_Time': event_log_utils.df_maximal_case_duration(event_log_df)}
+                   'Min_Trace_Length': int(event_log_utils.df_min_trace_length(event_log_df)),
+                   'Max_Trace_Length': int(event_log_utils.df_max_trace_length(event_log_df)),
+                   'AVG_Time': event_log_utils.df_average_case_duration(event_log_df).total_seconds(),
+                   'Min_Time': event_log_utils.df_minimal_case_duration(event_log_df).total_seconds(),
+                   'Max_Time': event_log_utils.df_maximal_case_duration(event_log_df).total_seconds()}
 
         return results
 
@@ -49,8 +100,7 @@ class EventLogCharacteristicEvaluation(BaseEvaluationPipelineStep):
 
         return numeric_df, time_df
 
-    @staticmethod
-    def plot(data_df: pd.DataFrame):
+    def create_plot(self, data_df: pd.DataFrame):
         sns.set_theme()
 
         fig, axes = plt.subplots(nrows=2, ncols=4, figsize=(10, 5), sharex=True)
@@ -73,7 +123,7 @@ class EventLogCharacteristicEvaluation(BaseEvaluationPipelineStep):
 
             axes[i].set_xlabel('Augmentation Factor')
             axes[i].set_ylim(bottom=0, top=max_y_value)
-            axes[i].set_xlim(xmin=1*0.95, xmax=max(xticks)*1.05)
+            axes[i].set_xlim(xmin=1 * 0.95, xmax=max(xticks) * 1.05)
             axes[i].set_xticks(xticks)
 
         # Hide any unused subplots
@@ -81,30 +131,7 @@ class EventLogCharacteristicEvaluation(BaseEvaluationPipelineStep):
             axes[j].set_visible(False)
 
         plt.tight_layout()
-        plt.show()
-
-    def run(self, original_event_log: pd.DataFrame,
-            augmented_event_logs: typing.List[pd.DataFrame],
-            augmentation_factors: typing.List[str]):
-
-        assert len(augmented_event_logs) == len(augmentation_factors), f'Number of augmented event logs and ' \
-                                                                       f'augmentation factors must be identical, ' \
-                                                                       f'but was {len(augmented_event_logs)} and {len(augmentation_factors)}'
-
-        aug_factors = ['10']
-        aug_factors.extend(augmentation_factors)
-
-        event_logs = [original_event_log]
-        event_logs.extend(augmented_event_logs)
-
-        results = {factor: {} for factor in aug_factors}
-        for augmentation_factor, train_log_df in zip(aug_factors, event_logs):
-            results[augmentation_factor] = EventLogCharacteristicEvaluation.get_event_log_characteristics(train_log_df)
-
-        numeric_df, time_df = EventLogCharacteristicEvaluation.create_event_log_characteristics_data_frame(results)
-        combined_df = pd.concat([numeric_df, time_df])
-
-        EventLogCharacteristicEvaluation.plot(combined_df)
+        self.plot = fig
 
     @staticmethod
     def get_name() -> str:

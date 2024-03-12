@@ -12,7 +12,11 @@ from pipelines.evaluation.steps.prediction_model_evaluation import PredictionMod
 from pipelines.evaluation.steps.training_process_evaluation import TrainingProcessEvaluation
 from pipelines.evaluation.steps.duration_evaluation import DurationEvaluation
 from pipelines.evaluation.steps.directly_follow_duration_evaluation import DirectlyFollowDurationEvaluation
+from pipelines.evaluation.steps.syntactical_evaluation import SyntacticalEvaluation
+from pipelines.evaluation.steps.conformance_evaluation import ConformanceEvaluation
 from utils import event_log_utils
+from utils.viz import PlotExporter
+
 
 COMPLETE_LOG = 'preprocessed.xes'
 TEST_LOG = 'test.xes'
@@ -80,6 +84,12 @@ class EvaluationPipeline:
         original_train_log_path = os.path.join(self._result_dir, f'train_10.xes')
         original_train_log = pm4py.read_xes(original_train_log_path)
 
+        test_log_path = os.path.join(self._result_dir, 'test.xes')
+        test_log = pm4py.read_xes(test_log_path)
+
+        complete_log_path = os.path.join(self._result_dir, 'preprocessed.xes')
+        complete_log = pm4py.read_xes(complete_log_path)
+
         #for approach in approaches:
         #    EvaluationPipeline.check_completeness_of_approach_specific_files(os.path.join(self._result_dir,
         #                                                                                  augmentation_factor,
@@ -92,16 +102,40 @@ class EvaluationPipeline:
             train_log_df = pm4py.read_xes(train_log_path)
             augmented_event_logs.append(train_log_df)
 
-        directly_follow_duration = DirectlyFollowDurationEvaluation()
-        directly_follow_duration.run(original_train_log, augmented_event_logs, augmentation_factors)
+        plot_exporter = PlotExporter()
+        #conformance_step = ConformanceEvaluation(original_train_log, augmented_event_logs, augmentation_factors, reference_log=complete_log)
+        #conformance_step.run()
+        #conformance_step.print_to_console()
+        #conformance_step.store_results(self._result_dir)
+        #print(reference_conformance)
+        #print(process_model_conformance)
+        #exit(-1)
 
+        #syntactical_evaluation = SyntacticalEvaluation(original_train_log, augmented_event_logs, augmentation_factors, test_log)
+        #syntactical_evaluation.run()
+        #syntactical_evaluation.print_to_console()
+        #syntactical_evaluation.store_results(self._result_dir)
+        #exit(-1)
+
+        #directly_follow_duration = DirectlyFollowDurationEvaluation(original_train_log, augmented_event_logs, augmentation_factors)
+        #directly_follow_duration.run()
+        #directly_follow_duration.print_to_console()
+        #directly_follow_duration.store_results(self._result_dir, plot_exporter)
+
+        #exit(-1)
+
+        #time_feature_step = DurationEvaluation(original_train_log, augmented_event_logs, augmentation_factors)
+        #time_feature_step.run()
+        #time_feature_step.print_to_console()
+        #time_feature_step.store_results(self._result_dir, plot_exporter)
+
+        #exit(-1)
+
+        step = EventLogCharacteristicEvaluation(original_train_log, augmented_event_logs, augmentation_factors)
+        step.run()
+        step.print_to_console()
+        step.store_results(self._result_dir, plot_exporter)
         exit(-1)
-
-        time_feature_step = DurationEvaluation()
-        time_feature_step.run(original_train_log, augmented_event_logs, augmentation_factors)
-
-        step = EventLogCharacteristicEvaluation()
-        step.run(original_train_log, augmented_event_logs, augmentation_factors)
 
         tp_step = TrainingProcessEvaluation()
         tp_step.run(self._result_dir)
