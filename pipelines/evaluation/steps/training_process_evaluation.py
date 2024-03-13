@@ -3,24 +3,30 @@ import pandas as pd
 import seaborn as sns
 import os
 import json
-
 import matplotlib.pyplot as plt
+
 from pipelines.evaluation.steps import get_augmentation_factors, get_approaches
 from pipelines.evaluation.steps.evaluation_step import BaseEvaluationPipelineStep
+from utils.viz import PlotExporter
+
 
 ADDITIONAL_MEASUREMENTS = 'additional_measurements.json'
 
 
 class TrainingProcessEvaluation(BaseEvaluationPipelineStep):
 
-    def run(self, result_dir: str):
-        augmentation_factors = get_augmentation_factors(result_dir)
-        approaches = get_approaches(result_dir)
+    def __init__(self, result_dir: str):
+        self.result_dir = result_dir
+        self.plot = None
+
+    def run(self):
+        augmentation_factors = get_augmentation_factors(self.result_dir)
+        approaches = get_approaches(self.result_dir)
 
         losses = {appr: {factor: [] for factor in augmentation_factors} for appr in approaches}
         for augmentation_factor in augmentation_factors:
             for approach in approaches:
-                additional_measurements = os.path.join(result_dir, augmentation_factor, approach,
+                additional_measurements = os.path.join(self.result_dir, augmentation_factor, approach,
                                                        ADDITIONAL_MEASUREMENTS)
 
                 with open(additional_measurements) as f:
@@ -29,7 +35,16 @@ class TrainingProcessEvaluation(BaseEvaluationPipelineStep):
                 loss_measurements = TrainingProcessEvaluation.parse_training_history_string(measurements['training_history'])
                 losses[approach][augmentation_factor] = loss_measurements['loss']
 
-        TrainingProcessEvaluation.plot_facet_grid_from_dicts(losses)
+        self.plot = self.plot_facet_grid_from_dicts(losses)
+
+    def print_to_console(self):
+        report = '\n########################################\n TRAINING PROCESS EVALUATION ' \
+                 '\n########################################\n'
+        report = report + 'No console output available. Please have a look into the generated plots.'
+        print(report)
+
+    def store_results(self, result_dir: str, visualizer: PlotExporter):
+        visualizer.export(self.plot, result_dir, 'training_process_evaluation')
 
     @staticmethod
     def plot_facet_grid_from_dicts(data_dict: typing.Dict):
@@ -57,7 +72,7 @@ class TrainingProcessEvaluation(BaseEvaluationPipelineStep):
         g.set_axis_labels('Epoch', 'Loss')
         g.fig.subplots_adjust(top=0.9)
 
-        plt.show()
+        return g
 
     @staticmethod
     def parse_training_history_string(history: str) -> typing.Dict:
