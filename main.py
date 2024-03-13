@@ -1,7 +1,7 @@
 import pandas as pd
 from langchain import globals as lc_globals
 
-import openapi_key
+#import openapi_key
 import os
 import typing
 import argparse
@@ -16,6 +16,7 @@ from augmentation.model.llm_input_output import TaskDescription
 from creator.groundtruth_creator import PredictionTask, TimeUnit
 from persistence.loader import Loader
 from persistence.xes_writer import XesWriter
+from pipelines.augmentation.evaluation_step import Evaluation
 from pipelines.augmentation.pipeline import AugmentationPipeline
 from pipelines.ppm.pipeline import PpmPipeline
 from preprocessing.preprocessor import Preprocessor
@@ -24,6 +25,48 @@ from profile.server import ServerProfile
 from splitting.split import Splitter
 from splitting.splitter.configuration import SplitterConfiguration
 from splitting.splitter.time_splitter import TimeSortingOption
+
+
+def run_augmentation_pipeline():
+    lc_globals.set_debug(True)
+    lc_globals.set_verbose(False)
+
+    pd.set_option('display.max_columns', None)
+    pd.set_option('display.max_rows', None)
+
+    augmentation_pipeline = AugmentationPipeline(
+        [
+            Loader(file_path='./data/BPIC15_1.xes'),
+            Preprocessor(),
+            Splitter(
+                splitter_config=SplitterConfiguration(
+                    name='time',
+                    training_size=0.05,
+                    by=TimeSortingOption.FIRST,
+                    repetitions=1,
+                    seeds=[42],
+                    folds=1
+                ),
+                target_dir='./data/test'
+            ),
+            Augmenter(augmentations=[
+                AugmentationConfig(
+                    augmentation=ZeroShotLLMAugmentation,
+                    task_description=TaskDescription(system_prompt=TaskPrompts.PREFIX_DETAILED_MULTI_TRACE_CONCRETE.value),
+                    model_information=Models.GPT_3_5_updated.value,
+                    augmentation_factor=2.0
+                )
+            ]),
+            Evaluation(data_dir='./data/test',
+                       evaluations_dir='./data/test',
+                       file_path='./data/BPIC15_1.xes',
+                       augmentation_factors=[2.0],
+                       evaluation_steps=Evaluation.get_available_evaluations(),
+                       console_only=True)
+            #XesWriter(target_dir='./data/toyexample_formulare/train', file_name='train_aug')
+        ]
+    )
+    augmentation_pipeline.run()
 
 
 def run_ppm_pipeline(approaches: typing.List[Approach], data_dir: str, result_dir: str, min_pref_length: int = 2):
@@ -109,104 +152,71 @@ if __name__ == '__main__':
                      'patience': 10,
                      'prediction_size': 3
                  }),
-        Approach(name='Camargo',
-                 env_name='camargo',
-                 dir=profile.get_approach_dir('Camargo'),
-                 hyperparameter={
-                     'seed': 123,
-                     'mode': 'CPU',
-                     'n_gram_size': 5,
-                     'model_type': 'shared_categorical',
-                     'l_size': 100,
-                     'imp': 2,
-                     'lstm_act': 'tanh',
-                     'optim': 'Nadam',
-                     'epochs': 200,
-                     'emb_epochs': 100,
-                     'batch_size': 32,
-                     'dense_act': None,
-                     'rp_sim': 0.85
-                 }),
-        Approach(name='Mauro',
-                 env_name='mauro',
-                 dir=profile.get_approach_dir('Mauro'),
-                 hyperparameter={
-                     'seed': 123,
-                     'mode': "CPU",
-                     'iterations': 20,
-                     'model_type': 'ACT',
-                     'epochs': 200,
-                     'validation_split': 0.2,
-                     'patience': 20
-                 }),
-        Approach(name='Khan',
-                 env_name='khan',
-                 dir=profile.get_approach_dir('Khan'),
-                 hyperparameter={
-                     'seed': 123,
-                     'mode': "CPU",
-                     'iterations': 1000,  # 20000,
-                     'hidden_controller_dim': 100,
-                     'use_emb': False,
-                     'use_mem': True,
-                     'decoder_mode': True,
-                     'dual_controller': True,
-                     'write_protect': True,
-                     'attend_dim': 0,
-                     'batch_size': 1,
-                     'sequence_max_length': 100,
-                     'words_count': 5,
-                     'word_size': 20,
-                     'read_heads': 1
-                 }),
+        #Approach(name='Camargo',
+        #         env_name='camargo',
+        #         dir=profile.get_approach_dir('Camargo'),
+        #         hyperparameter={
+        #             'seed': 123,
+        #             'mode': 'CPU',
+        #             'n_gram_size': 5,
+        #             'model_type': 'shared_categorical',
+        #             'l_size': 100,
+        #             'imp': 2,
+        #             'lstm_act': 'tanh',
+        #             'optim': 'Nadam',
+        #             'epochs': 200,
+        #             'emb_epochs': 100,
+        #             'batch_size': 32,
+        #             'dense_act': None,
+        #             'rp_sim': 0.85
+        #         }),
+        #Approach(name='Mauro',
+        #         env_name='mauro',
+        #         dir=profile.get_approach_dir('Mauro'),
+        #         hyperparameter={
+        #             'seed': 123,
+        #             'mode': "CPU",
+        #             'iterations': 20,
+        #             'model_type': 'ACT',
+        #             'epochs': 200,
+        #             'validation_split': 0.2,
+        #             'patience': 20
+        #         }),
+        #Approach(name='Khan',
+        #         env_name='khan',
+        #         dir=profile.get_approach_dir('Khan'),
+        #         hyperparameter={
+        #             'seed': 123,
+        #             'mode': "CPU",
+        #             'iterations': 1000,  # 20000,
+        #             'hidden_controller_dim': 100,
+        #             'use_emb': False,
+        #             'use_mem': True,
+        #             'decoder_mode': True,
+        #             'dual_controller': True,
+        #             'write_protect': True,
+        #             'attend_dim': 0,
+        #             'batch_size': 1,
+        #             'sequence_max_length': 100,
+        #             'words_count': 5,
+        #             'word_size': 20,
+        #             'read_heads': 1
+        #         }),
     ]
 
-    run_ppm_pipeline(approaches=approaches,
-                     data_dir=r'D:\Workspace\llm-based-event-log-augmentation\data\small_exp',
-                     result_dir=r'D:\Workspace\llm-based-event-log-augmentation\data\runs',
-                     min_pref_length=2)
-
-
-def run_augmentation_pipeline():
-    lc_globals.set_debug(True)
-    lc_globals.set_verbose(False)
-
-    pd.set_option('display.max_columns', None)
-    pd.set_option('display.max_rows', None)
-
-    augmentation_pipeline = AugmentationPipeline(
-        [
-            Loader(file_path='./data/toyexample_formulare/toy_example_formulare.xes'),
-            Preprocessor(),
-            Splitter(
-                splitter_config=SplitterConfiguration(
-                    name='time',
-                    training_size=0.9,
-                    by=TimeSortingOption.FIRST,
-                    repetitions=1,
-                    seeds=[42],
-                    folds=1
-                ),
-                target_dir='./data/toyexample_formulare/test'
-            ),
-            Augmenter(augmentations=[
-                AugmentationConfig(
-                    augmentation=ZeroShotLLMAugmentation,
-                    task_description=TaskDescription(system_prompt=TaskPrompts.PREFIX_DETAILED_MULTI_TRACE_CONCRETE.value),
-                    model_information=Models.GPT_3_5_updated.value,
-                    augmentation_factor=2.0
-                )
-            ]),
-            XesWriter(target_dir='./data/toyexample_formulare/train', file_name='train_aug')
-        ]
-    )
-    augmentation_pipeline.run()
-
-
-if __name__ == '__main__':
-    # run_ppm_pipeline()
-    openapi_key.set_open_api_key()
+    #run_ppm_pipeline(approaches=approaches,
+    #                 data_dir=r'./data/Helpdesk/001',
+    #                 result_dir=r'D:\Workspace\llm-based-event-log-augmentation\data\runs',
+    #                 min_pref_length=2)
     run_augmentation_pipeline()
+
+
+
+
+#if __name__ == '__main__':
+    # run_ppm_pipeline()
+    #openapi_key.set_open_api_key()
+    #run_augmentation_pipeline()
     # result_text = f'Formular entwerfen|1970-01-01 00:00:00+00:00 > Formular ausdrucken|1970-01-01 02:18:25.374941+00:00 > Stammdaten eintragen|1970-01-01 03:18:17.994291+00:00 > Maßnahmen ausfüllen|1970-01-01 06:42:28.124650+00:00 > Formular kontrollieren (optional)|1970-01-01 07:16:02.035459+00:00 > Formular versenden|1970-01-01 07:50:11.392652+00:00 > Formular kontrollieren (optional)|1970-01-01 08:20:11.392652+00:00 > Formular versenden|1970-01-01 08:50:11.392652+00:00\nFormular entwerfen|1970-01-01 00:00:00+00:00 > Formular ausdrucken|1970-01-01 02:18:25.374941+00:00 > Stammdaten eintragen|1970-01-01 03:18:17.994291+00:00 > Maßnahmen ausfüllen|1970-01-01 06:42:28.124650+00:00 > Formular kontrollieren (optional)|1970-01-01 07:16:02.035459+00:00 > Formular versenden|1970-01-01 07:50:11.392652+00:00 > Formular versenden|1970-01-01 08:20:11.392652+00:00 > Formular versenden|1970-01-01 08:50:11.392652+00:00\nFormular entwerfen|1970-01-01 00:00:00+00:00 > Formular ausdrucken|1970-01-01 02:18:25.374941+00:00 > Stammdaten eintragen|1970-01-01 03:18:17.994291+00:00 > Maßnahmen ausfüllen|1970-01-01 06:42:28.124650+00:00 > Formular kontrollieren (optional)|1970-01-01 07:16:02.035459+00:00 > Formular kontrollieren (optional)|1970-01-01 07:46:02.035459+00:00 > Formular kontrollieren (optional)|1970-01-01 08:16:02.035459+00:00 > Formular versenden|1970-01-01 08:46:02.035459+00:00\nFormular entwerfen|1970-01-01 00:00:00+00:00 > Formular ausdrucken|1970-01-01 02:18:25.374941+00:00 > Stammdaten eintragen|1970-01-01 03:18:17.994291+00:00 > Maßnahmen ausfüllen|1970-01-01 06:42:28.124650+00:00 > Formular kontrollieren (optional)|1970-01-01 07:16:02.035459+00:00 > Formular kontrollieren (optional)|1970-01-01 07:46:02.035459+00:00 > Formular versenden|1970-01-01 08:16:02.035459+00:00 > Formular versenden|1970-01-01 08:46:02.035459+00:00 > Formular versenden|1970-01-01 09:16:02.035459+00:00\nFormular entwerfen|1970-01-01 00:00:00+00:00 > Formular ausdrucken|1970-01-01 02:18:25.374941+00:00 > Stammdaten eintragen|1970-01-01 03:18:17.994291+00:00 > Maßnahmen ausfüllen|1970-01-01 06:42:28.124650+00:00 > Formular kontrollieren (optional)|1970-01-01 07:16:02.035459+00:00 > Formular kontrollieren (optional)|1970-01-01 07:46:02.035459+00:00 > Formular versenden|1970-01-01 08:16:02.035459+00:00 > Formular versenden|1970-01-01 08:46:02.035459+00:00 > Formular versenden|1970-01-01 09:16:02.035459+00:00 > Formular versenden|1970-01-01 09:46:02.035459+00:00'
     # result = Generation(text=result_text)
     # parser = output_parser.CompactEventChainOutputParser()
