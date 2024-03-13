@@ -10,7 +10,7 @@ from pipelines.evaluation.steps.duration_evaluation import DurationEvaluation
 from pipelines.evaluation.steps.directly_follow_duration_evaluation import DirectlyFollowDurationEvaluation
 from pipelines.evaluation.steps.syntactical_evaluation import SyntacticalEvaluation
 from pipelines.evaluation.steps.conformance_evaluation import ConformanceEvaluation
-from utils import event_log_utils
+from pipelines.evaluation.steps.trace_variants_evaluation import TraceVariantsEvaluation
 from utils.viz import PlotExporter
 from tqdm import tqdm
 
@@ -85,12 +85,14 @@ class EvaluationPipeline:
             self._steps.append(TrainingProcessEvaluation(self._result_dir))
         if 'PredictionModelEvaluation' in steps:
             self._steps.append(PredictionModelEvaluation(self._result_dir))
+        if 'TraceVariantsEvaluation' in steps:
+            self._steps.append(TraceVariantsEvaluation(original_train_log, augmented_event_logs, augmentation_factors))
 
     @staticmethod
     def get_available_steps():
         return ['ConformanceEvaluation', 'SyntacticalEvaluation',
                 'DirectlyFollowDurationEvaluation', 'TimeFeatureEvaluation', 'EventLogCharacteristicEvaluation',
-                'TrainingProcessEvaluation', 'PredictionModelEvaluation']
+                'TrainingProcessEvaluation', 'PredictionModelEvaluation', 'TraceVariantsEvaluation']
 
     def run(self):
         plot_exporter = PlotExporter()
@@ -98,37 +100,6 @@ class EvaluationPipeline:
             step.run()
             step.print_to_console()
             step.store_results(self._evaluation_dir, plot_exporter)
-
-    def conformance_evaluation(self):
-        # Load complete preprocessed log
-        preprocessed_log = pm4py.read_xes(os.path.join(self._result_dir, 'preprocessed.xes'))
-        all_variants = event_log_utils.get_variants(preprocessed_log)
-        print(f'Number of trace variants all: ', len(all_variants))
-
-        # Already known trace variant (variants of the base)
-        base_train_log = pm4py.read_xes(os.path.join(self._result_dir, 'train_0.xes'))
-        base_variants = event_log_utils.get_variants(base_train_log)
-        print(f'Number of trace variants in base: ', len(base_variants))
-
-        # Tracevariants new in aug (all variants - base variants)
-        aug_train_log = pm4py.read_xes(os.path.join(self._result_dir, 'train_12.xes'))
-        aug_variants = event_log_utils.get_variants(aug_train_log)
-        print(f'Number of trace variants in aug: ', len(aug_variants))
-
-        novel_variants = aug_variants.difference(base_variants)
-
-        # Intersection of tracevariant news with all (d.h. get valid new variants
-        conformant_variants = novel_variants.intersection(all_variants)
-
-        incorrect_variants = novel_variants - conformant_variants
-
-        print('Conformant trace variants: ')
-        for t in conformant_variants:
-            print(t)
-
-        print('Invalid trace variants:')
-        for t in incorrect_variants:
-            print(t)
 
     @staticmethod
     def get_subplot_axes(axes, n_rows, n_cols, index):
