@@ -1,21 +1,17 @@
 import argparse
 import datetime
 import logging
-from pythonjsonlogger import jsonlogger
 import os
-import typing
-
 import pandas as pd
+import typing
 from langchain import globals as lc_globals
+from pythonjsonlogger import jsonlogger
 
 import openapi_key
-# from utils import toy_examples, event_log_utils
 from approaches.approach import Approach
 from augmentation.augmenter import Augmenter, ZeroShotLLMAugmentation, AugmentationConfig
 from augmentation.experiment.ll_models import Models
 from augmentation.experiment.prompts import TaskPrompts
-# from augmentation import generators
-# import openapi_key
 from augmentation.model.llm_input_output import TaskDescription
 from creator.groundtruth_creator import PredictionTask, TimeUnit
 from persistence.loader import Loader
@@ -30,57 +26,10 @@ from splitting.split import Splitter
 from splitting.splitter.configuration import SplitterConfiguration
 from splitting.splitter.time_splitter import TimeSortingOption
 
+parser = argparse.ArgumentParser(description='LLM Based Event Log Augmentation - PBPM Evaluation')
+parser.add_argument('--local', action=argparse.BooleanOptionalAction)
 
-def setup_logging() -> logging.Logger:
-    logger = logging.getLogger()
-
-    log_handler = logging.StreamHandler()
-    formatter = jsonlogger.JsonFormatter()
-    log_handler.setFormatter(formatter)
-    logger.addHandler(log_handler)
-    return logger
-
-def run_augmentation_pipeline():
-    lc_globals.set_debug(True)
-    lc_globals.set_verbose(False)
-
-    pd.set_option('display.max_columns', None)
-    pd.set_option('display.max_rows', None)
-
-    augmentation_pipeline = AugmentationPipeline(
-        [
-            Loader(file_path='./data/BPIC15_1.xes'),
-            Preprocessor(),
-            Splitter(
-                splitter_config=SplitterConfiguration(
-                    name='time',
-                    training_size=0.05,
-                    by=TimeSortingOption.FIRST,
-                    repetitions=1,
-                    seeds=[42],
-                    folds=1
-                ),
-                target_dir='./data/test'
-            ),
-            Augmenter(augmentations=[
-                AugmentationConfig(
-                    augmentation=ZeroShotLLMAugmentation,
-                    task_description=TaskDescription(task_instructions
-                                                     =TaskPrompts.PREFIX_DETAILED_MULTI_TRACE_CONCRETE.value),
-                    model_information=Models.GPT_3_5_updated.value,
-                    augmentation_factor=2.0
-                )
-            ]),
-            Evaluation(data_dir='./data/test',
-                       evaluations_dir='./data/test',
-                       file_path='./data/BPIC15_1.xes',
-                       augmentation_factors=[2.0],
-                       evaluation_steps=Evaluation.get_available_evaluations(),
-                       console_only=True)
-            #XesWriter(target_dir='./data/toyexample_formulare/train', file_name='train_aug')
-        ]
-    )
-    augmentation_pipeline.run()
+args = parser.parse_args()
 
 
 def run_ppm_pipeline(approaches: typing.List[Approach], data_dir: str, result_dir: str, min_pref_length: int = 2):
@@ -99,17 +48,6 @@ def run_ppm_pipeline(approaches: typing.List[Approach], data_dir: str, result_di
 
     ppm_pipeline.run()
 
-
-parser = argparse.ArgumentParser(description='LLM Based Event Log Augmentation')
-parser.add_argument('--local', action=argparse.BooleanOptionalAction)
-
-args = parser.parse_args()
-
-if __name__ == '__main__':
-    if args.local:
-        profile = LocalProfile()
-    else:
-        profile = ServerProfile()
 
 def run_evaluation_pipeline(given_profile: any):
     approaches = [
@@ -167,7 +105,7 @@ def run_evaluation_pipeline(given_profile: any):
                      'patience': 10,
                      'prediction_size': 3
                  }),
-        #Approach(name='Camargo',
+        # Approach(name='Camargo',
         #         env_name='camargo',
         #         dir=given_profile.get_approach_dir('Camargo'),
         #         hyperparameter={
@@ -185,7 +123,7 @@ def run_evaluation_pipeline(given_profile: any):
         #             'dense_act': None,
         #             'rp_sim': 0.85
         #         }),
-        #Approach(name='Mauro',
+        # Approach(name='Mauro',
         #         env_name='mauro',
         #         dir=given_profile.get_approach_dir('Mauro'),
         #         hyperparameter={
@@ -197,7 +135,7 @@ def run_evaluation_pipeline(given_profile: any):
         #             'validation_split': 0.2,
         #             'patience': 20
         #         }),
-        #Approach(name='Khan',
+        # Approach(name='Khan',
         #         env_name='khan',
         #         dir=given_profile.get_approach_dir('Khan'),
         #         hyperparameter={
@@ -220,87 +158,39 @@ def run_evaluation_pipeline(given_profile: any):
     ]
 
     run_ppm_pipeline(approaches=approaches,
-                    data_dir=r'./data/Helpdesk/001',
-                    result_dir=r'D:\Workspace\llm-based-event-log-augmentation\data\runs',
-                    min_pref_length=2)
-    run_augmentation_pipeline()
+                     data_dir=r'./data/Helpdesk/001',
+                     result_dir=r'D:\Workspace\llm-based-event-log-augmentation\data\runs',
+                     min_pref_length=2)
+
 
 def format_train_file_name(file_basename: str, aug_factor: float):
     aug_factor_part = '{:.1f}'.format(aug_factor).replace('.', '')
     return f'{file_basename}_{aug_factor_part}'
 
 
-def run_augmentation_pipeline():
-    lc_globals.set_debug(True)
-    lc_globals.set_verbose(False)
-
-    pd.set_option('display.max_columns', None)
-    pd.set_option('display.max_rows', None)
-
-    training_size = 0.01
-    augmentation_factor = 1.2
-    input_folder = './data/Sepsis'
-    date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    output_folder = f'{input_folder}/train_{training_size}_aug_{augmentation_factor}_{date_formatted}'
-    os.makedirs(output_folder)
-
-    logging.basicConfig(level=logging.INFO, filename=os.path.join(output_folder, 'config.log'))
-    temperature = 0.0  # TODO: Add this to augmentation parameters
-
-    augmentation_pipeline = AugmentationPipeline(
-        [
-            Loader(file_path=f'{input_folder}/preprocessed.xes'),
-            Preprocessor(),
-            Splitter(
-                splitter_config=SplitterConfiguration(
-                    name='time',
-                    training_size=training_size,
-                    by=TimeSortingOption.FIRST,
-                    repetitions=1,
-                    seeds=[42],
-                    folds=1
-                ),
-                target_dir=output_folder
-            ),
-            Augmenter(augmentations=[
-                AugmentationConfig(
-                    augmentation=ZeroShotLLMAugmentation,
-                    task_description=TaskDescription(
-                        task_instructions=TaskPrompts.PREFIX_DETAILED_MULTI_TRACE_HELPDESK.value),
-                    model_information=Models.GPT_4.value,
-                    augmentation_factor=augmentation_factor
-                )
-            ]),
-            XesWriter(target_dir=output_folder,
-                      file_name=format_train_file_name('train_aug', augmentation_factor))
-        ],
-        dry_run=True,
-        logger=logging.getLogger()
-    )
-    augmentation_pipeline.run()
-
-
 if __name__ == '__main__':
-    # augmentation
-    openapi_key.set_open_api_key()
-    run_augmentation_pipeline()
+    if args.local:
+        profile = LocalProfile()
+    else:
+        profile = ServerProfile()
 
-    # # evaluation
-    # if args.local:
-    #     profile = LocalProfile()
-    # else:
-    #     profile = ServerProfile()
-    # run_evaluation_pipeline(given_profile=profile)
+    # evaluation
+    if args.local:
+        profile = LocalProfile()
+    else:
+        profile = ServerProfile()
+    run_evaluation_pipeline(given_profile=profile)
 
-    # augmented_xes = pm4py.read_xes('./data/toyexample_formulare/train/train_aug.xes')
-    # vars1 = utils.event_log_utils.get_variants(augmented_xes)
-    #
-    # augmented_xes2 = pm4py.read_xes(r'E:\nextcloudNeu\AI4-Cloud\Publications\NewPublications\2023-DSS-Task-Agnostic-Event-Log-Augmentation\results\toyexample_formulare_first_trial_gpt_4\train\train_aug.xes')
-    # vars2 = utils.event_log_utils.get_variants(augmented_xes2)
-    #
-    # diff = vars1.symmetric_difference(vars2)
-    # if len(diff) > 0:
-    #     for trace in diff:
-    #         print(trace)
-    # else:
-    #     print(f'Sets are equal!')
+    augmented_xes = pm4py.read_xes('./data/toyexample_formulare/train/train_aug.xes')
+    vars1 = utils.event_log_utils.get_variants(augmented_xes)
+
+    augmented_xes2 = pm4py.read_xes(
+        r'E:\nextcloudNeu\AI4-Cloud\Publications\NewPublications\2023-DSS-Task-Agnostic-Event-Log-Augmentation\results\toyexample_formulare_first_trial_gpt_4\train\train_aug.xes')
+    vars2 = utils.event_log_utils.get_variants(augmented_xes2)
+
+    diff = vars1.symmetric_difference(vars2)
+    if len(diff) > 0:
+        for trace in diff:
+            print(trace)
+    else:
+        print(f'Sets are equal!')
