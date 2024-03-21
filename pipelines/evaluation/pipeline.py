@@ -1,11 +1,18 @@
 import os
 import typing
-import seaborn as sns
-import matplotlib.pyplot as plt
-import pandas as pd
+import pm4py
 import math
 
-from evaluation import evaluation
+from pipelines.evaluation.steps.event_log_evaluation import EventLogCharacteristicEvaluation
+from pipelines.evaluation.steps.prediction_model_evaluation import PredictionModelEvaluation
+from pipelines.evaluation.steps.training_process_evaluation import TrainingProcessEvaluation
+from pipelines.evaluation.steps.duration_evaluation import DurationEvaluation
+from pipelines.evaluation.steps.directly_follow_duration_evaluation import DirectlyFollowDurationEvaluation
+from pipelines.evaluation.steps.syntactical_evaluation import SyntacticalEvaluation
+from pipelines.evaluation.steps.conformance_evaluation import ConformanceEvaluation
+from pipelines.evaluation.steps.trace_variants_evaluation import TraceVariantsEvaluation
+from utils.viz import PlotExporter
+from tqdm import tqdm
 
 COMPLETE_LOG = 'preprocessed.xes'
 TEST_LOG = 'test.xes'
@@ -23,72 +30,76 @@ TF_CONFIG_FILE = 'tf_config.json'
 
 class EvaluationPipeline:
 
-    def __init__(self, result_dir: str, evaluation_dir: str):
+    def __init__(self, result_dir: str, evaluation_dir: str, steps: typing.List[str]):
         self._result_dir = result_dir
         self._evaluation_dir = evaluation_dir
+        self._steps = []
+        self.initialize_pipeline(steps)
 
-    def run(self):
+    def collect_files(self):
         common_files = [d for d in os.listdir(self._result_dir) if os.path.isfile(os.path.join(self._result_dir, d))]
-        EvaluationPipeline.check_completeness_of_common_files(common_files)
+        self.check_completeness_of_common_files(common_files)
 
         augmentation_factors = [d for d in os.listdir(self._result_dir)
                                 if os.path.isdir(os.path.join(self._result_dir, d))]
+        augmentation_factors.remove('10')
+        augmentation_factors.sort()
 
         assert self.check_completeness(augmentation_factors)
 
-        approaches = [d for d in os.listdir(os.path.join(self._result_dir, '0'))
-                      if os.path.isdir(os.path.join(self._result_dir, '0', d))]
+        original_train_log_path = os.path.join(self._result_dir, f'train_10.xes')
+        original_train_log = pm4py.read_xes(original_train_log_path)
 
+        test_log_path = os.path.join(self._result_dir, 'test.xes')
+        test_log = pm4py.read_xes(test_log_path)
+
+        complete_log_path = os.path.join(self._result_dir, 'preprocessed.xes')
+        complete_log = pm4py.read_xes(complete_log_path)
+
+        augmented_event_logs = []
         for augmentation_factor in augmentation_factors:
-            for approach in approaches:
-                EvaluationPipeline.check_completeness_of_approach_specific_files(os.path.join(self._result_dir,
-                                                                                              augmentation_factor,
-                                                                                              approach))
+            train_log_path = os.path.join(self._result_dir, f'train_{augmentation_factor}.xes')
+            train_log_df = pm4py.read_xes(train_log_path)
+            augmented_event_logs.append(train_log_df)
 
-        # Black box evaluation
-        scores = {}
-        for augmentation_factor in augmentation_factors:
-            aug_dir = os.path.join(self._result_dir, augmentation_factor)
-            scores_per_approach = {}
-            for approach in approaches:
-                approach_dir = os.path.join(aug_dir, approach)
-                scores_per_approach[approach] = evaluation.evaluate(
-                    labeled_file=os.path.join(self._result_dir, GROUND_TRUTH_FILE),
-                    prediction_file=os.path.join(approach_dir, RESULT_FILE))
-            scores[augmentation_factor] = scores_per_approach
+        return original_train_log, augmented_event_logs, augmentation_factors, complete_log, test_log
 
-        # create_plot_df
-        lines = []
-        for augmentation_factor in scores.keys():
-            for approach in scores[augmentation_factor].keys():
-                for metric in scores[augmentation_factor][approach].keys():
-                    lines.append([float(augmentation_factor), approach, metric, scores[augmentation_factor][approach][metric]])
+    def initialize_pipeline(self, steps):
+        original_train_log, augmented_event_logs, augmentation_factors, complete_log, test_log = self.collect_files()
+        self._steps = []
+        if 'ConformanceEvaluation' in steps:
+            self._steps.append(ConformanceEvaluation(original_train_log, augmented_event_logs, augmentation_factors,
+                                                     reference_log=complete_log))
+        if 'SyntacticalEvaluation' in steps:
+            self._steps.append(
+                SyntacticalEvaluation(original_train_log, augmented_event_logs, augmentation_factors, test_log))
+        if 'DirectlyFollowDurationEvaluation' in steps:
+            self._steps.append(
+                DirectlyFollowDurationEvaluation(original_train_log, augmented_event_logs, augmentation_factors))
+        if 'TimeFeatureEvaluation' in steps:
+            self._steps.append(DurationEvaluation(original_train_log, augmented_event_logs, augmentation_factors))
+        if 'EventLogCharacteristicEvaluation' in steps:
+            self._steps.append(
+                EventLogCharacteristicEvaluation(original_train_log, augmented_event_logs, augmentation_factors))
+        if 'TrainingProcessEvaluation' in steps:
+            self._steps.append(TrainingProcessEvaluation(self._result_dir))
+        if 'PredictionModelEvaluation' in steps:
+            self._steps.append(PredictionModelEvaluation(self._result_dir))
+        if 'TraceVariantsEvaluation' in steps:
+            self._steps.append(TraceVariantsEvaluation(original_train_log, augmented_event_logs, augmentation_factors))
 
-        plot_df = pd.DataFrame(lines, columns=['augmentation_factor', 'approach', 'metric', 'score'])
+    @staticmethod
+    def get_available_steps():
+        return ['ConformanceEvaluation', 'SyntacticalEvaluation',
+                'DirectlyFollowDurationEvaluation', 'TimeFeatureEvaluation', 'EventLogCharacteristicEvaluation',
+                'TrainingProcessEvaluation', 'PredictionModelEvaluation', 'TraceVariantsEvaluation']
 
-        metrics = plot_df['metric'].unique()
-        all_approaches = plot_df['approach'].unique().tolist()
-
-        color_palette = sns.color_palette(n_colors=len(all_approaches))
-        palette = {}
-        for color, approach in zip(color_palette, all_approaches):
-            palette[approach] = color
-        sns.set_theme()
-
-        g = sns.FacetGrid(plot_df, col='metric', col_wrap=3)
-        g.map_dataframe(sns.scatterplot, x="augmentation_factor", y="score", hue="approach", palette=palette)
-        g.map_dataframe(sns.lineplot, x='augmentation_factor', y='score', hue='approach', linewidth=1.0, palette=palette)
-        g.add_legend()
-        g.set_xlabels('Augmentation Factor', fontsize=14)
-        g.set_ylabels('Value', fontsize=14)
-        sns.move_legend(g, "upper left", bbox_to_anchor=(.55, .45), title='Approach')
-
-        plt.tight_layout()
-        plt.show()
-
-        # Runtime evaluation
-
-        # Architectural evaluation
+    def run(self):
+        plot_exporter = PlotExporter()
+        for step in tqdm(self._steps):
+            step.run()
+            step.print_to_console()
+            step.store_results(self._evaluation_dir, plot_exporter)
 
     @staticmethod
     def get_subplot_axes(axes, n_rows, n_cols, index):
@@ -101,7 +112,8 @@ class EvaluationPipeline:
             return False
 
         # Get the list of files for each folder
-        approach_lists = [set(os.listdir(os.path.join(self._result_dir, approach))) for approach in augmentation_factors]
+        approach_lists = [set(os.listdir(os.path.join(self._result_dir, approach))) for approach in
+                          augmentation_factors]
 
         # Check if all file lists are the same
         return all(approach_lists[0] == approach_list for approach_list in approach_lists)
@@ -128,11 +140,13 @@ class EvaluationPipeline:
         approach_files = [d for d in os.listdir(approach_dir) if os.path.isfile(os.path.join(approach_dir, d))]
 
         assert ADDITIONAL_MEASUREMENTS in approach_files, f'Missing {ADDITIONAL_MEASUREMENTS} file in {approach_dir}'
-        #assert DETAILED_NEXT_ACTIVITY_PREDICTION in approach_files, f'Missing {DETAILED_NEXT_ACTIVITY_PREDICTION} file in {approach_dir}'
+        # assert DETAILED_NEXT_ACTIVITY_PREDICTION in approach_files, f'Missing {DETAILED_NEXT_ACTIVITY_PREDICTION} file in {approach_dir}'
         assert RESULT_FILE in approach_files, f'Missing {RESULT_FILE} file in {approach_dir}'
         assert SYSTEM_INFO in approach_files, f'Missing {SYSTEM_INFO} file in {approach_dir}'
         assert TF_CONFIG_FILE in approach_files, f'Missing {TF_CONFIG_FILE} file in {approach_dir}'
 
 
-p = EvaluationPipeline(r'D:\Workspace\llm-based-event-log-augmentation\data\small_exp', r'')
+p = EvaluationPipeline(
+    r'D:\Workspace\llm-based-event-log-augmentation\data\Helpdesk_first_trial_gpt_4_af_1.2_split_0.05_with_refreshing\exp',
+    r'D:\erg', EvaluationPipeline.get_available_steps())
 p.run()

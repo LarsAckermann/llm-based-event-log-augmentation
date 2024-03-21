@@ -20,9 +20,12 @@ from augmentation.model.llm_input_output import TaskDescription
 from creator.groundtruth_creator import PredictionTask, TimeUnit
 from persistence.loader import Loader
 from persistence.xes_writer import XesWriter
+from pipelines.augmentation.evaluation_step import Evaluation
 from pipelines.augmentation.pipeline import AugmentationPipeline
 from pipelines.ppm.pipeline import PpmPipeline
 from preprocessing.preprocessor import Preprocessor
+from profile.local import LocalProfile
+from profile.server import ServerProfile
 from splitting.split import Splitter
 from splitting.splitter.configuration import SplitterConfiguration
 from splitting.splitter.time_splitter import TimeSortingOption
@@ -36,6 +39,49 @@ def setup_logging() -> logging.Logger:
     log_handler.setFormatter(formatter)
     logger.addHandler(log_handler)
     return logger
+
+def run_augmentation_pipeline():
+    lc_globals.set_debug(True)
+    lc_globals.set_verbose(False)
+
+    pd.set_option('display.max_columns', None)
+    pd.set_option('display.max_rows', None)
+
+    augmentation_pipeline = AugmentationPipeline(
+        [
+            Loader(file_path='./data/BPIC15_1.xes'),
+            Preprocessor(),
+            Splitter(
+                splitter_config=SplitterConfiguration(
+                    name='time',
+                    training_size=0.05,
+                    by=TimeSortingOption.FIRST,
+                    repetitions=1,
+                    seeds=[42],
+                    folds=1
+                ),
+                target_dir='./data/test'
+            ),
+            Augmenter(augmentations=[
+                AugmentationConfig(
+                    augmentation=ZeroShotLLMAugmentation,
+                    task_description=TaskDescription(task_instructions
+                                                     =TaskPrompts.PREFIX_DETAILED_MULTI_TRACE_CONCRETE.value),
+                    model_information=Models.GPT_3_5_updated.value,
+                    augmentation_factor=2.0
+                )
+            ]),
+            Evaluation(data_dir='./data/test',
+                       evaluations_dir='./data/test',
+                       file_path='./data/BPIC15_1.xes',
+                       augmentation_factors=[2.0],
+                       evaluation_steps=Evaluation.get_available_evaluations(),
+                       console_only=True)
+            #XesWriter(target_dir='./data/toyexample_formulare/train', file_name='train_aug')
+        ]
+    )
+    augmentation_pipeline.run()
+
 
 def run_ppm_pipeline(approaches: typing.List[Approach], data_dir: str, result_dir: str, min_pref_length: int = 2):
     assert os.path.exists(data_dir), f'The given directory {data_dir} does not exist'
@@ -59,6 +105,11 @@ parser.add_argument('--local', action=argparse.BooleanOptionalAction)
 
 args = parser.parse_args()
 
+if __name__ == '__main__':
+    if args.local:
+        profile = LocalProfile()
+    else:
+        profile = ServerProfile()
 
 def run_evaluation_pipeline(given_profile: any):
     approaches = [
@@ -116,63 +167,63 @@ def run_evaluation_pipeline(given_profile: any):
                      'patience': 10,
                      'prediction_size': 3
                  }),
-        Approach(name='Camargo',
-                 env_name='camargo',
-                 dir=given_profile.get_approach_dir('Camargo'),
-                 hyperparameter={
-                     'seed': 123,
-                     'mode': 'CPU',
-                     'n_gram_size': 5,
-                     'model_type': 'shared_categorical',
-                     'l_size': 100,
-                     'imp': 2,
-                     'lstm_act': 'tanh',
-                     'optim': 'Nadam',
-                     'epochs': 200,
-                     'emb_epochs': 100,
-                     'batch_size': 32,
-                     'dense_act': None,
-                     'rp_sim': 0.85
-                 }),
-        Approach(name='Mauro',
-                 env_name='mauro',
-                 dir=given_profile.get_approach_dir('Mauro'),
-                 hyperparameter={
-                     'seed': 123,
-                     'mode': "CPU",
-                     'iterations': 20,
-                     'model_type': 'ACT',
-                     'epochs': 200,
-                     'validation_split': 0.2,
-                     'patience': 20
-                 }),
-        Approach(name='Khan',
-                 env_name='khan',
-                 dir=given_profile.get_approach_dir('Khan'),
-                 hyperparameter={
-                     'seed': 123,
-                     'mode': "CPU",
-                     'iterations': 1000,  # 20000,
-                     'hidden_controller_dim': 100,
-                     'use_emb': False,
-                     'use_mem': True,
-                     'decoder_mode': True,
-                     'dual_controller': True,
-                     'write_protect': True,
-                     'attend_dim': 0,
-                     'batch_size': 1,
-                     'sequence_max_length': 100,
-                     'words_count': 5,
-                     'word_size': 20,
-                     'read_heads': 1
-                 }),
+        #Approach(name='Camargo',
+        #         env_name='camargo',
+        #         dir=given_profile.get_approach_dir('Camargo'),
+        #         hyperparameter={
+        #             'seed': 123,
+        #             'mode': 'CPU',
+        #             'n_gram_size': 5,
+        #             'model_type': 'shared_categorical',
+        #             'l_size': 100,
+        #             'imp': 2,
+        #             'lstm_act': 'tanh',
+        #             'optim': 'Nadam',
+        #             'epochs': 200,
+        #             'emb_epochs': 100,
+        #             'batch_size': 32,
+        #             'dense_act': None,
+        #             'rp_sim': 0.85
+        #         }),
+        #Approach(name='Mauro',
+        #         env_name='mauro',
+        #         dir=given_profile.get_approach_dir('Mauro'),
+        #         hyperparameter={
+        #             'seed': 123,
+        #             'mode': "CPU",
+        #             'iterations': 20,
+        #             'model_type': 'ACT',
+        #             'epochs': 200,
+        #             'validation_split': 0.2,
+        #             'patience': 20
+        #         }),
+        #Approach(name='Khan',
+        #         env_name='khan',
+        #         dir=given_profile.get_approach_dir('Khan'),
+        #         hyperparameter={
+        #             'seed': 123,
+        #             'mode': "CPU",
+        #             'iterations': 1000,  # 20000,
+        #             'hidden_controller_dim': 100,
+        #             'use_emb': False,
+        #             'use_mem': True,
+        #             'decoder_mode': True,
+        #             'dual_controller': True,
+        #             'write_protect': True,
+        #             'attend_dim': 0,
+        #             'batch_size': 1,
+        #             'sequence_max_length': 100,
+        #             'words_count': 5,
+        #             'word_size': 20,
+        #             'read_heads': 1
+        #         }),
     ]
 
     run_ppm_pipeline(approaches=approaches,
-                     data_dir=r'D:\Workspace\llm-based-event-log-augmentation\data\small_exp',
-                     result_dir=r'D:\Workspace\llm-based-event-log-augmentation\data\runs',
-                     min_pref_length=2)
-
+                    data_dir=r'./data/Helpdesk/001',
+                    result_dir=r'D:\Workspace\llm-based-event-log-augmentation\data\runs',
+                    min_pref_length=2)
+    run_augmentation_pipeline()
 
 def format_train_file_name(file_basename: str, aug_factor: float):
     aug_factor_part = '{:.1f}'.format(aug_factor).replace('.', '')

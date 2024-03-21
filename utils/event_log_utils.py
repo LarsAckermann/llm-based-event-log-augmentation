@@ -6,6 +6,118 @@ import pandas as pd
 import pandas.core.groupby as pd_groupby
 import pm4py
 from pm4py.objects.log.obj import EventLog
+import pm4py
+from pm4py.objects.log.util import dataframe_utils
+from pm4py.objects.conversion.log import converter as log_converter
+import pandas as pd
+from datetime import timedelta
+
+
+def df_average_trace_length(df):
+    """Calculates the average trace length from a DataFrame."""
+    trace_lengths = df.groupby('case:concept:name').size()
+    return trace_lengths.mean()
+
+
+def df_min_trace_length(df):
+    """Finds the minimum trace length from a DataFrame."""
+    trace_lengths = df.groupby('case:concept:name').size()
+    return trace_lengths.min()
+
+
+def df_max_trace_length(df):
+    """Finds the maximum trace length from a DataFrame."""
+    trace_lengths = df.groupby('case:concept:name').size()
+    return trace_lengths.max()
+
+
+def df_case_durations(df):
+    """Calculates the durations of all cases."""
+    df['time:timestamp'] = pd.to_datetime(df['time:timestamp'])
+    start_times = df.groupby('case:concept:name')['time:timestamp'].min()
+    end_times = df.groupby('case:concept:name')['time:timestamp'].max()
+    durations = end_times - start_times
+    return durations
+
+
+def df_minimal_case_duration(df):
+    """Finds the minimal duration of a case."""
+    durations = df_case_durations(df)
+    return durations.min()
+
+
+def df_maximal_case_duration(df):
+    """Finds the maximal duration of a case."""
+    durations = df_case_durations(df)
+    return durations.max()
+
+
+def df_average_case_duration(df):
+    """Calculates the average duration of a case."""
+    durations = df_case_durations(df)
+    return durations.mean()
+
+
+####
+# Legacy Code
+######
+
+def convert_to_event_log(df):
+    """Converts a DataFrame to an event log."""
+    df = dataframe_utils.convert_timestamp_columns_in_df(df)
+    parameters = {log_converter.Variants.TO_EVENT_LOG.value.Parameters.CASE_ID_KEY: 'case_id'}
+    event_log = log_converter.apply(df, parameters=parameters, variant=log_converter.Variants.TO_EVENT_LOG)
+    return event_log
+
+
+def average_trace_length(event_log):
+    """Calculates the average trace length."""
+    lengths = [len(trace) for trace in event_log]
+    return sum(lengths) / len(lengths)
+
+
+def min_trace_length(event_log):
+    """Finds the minimum trace length."""
+    return min(len(trace) for trace in event_log)
+
+
+def max_trace_length(event_log):
+    """Finds the maximum trace length."""
+    return max(len(trace) for trace in event_log)
+
+
+def case_durations(event_log):
+    """Calculates the durations of all cases."""
+    durations = []
+    for trace in event_log:
+        start_time = trace[0]["time:timestamp"]
+        end_time = trace[-1]["time:timestamp"]
+        duration = end_time - start_time
+        durations.append(duration)
+    return durations
+
+
+def minimal_case_duration(event_log):
+    """Finds the minimal duration of a case."""
+    durations = case_durations(event_log)
+    return min(durations)
+
+
+def maximal_case_duration(event_log):
+    """Finds the maximal duration of a case."""
+    durations = case_durations(event_log)
+    return max(durations)
+
+
+def average_case_duration(event_log):
+    """Calculates the average duration of a case."""
+    durations = case_durations(event_log)
+    total_duration = sum(durations, timedelta())
+    return total_duration / len(durations)
+
+
+#####
+
 
 
 def get_case_ids(event_log: EventLog | pd.DataFrame) -> typing.Set:
