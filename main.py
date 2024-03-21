@@ -1,6 +1,7 @@
 import argparse
 import datetime
 import logging
+from pythonjsonlogger import jsonlogger
 import os
 import typing
 
@@ -26,6 +27,15 @@ from splitting.split import Splitter
 from splitting.splitter.configuration import SplitterConfiguration
 from splitting.splitter.time_splitter import TimeSortingOption
 
+
+def setup_logging() -> logging.Logger:
+    logger = logging.getLogger()
+
+    log_handler = logging.StreamHandler()
+    formatter = jsonlogger.JsonFormatter()
+    log_handler.setFormatter(formatter)
+    logger.addHandler(log_handler)
+    return logger
 
 def run_ppm_pipeline(approaches: typing.List[Approach], data_dir: str, result_dir: str, min_pref_length: int = 2):
     assert os.path.exists(data_dir), f'The given directory {data_dir} does not exist'
@@ -181,8 +191,9 @@ def run_augmentation_pipeline():
     input_folder = './data/Sepsis'
     date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     output_folder = f'{input_folder}/train_{training_size}_aug_{augmentation_factor}_{date_formatted}'
+    os.makedirs(output_folder)
 
-    logging.basicConfig(level=logging.INFO, filename='sample.log')
+    logging.basicConfig(level=logging.INFO, filename=os.path.join(output_folder, 'config.log'))
     temperature = 0.0  # TODO: Add this to augmentation parameters
 
     augmentation_pipeline = AugmentationPipeline(
@@ -212,7 +223,8 @@ def run_augmentation_pipeline():
             XesWriter(target_dir=output_folder,
                       file_name=format_train_file_name('train_aug', augmentation_factor))
         ],
-        dry_run=True
+        dry_run=True,
+        logger=logging.getLogger()
     )
     augmentation_pipeline.run()
 

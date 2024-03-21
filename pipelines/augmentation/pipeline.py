@@ -8,9 +8,10 @@ from pipelines.augmentation.step import BasePipelineStep
 
 class BasePipeline(ABC):
 
-    def __init__(self, steps: typing.List[BasePipelineStep], dry_run: bool = False):
+    def __init__(self, steps: typing.List[BasePipelineStep], logger: logging.Logger, dry_run: bool = False):
         self._steps = steps
         self._dry_run = dry_run
+        self._logger = logger
 
     def run(self):
         raise NotImplementedError()
