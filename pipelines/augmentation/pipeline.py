@@ -1,14 +1,13 @@
-import json
-import logging
 import typing
 from abc import ABC
 
+from pipelines.augmentation.logger import ConfigLogger
 from pipelines.augmentation.step import BasePipelineStep
 
 
 class BasePipeline(ABC):
 
-    def __init__(self, steps: typing.List[BasePipelineStep], logger: logging.Logger, dry_run: bool = False):
+    def __init__(self, steps: typing.List[BasePipelineStep], logger: ConfigLogger, dry_run: bool = False):
         self._steps = steps
         self._dry_run = dry_run
         self._logger = logger
@@ -30,4 +29,4 @@ class AugmentationPipeline(BasePipeline):
 
     def log(self, step: BasePipelineStep):
         content = step.get_logging_content()
-        logging.info('Step %(name)s:\n%(config)s', {'name': step.get_name(), 'config': content})
+        self._logger.log(config_to_log=content, config_to_log_key=step.get_name())

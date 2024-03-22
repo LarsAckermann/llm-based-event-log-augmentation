@@ -21,6 +21,7 @@ from creator.groundtruth_creator import PredictionTask, TimeUnit
 from persistence.loader import Loader
 from persistence.xes_writer import XesWriter
 from pipelines.augmentation.evaluation_step import Evaluation
+from pipelines.augmentation.logger import ConfigLogger
 from pipelines.augmentation.pipeline import AugmentationPipeline
 from pipelines.ppm.pipeline import PpmPipeline
 from preprocessing.preprocessor import Preprocessor
@@ -56,7 +57,8 @@ def run_augmentation_pipeline():
     output_folder = f'{input_folder}/train_{training_size}_aug_{augmentation_factor}_{date_formatted}'
     os.makedirs(output_folder)
 
-    logging.basicConfig(level=logging.INFO, filename=os.path.join(output_folder, 'config.log'))
+    logging_path = os.path.join(output_folder, 'config.log')
+    logging.basicConfig(level=logging.INFO, filename=os.path.join(output_folder, 'auto.log'))
     temperature = 0.0  # TODO: Add this to augmentation parameters
 
     augmentation_pipeline = AugmentationPipeline(
@@ -74,25 +76,28 @@ def run_augmentation_pipeline():
                 ),
                 target_dir=output_folder
             ),
-            Augmenter(augmentations=[
-                AugmentationConfig(
-                    augmentation=ZeroShotLLMAugmentation,
-                    task_description=TaskDescription(
-                        task_instructions=TaskPrompts.PREFIX_DETAILED_MULTI_TRACE_HELPDESK.value),
-                    model_information=Models.GPT_4.value,
-                    augmentation_factor=augmentation_factor
-                )
-            ]),
+            Augmenter(
+                augmentations=[
+                    AugmentationConfig(
+                        augmentation=ZeroShotLLMAugmentation,
+                        task_description=TaskDescription(
+                            task_instructions=TaskPrompts.PREFIX_DETAILED_MULTI_TRACE_HELPDESK.value),
+                        model_information=Models.GPT_4.value,
+                        augmentation_factor=augmentation_factor
+                    )
+                ],
+                full_log=Loader(file_path=f'{input_folder}/Complete_Groundtruth_modified.xes').run(pd.DataFrame())
+            ),
             Evaluation(data_dir=output_folder,
                        evaluations_dir=output_folder,
                        file_path=input_file,
-                       augmentation_factors=[2.0],
+                       augmentation_factors=[augmentation_factor],
                        evaluation_steps=Evaluation.get_available_evaluations(),
                        console_only=False),
             XesWriter(target_dir=output_folder,
                       file_name=format_train_file_name('train_aug', augmentation_factor))],
         dry_run=False,
-        logger=logging.getLogger()
+        logger=ConfigLogger(storage=logging_path)
     )
     augmentation_pipeline.run()
 

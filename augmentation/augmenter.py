@@ -43,7 +43,7 @@ class Augmentation(abc.ABC):
         self._task_description = task_description
         self._augmentation_factor = augmentation_factor
         self._model_information = model_information
-        self._model = ChatOpenAI(model_name=model_information.model_name, temperature=0.5)
+        self._model = ChatOpenAI(model_name=model_information.model_name, temperature=0.0)
         self._chat = self.compose_chat(task_description)
         self._dry_run = dry_run
 
@@ -198,19 +198,19 @@ class AugmentationConfig:
 
 class Augmenter(BasePipelineStep):
 
-    def __init__(self, augmentations: typing.List[AugmentationConfig]) -> None:
+    def __init__(self, augmentations: typing.List[AugmentationConfig], full_log: pd.DataFrame) -> None:
         super().__init__()
         self._augmentations = augmentations
+        self._activities = event_log_utils.get_activities(event_log=full_log)
+        self._resources = event_log_utils.get_resources(event_log=full_log)
 
     def run(self, event_data: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], dry_run: bool) -> typing.Union[
         typing.List[pd.DataFrame], pd.DataFrame]:
-        activities = event_log_utils.get_activities(event_log=event_data)
-        resources = event_log_utils.get_resources(event_log=event_data)
         # TODO: Assertion just for testing purposes ... make clean!
         assert isinstance(event_data, pd.DataFrame)
         all_augmentations = []
         for aug in self._augmentations:
-            augmenter = aug.augmentation(activities=activities, resources=resources, event_log=event_data,
+            augmenter = aug.augmentation(activities=self._activities, resources=self._resources, event_log=event_data,
                                          task_description=aug.task_description, model_information=aug.model_information,
                                          augmentation_factor=aug.augmentation_factor, dry_run=dry_run)
             # TODO: This is a first trial with a prefix equal to an existing trace. Change this by composing trace prefixes.
