@@ -48,9 +48,10 @@ def run_augmentation_pipeline():
     pd.set_option('display.max_columns', None)
     pd.set_option('display.max_rows', None)
 
-    training_size = 0.01
-    augmentation_factor = 1.2
-    input_folder = './data/Sepsis'
+    training_size = 0.5
+    augmentation_factor = 1.5
+    input_folder = './data/toyexample_english'
+    input_file = f'{input_folder}/Form_Sample_50_modified.xes'
     date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     output_folder = f'{input_folder}/train_{training_size}_aug_{augmentation_factor}_{date_formatted}'
     os.makedirs(output_folder)
@@ -60,7 +61,7 @@ def run_augmentation_pipeline():
 
     augmentation_pipeline = AugmentationPipeline(
         [
-            Loader(file_path=f'{input_folder}/preprocessed.xes'),
+            Loader(file_path=input_file),
             Preprocessor(),
             Splitter(
                 splitter_config=SplitterConfiguration(
@@ -71,7 +72,7 @@ def run_augmentation_pipeline():
                     seeds=[42],
                     folds=1
                 ),
-                target_dir='./data/test'
+                target_dir=output_folder
             ),
             Augmenter(augmentations=[
                 AugmentationConfig(
@@ -82,15 +83,15 @@ def run_augmentation_pipeline():
                     augmentation_factor=augmentation_factor
                 )
             ]),
-            Evaluation(data_dir='./data/test',
-                       evaluations_dir='./data/test',
-                       file_path='./data/BPIC15_1.xes',
+            Evaluation(data_dir=output_folder,
+                       evaluations_dir=output_folder,
+                       file_path=input_file,
                        augmentation_factors=[2.0],
                        evaluation_steps=Evaluation.get_available_evaluations(),
-                       console_only=True),
-            XesWriter(target_dir='./data/toyexample_formulare/train', file_name='train_aug')
-        ],
-        dry_run=True,
+                       console_only=False),
+            XesWriter(target_dir=output_folder,
+                      file_name=format_train_file_name('train_aug', augmentation_factor))],
+        dry_run=False,
         logger=logging.getLogger()
     )
     augmentation_pipeline.run()

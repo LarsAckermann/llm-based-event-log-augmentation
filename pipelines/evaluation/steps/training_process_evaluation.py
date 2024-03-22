@@ -56,7 +56,7 @@ class TrainingProcessEvaluation(BaseEvaluationPipelineStep):
             for aug_factor, history in data_dict[approach].items():
                 temp = pd.DataFrame({
                     'Approach': approach,
-                    'Augmentation Factor': int(aug_factor) / 10,
+                    'Augmentation Factor': float(aug_factor),
                     'Loss': history,
                     'Epoch': range(len(history))
                 })

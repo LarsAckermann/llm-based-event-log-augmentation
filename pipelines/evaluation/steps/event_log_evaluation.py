@@ -89,7 +89,7 @@ class EventLogCharacteristicEvaluation(BaseEvaluationPipelineStep):
             lambda row: row['Value'].total_seconds() if isinstance(row['Value'], pd.Timedelta) else row['Value'],
             axis=1)
 
-        df['Augmentation_Factor'] = df.apply(lambda row: int(row['Augmentation_Factor']) / 10, axis=1)
+        df['Augmentation_Factor'] = df.apply(lambda row: float(row['Augmentation_Factor']), axis=1)
 
         # Split the data into separate DataFrames for numeric and timedelta characteristics for separate handling
         numeric_df = df[~df['Characteristic'].str.contains('Time')]

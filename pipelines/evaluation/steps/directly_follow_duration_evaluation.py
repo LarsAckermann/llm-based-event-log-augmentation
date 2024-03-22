@@ -30,7 +30,7 @@ class DirectlyFollowDurationEvaluation(BaseEvaluationPipelineStep):
         sns.boxplot(data=data_df, x='relation', y='duration', ax=axs[0], palette=['b'])
         axs[0].set_title('Original event log')
         for i, aug_factor in enumerate(self.augmentation_factors):
-            data_df = plot_df[plot_df['aug_factor'] == int(aug_factor) / 10][['relation', 'duration']]
+            data_df = plot_df[plot_df['aug_factor'] == float(aug_factor)][['relation', 'duration']]
             sns.boxplot(data=data_df, x='relation', y='duration', ax=axs[i + 1], palette=['b'])
             axs[i + 1].set_title(aug_factor)
         plt.xlabel('Relation')
@@ -57,7 +57,7 @@ class DirectlyFollowDurationEvaluation(BaseEvaluationPipelineStep):
 
         for event_log, aug_factor in zip(augmented_event_logs, augmentation_factors):
             event_log_relations_df = self.extract_directly_follow_durations(event_log)
-            event_log_relations_df['aug_factor'] = int(aug_factor) / 10
+            event_log_relations_df['aug_factor'] = float(aug_factor)
             directly_follow_durations.append(event_log_relations_df)
 
         return pd.concat(directly_follow_durations)

@@ -62,7 +62,7 @@ class DurationEvaluation(BaseEvaluationPipelineStep):
 
         for event_log, aug_factor in zip(augmented_event_logs, augmentation_factors):
             augmented_log_trace_durations = self.calculate_trace_durations(event_log)
-            augmented_log_trace_durations['aug_factor'] = int(aug_factor) / 10
+            augmented_log_trace_durations['aug_factor'] = float(aug_factor)
             durations.append(augmented_log_trace_durations)
 
         return pd.concat(durations)
