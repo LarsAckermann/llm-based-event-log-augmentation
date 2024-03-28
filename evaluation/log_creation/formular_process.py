@@ -8,6 +8,33 @@ import matplotlib.pyplot as plt
 
 
 DURATIONS = {
+    'Select form': (5, 120),
+    'Download form': (2, 20),
+    'Search for information': (360, 560),
+    'Check information for completeness': (240, 1800),
+    'Enter master data in form': (120, 560),
+    'Enter measures in the form': (560, 1800),
+    'Check completed form (optional)': (300,600),
+    'Print form': (20,60),
+    'Send form analog': (180,520),
+    'Send form digitally': (10,60)
+}
+
+COLORS = {
+    'Select form': '#FF5733',  # Leuchtendes Rot
+    'Download form': '#33FF57',  # Leuchtendes Grün
+    'Search for information': '#3357FF',  # Leuchtendes Blau
+    'Check information for completeness': '#FF33FF',  # Magenta
+    'Enter master data in form': '#FFFF33',  # Gelb
+    'Enter measures in the form': '#33FFFF',  # Cyan
+    'Check completed form (optional)': '#FF9933',  # Orange
+    'Print form': '#9933FF',  # Violett
+    'Send form analog': '#33FF99',  # Mintgrün
+    'Send form digitally': '#FF3399'   # Rosa
+}
+
+
+DURATIONS_DE = {
     'Formular auswählen': (5, 120),
     'Formular downloaden': (2, 20),
     'Informationen suchen': (360, 560),
@@ -20,7 +47,7 @@ DURATIONS = {
     'Formular digital versenden': (10,60)
 }
 
-COLORS = {
+COLORS_DE = {
     'Formular auswählen': '#FF5733',  # Leuchtendes Rot
     'Formular downloaden': '#33FF57',  # Leuchtendes Grün
     'Informationen suchen': '#3357FF',  # Leuchtendes Blau
@@ -129,7 +156,7 @@ def visualize(event_log: EventLog):
     plt.show()
 
 
-ev = pm4py.read_xes(r'D:\kurzer_Test.xes', return_legacy_log_object=True)
+ev = pm4py.read_xes(r'D:\Form_Sample_50.xes', return_legacy_log_object=True)
 m_ev = create_timestamp(ev)
 visualize(m_ev)
-pm4py.write_xes(m_ev, r'D:\kurzer_Test_modified.xes')
+pm4py.write_xes(m_ev, r'D:\Form_Sample_50_modified.xes')
