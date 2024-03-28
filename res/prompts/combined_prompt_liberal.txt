@@ -1,28 +1,28 @@
-# Context
+# Context: You are a process mining expert, tasked with extending given real-life event logs by inserting artificial traces.
 
-You are a process mining expert, tasked with extending given real-life event logs by inserting artificial traces.
-
-# Task Description
+# Task Description:
 
 Let's carry out the task in two steps:
 1. Identify patterns in given event logs and analyze the activity names.
 2. Based on these patterns generate a specified number of modified traces, where at least a certain portion should be unique.
 
-## Description of patterns to identify
+## Description of patterns to identify:
 - Optional activities: If an activity does not occur in all traces, it is optional. However, make sure that the same predecessor or successor activities are always missing in the traces where the activity is missing. If this is the case, the activities are interdependent and are only optional when combined. Furthermore, activities might be considered optional from the understanding of the process itself, i.e., reading the labels of all activities, it might be possible to identify optionality.
 - Ordering of activities: An observed ordering of activities is not necessarily mandatory. Compare multiple traces and also analyze the activity names to determine if an activity can be executed rather arbitrarily or if it depends on other activities.
 - Temporal dependencies: How the sequence of activities continues can depend on the duration of one or more activities (e.g., if a loop is entered or if a sequence of activities is skipped).
 
 Note: You can combine all patterns to generate the modified traces. Also use the process description below when analyzing the names of the activities.
 
-## Restrictions
+## Restrictions:
 1. Rigorously follow the output format instructions!
 2. Only use activities contained in the following list.
 
-# List of activities
+# List of activities:
+"""
 {activities}
+"""
 
-# Process description
+# Process description:
 It is a process where a form is designed, filled and send.
 
-# Given traces to modify
+# Given traces to modify:

@@ -17,7 +17,7 @@ from augmentation.experiment.prompts import TaskPrompts
 # from augmentation import generators
 # import openapi_key
 from augmentation.model.llm_input_output import TaskDescription
-from augmentation.utils import load_prompt
+from augmentation.utils import load_prompt, output_parser
 from creator.groundtruth_creator import PredictionTask, TimeUnit
 from persistence.loader import Loader
 from persistence.xes_writer import XesWriter
@@ -60,7 +60,7 @@ def run_augmentation_pipeline():
 
     logging_path = os.path.join(output_folder, 'config.log')
     logging.basicConfig(level=logging.INFO, filename=os.path.join(output_folder, 'auto.log'))
-    temperature = 0.0  # TODO: Add this to augmentation parameters
+    temperature = 0.8
 
     augmentation_pipeline = AugmentationPipeline(
         [
@@ -82,9 +82,11 @@ def run_augmentation_pipeline():
                     AugmentationConfig(
                         augmentation=ZeroShotLLMAugmentation,
                         task_description=TaskDescription(
-                            task_instructions=load_prompt.load('combined_prompt_liberal.txt')),
+                            task_instructions=load_prompt.load('prompts/combined_prompt_liberal.txt')),
+                        parser=output_parser.CompactEventChainOutputParser(),
                         model_information=Models.GPT_4.value,
-                        augmentation_factor=augmentation_factor
+                        augmentation_factor=augmentation_factor,
+                        temperature=temperature
                     )
                 ],
                 full_log=Loader(file_path=f'{input_folder}/Complete_Groundtruth_modified.xes').run(pd.DataFrame())

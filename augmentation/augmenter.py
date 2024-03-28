@@ -8,6 +8,7 @@ import langchain_core.messages as lc_c_messages
 import pandas as pd
 from langchain import memory as lc_memory
 from langchain import prompts as lc_prompts
+from langchain import schema as lc_schema
 from langchain.schema import runnable as lc_runnable
 from langchain_community.callbacks import get_openai_callback
 from langchain_community.chat_models import ChatOpenAI
@@ -34,8 +35,9 @@ class Augmentation(abc.ABC):
     _memory = lc_memory.ConversationBufferMemory(memory_key=HISTORY_KEY, return_messages=True)
 
     def __init__(self, activities: typing.Set[str], resources: typing.List[str], event_log: pd.DataFrame,
-                 task_description: TaskDescription, model_information: ModelInformation, augmentation_factor: float,
-                 dry_run: bool):
+                 task_description: TaskDescription, parser: lc_schema.BaseOutputParser[pd.DataFrame],
+                 model_information: ModelInformation, augmentation_factor: float,
+                 dry_run: bool, temperature: float):
         self._save_history_callback = GetRawResultCallback()
         self._activities = activities
         self._resources = resources
@@ -43,7 +45,7 @@ class Augmentation(abc.ABC):
         self._task_description = task_description
         self._augmentation_factor = augmentation_factor
         self._model_information = model_information
-        self._model = ChatOpenAI(model_name=model_information.model_name, temperature=0.0)
+        self._model = ChatOpenAI(model_name=model_information.model_name, temperature=temperature)
         self._chat = self.compose_chat(task_description)
         self._dry_run = dry_run
 
@@ -192,8 +194,10 @@ class Augmentation(abc.ABC):
 class AugmentationConfig:
     augmentation: typing.Type[Augmentation]
     task_description: TaskDescription
+    parser: lc_schema.BaseOutputParser[pd.DataFrame]
     model_information: ModelInformation
     augmentation_factor: float
+    temperature: float
 
 
 class Augmenter(BasePipelineStep):
@@ -211,8 +215,10 @@ class Augmenter(BasePipelineStep):
         all_augmentations = []
         for aug in self._augmentations:
             augmenter = aug.augmentation(activities=self._activities, resources=self._resources, event_log=event_data,
-                                         task_description=aug.task_description, model_information=aug.model_information,
-                                         augmentation_factor=aug.augmentation_factor, dry_run=dry_run)
+                                         task_description=aug.task_description, parser=aug.parser,
+                                         model_information=aug.model_information,
+                                         augmentation_factor=aug.augmentation_factor, dry_run=dry_run,
+                                         temperature=aug.temperature)
             # TODO: This is a first trial with a prefix equal to an existing trace. Change this by composing trace prefixes.
             # all_augmentations.append(augmenter.augment(
             #     event_log_utils.sample_traces(event_log=event_data, num_samples=1, strategy='rarity')[0]))
@@ -230,6 +236,7 @@ class Augmenter(BasePipelineStep):
             aug_config_to_log = {
                 'aug_name': aug.augmentation.__name__,
                 'augmentation factor': aug.augmentation_factor,
+                'temperature': aug.temperature,
                 'model': aug.model_information.model_name,
                 'sys_prompt': aug.task_description.task_instructions.task_prompt,
                 'refresh_prompt': aug.task_description.task_instructions.refresh_prompt

@@ -1,37 +1,19 @@
 import re
 import typing
 import uuid
-from datetime import timezone
 
 import pandas as pd
 from langchain import schema as lc_schema
 
-COMPACT_EVENT_CHAIN_FORMAT_INSTRUCTIONS = """The output should be formatted as a string following the schema below. 
-Write all traces line by line (separator: \n) Each trace consists of events, separated by >, each event consists of 
-attributes, separated by | and enclosed in ".\n
-The first attribute is the Activity, describing what was done in this event. The second attribute is the Resource, 
-that triggered the event. The third attribute is the Timestamp, that describes when the event was triggered.
-It is essential that you generate exactly the specified number of traces. Do not include anything but traces in your responses!
-
-An example of a valid output consisting of two traces is:
-"Apply for trip" | "Employee" | "2010-12-30 10:02:00+00:00" > "Approve application" | "CEO" | "2010-12-30 10:45:00+00:00"\n
-"Apply for trip" | "Employee" | "2011-08-12 08:38:17+00:00" > "Reject application" | "CEO" | "2011-08-14 11:56:02+00:00"
-"""
-
-COMPACT_EVENT_CHAIN_FORMAT_INSTRUCTIONS_NO_RESOURCE_CONDENSED_TIME = """The output should be formatted as a string following the schema below. 
-Write all traces line by line (separator: \n) Each trace consists of events, separated by >, each event consists of 
-attributes, separated by | and enclosed in ".\n
-The first attribute is the Activity, describing what was done in this event. The second attribute is the Timestamp, that describes when the event was triggered.
-Remember that the difference between the timestamps of two consecutive events represents the duration of the activity described in the first event.
-It is essential that you generate exactly the specified number of traces. Do not include anything but traces in your responses!
-
-An example of a valid output consisting of two traces is:
-"Apply for trip" | "2010-12-30 10:02:00" > "Approve application" | "2010-12-30 10:45:00"\n
-"Apply for trip" | "2011-08-12 08:38:17" > "Reject application" | "2011-08-14 11:56:02"
-"""
+from augmentation.utils import load_prompt
 
 
 class CompactEventChainOutputParser(lc_schema.BaseOutputParser[pd.DataFrame]):
+    _format_spec: str
+
+    def __init__(self):
+        super().__init__()
+
     def parse(self, text: str) -> pd.DataFrame:
         try:
             return self._parse_log(text)
@@ -41,7 +23,8 @@ class CompactEventChainOutputParser(lc_schema.BaseOutputParser[pd.DataFrame]):
             raise lc_schema.OutputParserException(msg, llm_output=text)
 
     def get_format_instructions(self) -> str:
-        return COMPACT_EVENT_CHAIN_FORMAT_INSTRUCTIONS_NO_RESOURCE_CONDENSED_TIME
+        # TODO: Schnell und unschön, weil lädt jedes Mal, wenn die format instruction gebraucht wird
+        return load_prompt.load_file_content('formatting/compact_event_chain.txt')
 
     @property
     def _type(self) -> str:
