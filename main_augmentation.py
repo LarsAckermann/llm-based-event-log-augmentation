@@ -17,6 +17,7 @@ from augmentation.experiment.prompts import TaskPrompts
 # from augmentation import generators
 # import openapi_key
 from augmentation.model.llm_input_output import TaskDescription
+from augmentation.utils import load_prompt
 from creator.groundtruth_creator import PredictionTask, TimeUnit
 from persistence.loader import Loader
 from persistence.xes_writer import XesWriter
@@ -81,7 +82,7 @@ def run_augmentation_pipeline():
                     AugmentationConfig(
                         augmentation=ZeroShotLLMAugmentation,
                         task_description=TaskDescription(
-                            task_instructions=TaskPrompts.PREFIX_DETAILED_MULTI_TRACE_HELPDESK.value),
+                            task_instructions=load_prompt.load('combined_prompt_liberal.txt')),
                         model_information=Models.GPT_4.value,
                         augmentation_factor=augmentation_factor
                     )

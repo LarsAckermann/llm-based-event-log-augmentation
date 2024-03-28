@@ -1,6 +1,5 @@
 import dataclasses
 import typing
-from typing import List, Tuple
 
 import langchain.prompts as lc_prompts
 import langchain_core.messages as lc_c_messages

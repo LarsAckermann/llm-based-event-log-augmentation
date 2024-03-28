@@ -10,15 +10,14 @@ Let's carry out the task in two steps:
 
 ## Description of patterns to identify
 - Optional activities: If an activity does not occur in all traces, it is optional. However, make sure that the same predecessor or successor activities are always missing in the traces where the activity is missing. If this is the case, the activities are interdependent and are only optional when combined. Furthermore, activities might be considered optional from the understanding of the process itself, i.e., reading the labels of all activities, it might be possible to identify optionality.
+- Ordering of activities: An observed ordering of activities is not necessarily mandatory. Compare multiple traces and also analyze the activity names to determine if an activity can be executed rather arbitrarily or if it depends on other activities.
 - Temporal dependencies: How the sequence of activities continues can depend on the duration of one or more activities (e.g., if a loop is entered or if a sequence of activities is skipped).
 
 Note: You can combine all patterns to generate the modified traces. Also use the process description below when analyzing the names of the activities.
 
 ## Restrictions
 1. Rigorously follow the output format instructions!
-2. Do never exceed the specified number of traces to be generated!
-3. Not only change the timestamps slightly, since this would be rather considered as noise. Try to make meaningful modifications.
-4. Only use activities contained in the following list.
+2. Only use activities contained in the following list.
 
 # List of activities
 {activities}

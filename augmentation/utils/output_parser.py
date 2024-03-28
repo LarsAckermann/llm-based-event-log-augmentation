@@ -22,6 +22,7 @@ COMPACT_EVENT_CHAIN_FORMAT_INSTRUCTIONS_NO_RESOURCE_CONDENSED_TIME = """The outp
 Write all traces line by line (separator: \n) Each trace consists of events, separated by >, each event consists of 
 attributes, separated by | and enclosed in ".\n
 The first attribute is the Activity, describing what was done in this event. The second attribute is the Timestamp, that describes when the event was triggered.
+Remember that the difference between the timestamps of two consecutive events represents the duration of the activity described in the first event.
 It is essential that you generate exactly the specified number of traces. Do not include anything but traces in your responses!
 
 An example of a valid output consisting of two traces is:
