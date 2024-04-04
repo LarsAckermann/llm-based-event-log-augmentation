@@ -5,6 +5,7 @@ import pandas as pd
 import pm4py
 from tqdm import tqdm
 
+from pipelines.augmentation.context import PipelineContext
 from pipelines.augmentation.step import BasePipelineStep
 from pipelines.evaluation.steps.conformance_evaluation import ConformanceEvaluation
 from pipelines.evaluation.steps.directly_follow_duration_evaluation import DirectlyFollowDurationEvaluation
