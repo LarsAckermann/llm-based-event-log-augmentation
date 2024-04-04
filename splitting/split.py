@@ -15,11 +15,13 @@ from splitting.splitter.train_only_splitter import TrainOnlySplitter
 
 class Splitter(BasePipelineStep):
 
-    def __init__(self, splitter_config: SplitterConfiguration, target_dir: str, verbose=False) -> None:
+    def __init__(self, splitter_config: SplitterConfiguration, target_dir: str, verbose=False,
+                 store_splits=True) -> None:
         super().__init__()
         self._configuration = splitter_config
         self._target_dir = target_dir
         self._verbose = verbose
+        self._store_splits = store_splits
 
     def run(self, train_aug: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], context: AbstractPipelineContext,
             dry_run: bool = False) -> typing.Union[pd.DataFrame, typing.List[pd.DataFrame]]:
@@ -27,18 +29,18 @@ class Splitter(BasePipelineStep):
         if self._verbose:
             print(f' Start splitting the event log into training and test data')
 
-        os.makedirs(self._target_dir, exist_ok=True)
-
         if self._configuration.name == TimeSplitter.name():
             event_log_splitter = TimeSplitter()
 
             assert TimeSplitter.check_configuration(self._configuration), f'TimeSplitter configuration is not correct'
             split_result = event_log_splitter.split(event_log=train_aug,
-                                                    training_size=self._configuration.training_size,
+                                                    training_size=self.calculate_training_size(context=context),
                                                     by=self._configuration.by)
-            split_result[0].store(train_dir=self._target_dir,
-                                  test_dir=self._target_dir,
-                                  verbose=self._verbose)
+            if self._store_splits:
+                os.makedirs(self._target_dir, exist_ok=True)
+                split_result[0].store(train_dir=self._target_dir,
+                                      test_dir=self._target_dir,
+                                      verbose=self._verbose)
 
         elif self._configuration.name == RandomSplitter.name():
             event_log_splitter = RandomSplitter()
@@ -46,11 +48,13 @@ class Splitter(BasePipelineStep):
             assert event_log_splitter.check_configuration(
                 self._configuration), f'RandomSplitter configuration is not correct'
             split_result = event_log_splitter.split(train_aug,
-                                                    training_size=self._configuration.training_size,
+                                                    training_size=self.calculate_training_size(context=context),
                                                     seed=self._configuration.seeds[0])
-            split_result[0].store(train_dir=os.path.join(self._target_dir, 'train.xes'),
-                                  test_dir=os.path.join(self._target_dir, 'test.xes'),
-                                  verbose=self._verbose)
+            if self._store_splits:
+                os.makedirs(self._target_dir, exist_ok=True)
+                split_result[0].store(train_dir=os.path.join(self._target_dir, 'train.xes'),
+                                      test_dir=os.path.join(self._target_dir, 'test.xes'),
+                                      verbose=self._verbose)
 
         elif self._configuration.name == KFoldSplitter.name():
             event_log_splitter = KFoldSplitter()
@@ -62,9 +66,11 @@ class Splitter(BasePipelineStep):
                                                     folds=self._configuration.folds,
                                                     seed=self._configuration.seeds[0])
             for i, fold in enumerate(split_result):
-                fold.store(train_dir=os.path.join(self._target_dir, f'train_{i}.xes'),
-                           test_dir=os.path.join(self._target_dir, f'test_{i}.xes'),
-                           verbose=self._verbose)
+                if self._store_splits:
+                    os.makedirs(self._target_dir, exist_ok=True)
+                    fold.store(train_dir=os.path.join(self._target_dir, f'train_{i}.xes'),
+                               test_dir=os.path.join(self._target_dir, f'test_{i}.xes'),
+                               verbose=self._verbose)
         elif self._configuration.name == TrainOnlySplitter.name():
             event_log_splitter = TrainOnlySplitter()
             split_result = event_log_splitter.split(train_aug)
@@ -76,6 +82,9 @@ class Splitter(BasePipelineStep):
 
         return pm4py.convert_to_dataframe(split_result[0].train_log)
 
+    def calculate_training_size(self, context: AbstractPipelineContext):
+        return self._configuration.training_size
+
     def get_logging_content(self) -> typing.Dict | typing.List | str:
         return {
             'target dir': self._target_dir,
@@ -85,6 +94,20 @@ class Splitter(BasePipelineStep):
     @staticmethod
     def get_name() -> str:
         return 'TrainTest Split'
+
+
+class ScalingSubSplitter(Splitter):
+
+    def __init__(self, splitter_config: SplitterConfiguration, target_dir: str, scaling: float, verbose=False) -> None:
+        super().__init__(splitter_config, target_dir, verbose, False)
+        self._scaling_factor = scaling
+
+    def calculate_training_size(self, context: AbstractPipelineContext):
+        return self._configuration.training_size / self._scaling_factor
+
+    @staticmethod
+    def get_name() -> str:
+        return ScalingSubSplitter.__name__
 
 
 class DummySplitter(BasePipelineStep):

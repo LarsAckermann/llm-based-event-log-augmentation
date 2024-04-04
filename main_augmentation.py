@@ -20,7 +20,7 @@ from pipelines.augmentation.evaluation_step import Evaluation
 from pipelines.augmentation.logger import ConfigLogger
 from pipelines.augmentation.pipeline import AugmentationPipeline
 from preprocessing.preprocessor import Preprocessor
-from splitting.split import Splitter
+from splitting.split import Splitter, ScalingSubSplitter
 from splitting.splitter.configuration import SplitterConfiguration
 from splitting.splitter.time_splitter import TimeSortingOption
 
@@ -43,6 +43,10 @@ def run_augmentation_pipeline():
     pd.set_option('display.max_rows', None)
 
     training_size = 0.5
+    scarce_training_size = 0.2
+
+    assert training_size > scarce_training_size, 'Scarce version of the training data cannot be as big as the full training split!'
+
     augmentation_factor = 1.5
     input_folder = './data/toyexample_english'
     input_file = f'{input_folder}/Form_Sample_50_modified.xes'
@@ -68,6 +72,18 @@ def run_augmentation_pipeline():
                     folds=1
                 ),
                 target_dir=output_folder
+            ),
+            ScalingSubSplitter(
+                splitter_config=SplitterConfiguration(
+                    name='time',
+                    training_size=scarce_training_size,
+                    by=TimeSortingOption.FIRST,
+                    repetitions=1,
+                    seeds=[42],
+                    folds=1
+                ),
+                target_dir='',
+                scaling=training_size
             ),
             Augmenter(
                 augmentations=[
