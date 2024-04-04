@@ -89,7 +89,6 @@ def run_augmentation_pipeline():
                         temperature=temperature
                     )
                 ],
-                full_log=Loader(file_path=f'{input_folder}/Complete_Groundtruth_modified.xes').run(pd.DataFrame())
             ),
             Evaluation(data_dir=output_folder,
                        evaluations_dir=output_folder,

@@ -1,6 +1,7 @@
 import typing
 from abc import ABC
 
+from pipelines.augmentation.context import PipelineContext
 from pipelines.augmentation.logger import ConfigLogger
 from pipelines.augmentation.step import BasePipelineStep
 
@@ -23,9 +24,11 @@ class BasePipeline(ABC):
 class AugmentationPipeline(BasePipeline):
     def run(self):
         step_result = None
+        context = PipelineContext()
         for step in self._steps:
             self.log(step)
             step_result = step.run(step_result, self._dry_run)
+            context.save_pipeline_result(step_result)
 
     def log(self, step: BasePipelineStep):
         content = step.get_logging_content()

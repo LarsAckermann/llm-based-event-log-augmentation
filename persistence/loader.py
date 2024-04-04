@@ -6,6 +6,7 @@ from zipfile import ZipFile
 import gzip
 import os
 
+from pipelines.augmentation.context import PipelineContext
 from pipelines.augmentation.step import BasePipelineStep
 
 
@@ -54,7 +55,8 @@ class Loader(BasePipelineStep):
         else:
             raise ValueError(f'Archive {file_path} does not contain a .xes file')
 
-    def run(self, event_data: pd.DataFrame, dry_run: bool = False) -> pd.DataFrame:
+    def run(self, train_aug: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], context: PipelineContext,
+            dry_run: bool = False) -> pd.DataFrame:
         if self._verbose:
             print(f' Load event log from {self._file_path}')
         if Loader.can_import_from(self._file_path):

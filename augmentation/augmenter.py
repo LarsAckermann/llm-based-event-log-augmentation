@@ -24,6 +24,7 @@ from augmentation.utils import input_formatter
 from augmentation.utils.callbacks import GetRawResultCallback
 from augmentation.utils.log_partitioner import OutputPartitioner, Partitioning
 from augmentation.utils.output_parser import CompactEventChainOutputParser
+from pipelines.augmentation.context import PipelineContext
 from pipelines.augmentation.step import BasePipelineStep
 from utils import event_log_utils
 
@@ -34,7 +35,7 @@ class Augmentation(abc.ABC):
     _output_parser = CompactEventChainOutputParser()
     _memory = lc_memory.ConversationBufferMemory(memory_key=HISTORY_KEY, return_messages=True)
 
-    def __init__(self, activities: typing.Set[str], resources: typing.List[str], event_log: pd.DataFrame,
+    def __init__(self, activities: typing.Set[str], resources: typing.Set[str], event_log: pd.DataFrame,
                  task_description: TaskDescription, parser: lc_schema.BaseOutputParser[pd.DataFrame],
                  model_information: ModelInformation, augmentation_factor: float,
                  dry_run: bool, temperature: float):
@@ -202,19 +203,18 @@ class AugmentationConfig:
 
 class Augmenter(BasePipelineStep):
 
-    def __init__(self, augmentations: typing.List[AugmentationConfig], full_log: pd.DataFrame) -> None:
+    def __init__(self, augmentations: typing.List[AugmentationConfig]) -> None:
         super().__init__()
         self._augmentations = augmentations
-        self._activities = event_log_utils.get_activities(event_log=full_log)
-        self._resources = event_log_utils.get_resources(event_log=full_log)
 
-    def run(self, event_data: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], dry_run: bool) -> typing.Union[
-        typing.List[pd.DataFrame], pd.DataFrame]:
+    def run(self, train_aug: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], context: PipelineContext,
+            dry_run: bool = False) -> typing.Union[typing.List[pd.DataFrame], pd.DataFrame]:
         # TODO: Assertion just for testing purposes ... make clean!
-        assert isinstance(event_data, pd.DataFrame)
+        assert isinstance(train_aug, pd.DataFrame)
+        all_activities, all_resources = Augmenter._get_all_activities_and_resources_in_full_log(context)
         all_augmentations = []
         for aug in self._augmentations:
-            augmenter = aug.augmentation(activities=self._activities, resources=self._resources, event_log=event_data,
+            augmenter = aug.augmentation(activities=all_activities, resources=all_resources, event_log=train_aug,
                                          task_description=aug.task_description, parser=aug.parser,
                                          model_information=aug.model_information,
                                          augmentation_factor=aug.augmentation_factor, dry_run=dry_run,
@@ -244,6 +244,12 @@ class Augmenter(BasePipelineStep):
             aug_configs.append(aug_config_to_log)
 
         return aug_configs
+
+    @staticmethod
+    def _get_all_activities_and_resources_in_full_log(context: PipelineContext) -> typing.Tuple[
+        typing.Set[str], typing.Set[str]]:
+        full_log = context.get_full_event_log()
+        return event_log_utils.get_activities(full_log), event_log_utils.get_resources(full_log)
 
 
 class ZeroShotLLMAugmentation(Augmentation):

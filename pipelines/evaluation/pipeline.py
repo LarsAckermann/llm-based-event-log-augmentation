@@ -97,7 +97,7 @@ class EvaluationPipeline:
     def run(self):
         plot_exporter = PlotExporter()
         for step in tqdm(self._steps):
-            step.run()
+            step.run(,
             step.print_to_console()
             step.store_results(self._evaluation_dir, plot_exporter)
 

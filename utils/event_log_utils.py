@@ -131,11 +131,11 @@ def get_activities(event_log: pd.DataFrame) -> typing.Set[str]:
     return set([s for s in event_log['concept:name'].unique()])
 
 
-def get_resources(event_log: pd.DataFrame) -> typing.List[str]:
+def get_resources(event_log: pd.DataFrame) -> typing.Set[str]:
     if 'org:resource' in event_log.columns:
-        return event_log['org:resource'].unique().tolist()
+        return event_log['org:resource'].unique()
     else:
-        return []
+        return set()
 
 
 def get_traces(event_log: pd.DataFrame) -> pd_groupby.DataFrameGroupBy:

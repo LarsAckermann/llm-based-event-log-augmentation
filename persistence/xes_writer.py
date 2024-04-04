@@ -4,6 +4,7 @@ import pm4py
 from tqdm import tqdm
 import typing
 
+from pipelines.augmentation.context import PipelineContext
 from pipelines.augmentation.step import BasePipelineStep
 from pm4py.objects.log.obj import EventLog
 
@@ -34,21 +35,22 @@ class XesWriter(BasePipelineStep):
         self._file_name = file_name
         self._target_dir = target_dir
 
-    def run(self, event_data: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], dry_run: bool) -> typing.Union[
+    def run(self, train_aug: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], context: PipelineContext,
+            dry_run: bool = False) -> typing.Union[
         typing.List[pd.DataFrame], pd.DataFrame]:
 
         if dry_run:
-            return event_data
+            return train_aug
 
-        if isinstance(event_data, pd.DataFrame):
-            XesExporter.write_xes(target_dir=self._target_dir, file_name=self._file_name, event_log=event_data)
-        elif isinstance(event_data, list):
-            for one_log in event_data:
+        if isinstance(train_aug, pd.DataFrame):
+            XesExporter.write_xes(target_dir=self._target_dir, file_name=self._file_name, event_log=train_aug)
+        elif isinstance(train_aug, list):
+            for one_log in train_aug:
                 XesExporter.write_xes(target_dir=self._target_dir, file_name=self._file_name, event_log=one_log)
         else:
             raise ValueError('Can only write pandas DataFrames or a list of them!')
 
-        return event_data
+        return train_aug
 
     def get_logging_content(self) -> typing.Dict | typing.List | str:
         return {

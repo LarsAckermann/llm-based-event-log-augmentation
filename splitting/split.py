@@ -4,6 +4,7 @@ import typing
 import pandas as pd
 import pm4py
 
+from pipelines.augmentation.context import PipelineContext
 from pipelines.augmentation.step import BasePipelineStep
 from splitting.splitter.configuration import SplitterConfiguration
 from splitting.splitter.k_fold_splitter import KFoldSplitter
@@ -20,7 +21,8 @@ class Splitter(BasePipelineStep):
         self._target_dir = target_dir
         self._verbose = verbose
 
-    def run(self, event_data: pd.DataFrame, dry_run: bool) -> typing.Union[pd.DataFrame, typing.List[pd.DataFrame]]:
+    def run(self, train_aug: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], context: PipelineContext,
+            dry_run: bool = False) -> typing.Union[pd.DataFrame, typing.List[pd.DataFrame]]:
 
         if self._verbose:
             print(f' Start splitting the event log into training and test data')
@@ -31,7 +33,7 @@ class Splitter(BasePipelineStep):
             event_log_splitter = TimeSplitter()
 
             assert TimeSplitter.check_configuration(self._configuration), f'TimeSplitter configuration is not correct'
-            split_result = event_log_splitter.split(event_log=event_data,
+            split_result = event_log_splitter.split(event_log=train_aug,
                                                     training_size=self._configuration.training_size,
                                                     by=self._configuration.by)
             split_result[0].store(train_dir=self._target_dir,
@@ -43,7 +45,7 @@ class Splitter(BasePipelineStep):
 
             assert event_log_splitter.check_configuration(
                 self._configuration), f'RandomSplitter configuration is not correct'
-            split_result = event_log_splitter.split(event_data,
+            split_result = event_log_splitter.split(train_aug,
                                                     training_size=self._configuration.training_size,
                                                     seed=self._configuration.seeds[0])
             split_result[0].store(train_dir=os.path.join(self._target_dir, 'train.xes'),
@@ -56,7 +58,7 @@ class Splitter(BasePipelineStep):
             assert event_log_splitter.check_configuration(
                 self._configuration), f'KFoldSplitter configuration is not correct'
 
-            split_result = event_log_splitter.split(event_data,
+            split_result = event_log_splitter.split(train_aug,
                                                     folds=self._configuration.folds,
                                                     seed=self._configuration.seeds[0])
             for i, fold in enumerate(split_result):
@@ -65,7 +67,7 @@ class Splitter(BasePipelineStep):
                            verbose=self._verbose)
         elif self._configuration.name == TrainOnlySplitter.name():
             event_log_splitter = TrainOnlySplitter()
-            split_result = event_log_splitter.split(event_data)
+            split_result = event_log_splitter.split(train_aug)
         else:
             raise ValueError(f'Splitter with name {self._configuration.name} does not exist.')
 
@@ -86,6 +88,6 @@ class Splitter(BasePipelineStep):
 
 
 class DummySplitter(BasePipelineStep):
-    def run(self, event_data: typing.Union[typing.List[pd.DataFrame], pd.DataFrame]) -> typing.Union[
-        typing.List[pd.DataFrame], pd.DataFrame]:
-        return event_data
+    def run(self, train_aug: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], context: PipelineContext,
+            dry_run: bool = False) -> typing.Union[typing.List[pd.DataFrame], pd.DataFrame]:
+        return train_aug

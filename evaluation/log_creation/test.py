@@ -101,7 +101,7 @@ event_log_df = pm4py.read_xes(r'D:/Workspace/llm-based-event-log-augmentation/da
 event_log = pm4py.convert_to_event_log(event_log_df)
 
 processor = PlgProcessor(event_log, pv_2)
-processed_log = processor.run()
+processed_log = processor.run(,
 
 pm4py.write_xes(processed_log, r'D:/Workspace/llm-based-event-log-augmentation/data/synthetic/plg_scarcity_processed.xes', encoding='utf-8')
 
