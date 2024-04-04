@@ -1,7 +1,9 @@
-import typing
-import pandas as pd
 import os
+import typing
+
+import pandas as pd
 import pm4py
+from tqdm import tqdm
 
 from pipelines.augmentation.step import BasePipelineStep
 from pipelines.evaluation.steps.conformance_evaluation import ConformanceEvaluation
@@ -11,7 +13,6 @@ from pipelines.evaluation.steps.event_log_evaluation import EventLogCharacterist
 from pipelines.evaluation.steps.syntactical_evaluation import SyntacticalEvaluation
 from pipelines.evaluation.steps.trace_variants_evaluation import TraceVariantsEvaluation
 from utils.viz import PlotExporter
-from tqdm import tqdm
 
 
 class Evaluation(BasePipelineStep):
@@ -24,7 +25,7 @@ class Evaluation(BasePipelineStep):
         self._evaluation_steps = evaluation_steps
         self._console_only = console_only
 
-    def run(self, event_data: typing.Union[typing.List[pd.DataFrame], pd.DataFrame]) -> typing.Union[
+    def run(self, event_data: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], dry_run: bool) -> typing.Union[
         typing.List[pd.DataFrame], pd.DataFrame]:
 
         train_log = pm4py.read_xes(os.path.join(self._data_dir, 'train.xes'))
@@ -59,6 +60,12 @@ class Evaluation(BasePipelineStep):
 
         return event_data
 
+    def get_logging_content(self) -> typing.Dict | typing.List | str:
+        return {
+            'evaluation_steps': self._evaluation_steps,
+            'augmentation_factors': self._augmentation_factors
+        }
+
     @staticmethod
     def get_available_evaluations():
         return ['ConformanceEvaluation',
@@ -69,5 +76,5 @@ class Evaluation(BasePipelineStep):
                 'TraceVariantsEvaluation']
 
     @staticmethod
-    def get_name(self) -> str:
+    def get_name() -> str:
         return 'Evaluation'

@@ -1,3 +1,5 @@
+import typing
+
 import pandas as pd
 import pm4py
 from zipfile import ZipFile
@@ -52,7 +54,7 @@ class Loader(BasePipelineStep):
         else:
             raise ValueError(f'Archive {file_path} does not contain a .xes file')
 
-    def run(self, event_data: pd.DataFrame) -> pd.DataFrame:
+    def run(self, event_data: pd.DataFrame, dry_run: bool = False) -> pd.DataFrame:
         if self._verbose:
             print(f' Load event log from {self._file_path}')
         if Loader.can_import_from(self._file_path):
@@ -66,6 +68,11 @@ class Loader(BasePipelineStep):
 
         raise NotImplementedError(f'Could not load event log from given file {self._file_path}')
 
+    def get_logging_content(self) -> typing.Dict | typing.List | str:
+        return {
+            'input path': self._file_path
+        }
+
     @staticmethod
-    def get_name(self) -> str:
+    def get_name() -> str:
         return 'Loader'

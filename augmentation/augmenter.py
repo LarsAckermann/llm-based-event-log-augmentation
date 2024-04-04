@@ -8,19 +8,21 @@ import langchain_core.messages as lc_c_messages
 import pandas as pd
 from langchain import memory as lc_memory
 from langchain import prompts as lc_prompts
+from langchain import schema as lc_schema
 from langchain.schema import runnable as lc_runnable
 from langchain_community.callbacks import get_openai_callback
 from langchain_community.chat_models import ChatOpenAI
 from langchain_core.prompts import MessagesPlaceholder
 from langchain_core.runnables import RunnableSerializable
 from pandas import DataFrame
+from tqdm import tqdm
 
 from augmentation.experiment.ll_models import ModelInformation
 from augmentation.model import llm_input_output
 from augmentation.model.llm_input_output import TaskDescription
 from augmentation.utils import input_formatter
 from augmentation.utils.callbacks import GetRawResultCallback
-from augmentation.utils.log_partitioner import OutputPartitioner
+from augmentation.utils.log_partitioner import OutputPartitioner, Partitioning
 from augmentation.utils.output_parser import CompactEventChainOutputParser
 from pipelines.augmentation.step import BasePipelineStep
 from utils import event_log_utils
@@ -33,7 +35,9 @@ class Augmentation(abc.ABC):
     _memory = lc_memory.ConversationBufferMemory(memory_key=HISTORY_KEY, return_messages=True)
 
     def __init__(self, activities: typing.Set[str], resources: typing.List[str], event_log: pd.DataFrame,
-                 task_description: TaskDescription, model_information: ModelInformation, augmentation_factor: float):
+                 task_description: TaskDescription, parser: lc_schema.BaseOutputParser[pd.DataFrame],
+                 model_information: ModelInformation, augmentation_factor: float,
+                 dry_run: bool, temperature: float):
         self._save_history_callback = GetRawResultCallback()
         self._activities = activities
         self._resources = resources
@@ -41,8 +45,9 @@ class Augmentation(abc.ABC):
         self._task_description = task_description
         self._augmentation_factor = augmentation_factor
         self._model_information = model_information
-        self._model = ChatOpenAI(model_name=model_information.model_name)
+        self._model = ChatOpenAI(model_name=model_information.model_name, temperature=temperature)
         self._chat = self.compose_chat(task_description)
+        self._dry_run = dry_run
 
     def compose_chat(self, task_description: TaskDescription) -> RunnableSerializable[dict[str, Any], DataFrame]:
         context_message = llm_input_output.create_system_message(task_description=task_description,
@@ -89,94 +94,131 @@ class Augmentation(abc.ABC):
         input_trace_for_llm = input_formatter.format_trace(input_trace, 0.0)
 
         if continuation:
-            return llm_input_output.create_continuation_input_message_prompt_template(
+            return llm_input_output.create_continuation_input_message_prompt(
                 input_trace=input_trace_for_llm,
                 number_of_traces_to_generate=number_of_output_traces)
 
         else:
-            return llm_input_output.create_input_message_prompt_template_with_format_instructions(
+            return llm_input_output.create_input_message_prompt_with_format_instructions(
                 parser=self._output_parser,
                 input_trace=input_trace_for_llm,
                 number_of_traces_to_generate=number_of_output_traces)
 
     def augment(self, trace_to_augment: pd.DataFrame) -> pd.DataFrame:
 
-        def _invoke_chat(input_message: lc_c_messages.BaseMessage = None) -> pd.DataFrame:
-
-            invocation_result = self._chat.invoke(
-                {
-                    'command': input_message.content
-                }
-                ,
-                {
-                    'callbacks': [self._save_history_callback]
-                }
-            )
-            self._add_to_history(input_message.content, self._save_history_callback.get_raw_result_text())
-
-            print(self._memory.load_memory_variables({}))
-            return invocation_result
-
         generation_partitioning = OutputPartitioner.partition_trace_generation(
             augmentation_factor=self._augmentation_factor, event_data=self._event_log,
             model_information=self._model_information, model=self._model)
 
+        if self._dry_run:
+            return self._event_log
+
         augmentation_result = [self._event_log]
+        initiation_prompt = self.get_input_message(input_trace=trace_to_augment,
+                                                   number_of_output_traces=generation_partitioning.number_of_traces_per_iteration,
+                                                   continuation=False)
+
         with get_openai_callback() as cb:
-            prompt = self.get_input_message(input_trace=trace_to_augment,
-                                            number_of_output_traces=generation_partitioning.number_of_traces_per_iteration,
-                                            continuation=False)
+            # Determining the number of iterations; adding one to also iterate for the augmentation step according to 'rest'
+            if generation_partitioning.rest > 0:
+                iterations = range(0, generation_partitioning.number_of_iterations + 1)
+            else:
+                iterations = range(0, generation_partitioning.number_of_iterations + 1)
+
+            last_iteration_index = max(iterations)
 
             # Starting the generation task
-            augmented_log = _invoke_chat(prompt)
-            augmentation_result.append(augmented_log)
+            for i in tqdm(iterations, desc='Executing augmentation steps'):
+                # First augmentation step requires different prompt...
+                if i == 0:
+                    augmented_log = self._invoke_chat(initiation_prompt)
+                    augmentation_result.append(augmented_log)
 
-            if generation_partitioning.number_of_iterations > 1:
-                prompt = self.get_input_message(input_trace=trace_to_augment,
-                                                number_of_output_traces=generation_partitioning.number_of_traces_per_iteration,
-                                                continuation=True)
+                # Regular iterations with equal number of traces
+                elif i < last_iteration_index | generation_partitioning.rest == 0:
+                    prompt = self.get_input_message(input_trace=trace_to_augment,
+                                                    number_of_output_traces=generation_partitioning.number_of_traces_per_iteration,
+                                                    continuation=True)
 
-                # Now iterate until enough traces are generated
-                for i in range(1, generation_partitioning.number_of_iterations):
-                    augmentation_result.append(_invoke_chat(prompt))
+                    # Now iterate until enough traces are generated
+                    self.generate_self_refreshing(current_iteration=i, partitioning=generation_partitioning,
+                                                  prompt_without_refreshing=prompt)
 
                 # The rest of the traces to generate (i.e., no "full iteration")
-                if generation_partitioning.rest > 0:
+                elif generation_partitioning.rest != 0:
                     prompt = self.get_input_message(input_trace=trace_to_augment,
                                                     number_of_output_traces=generation_partitioning.rest,
                                                     continuation=True)
-                    augmentation_result.append(_invoke_chat(prompt))
+                    augmentation_result.append(
+                        self.generate_self_refreshing(current_iteration=i, partitioning=generation_partitioning,
+                                                      prompt_without_refreshing=prompt))
+                else:
+                    # There is nothing to do anymore!
+                    pass
 
         # augmented_log = self._model(self._history.messages).content
         print(cb)
-        return pd.concat(augmentation_result)
+        return pd.concat(augmentation_result, ignore_index=True)
+
+    def generate_self_refreshing(self, current_iteration: int, partitioning: Partitioning,
+                                 prompt_without_refreshing: lc_c_messages.BaseMessage):
+        # Do we need to refresh the task description before generating?
+        if (current_iteration + 1) == partitioning.refresh_after_iterations:
+            refreshing_generation_message = llm_input_output.create_refreshing_input_message_prompt_with_format_instructions(
+                refreshing_instructions=self._task_description.task_instructions.refresh_prompt,
+                input_trace='',
+                number_of_traces_to_generate=partitioning.number_of_traces_per_iteration,
+                parser=self._output_parser
+            )
+            return self._invoke_chat(refreshing_generation_message)
+        else:
+            return self._invoke_chat(prompt_without_refreshing)
+
+    def _invoke_chat(self, input_message: lc_c_messages.BaseMessage = None) -> pd.DataFrame:
+        invocation_result = self._chat.invoke(
+            {
+                'command': input_message.content
+            }
+            ,
+            {
+                'callbacks': [self._save_history_callback]
+            }
+        )
+        self._add_to_history(input_message.content, self._save_history_callback.get_raw_result_text())
+
+        print(self._memory.load_memory_variables({}))
+        return invocation_result
 
 
 @dataclasses.dataclass
 class AugmentationConfig:
     augmentation: typing.Type[Augmentation]
     task_description: TaskDescription
+    parser: lc_schema.BaseOutputParser[pd.DataFrame]
     model_information: ModelInformation
     augmentation_factor: float
+    temperature: float
 
 
 class Augmenter(BasePipelineStep):
 
-    def __init__(self, augmentations: typing.List[AugmentationConfig]) -> None:
+    def __init__(self, augmentations: typing.List[AugmentationConfig], full_log: pd.DataFrame) -> None:
         super().__init__()
         self._augmentations = augmentations
+        self._activities = event_log_utils.get_activities(event_log=full_log)
+        self._resources = event_log_utils.get_resources(event_log=full_log)
 
-    def run(self, event_data: typing.Union[typing.List[pd.DataFrame], pd.DataFrame]) -> typing.Union[
+    def run(self, event_data: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], dry_run: bool) -> typing.Union[
         typing.List[pd.DataFrame], pd.DataFrame]:
-        activities = event_log_utils.get_activities(event_log=event_data)
-        resources = event_log_utils.get_resources(event_log=event_data)
         # TODO: Assertion just for testing purposes ... make clean!
         assert isinstance(event_data, pd.DataFrame)
         all_augmentations = []
         for aug in self._augmentations:
-            augmenter = aug.augmentation(activities=activities, resources=resources, event_log=event_data,
-                                         task_description=aug.task_description, model_information=aug.model_information,
-                                         augmentation_factor=aug.augmentation_factor)
+            augmenter = aug.augmentation(activities=self._activities, resources=self._resources, event_log=event_data,
+                                         task_description=aug.task_description, parser=aug.parser,
+                                         model_information=aug.model_information,
+                                         augmentation_factor=aug.augmentation_factor, dry_run=dry_run,
+                                         temperature=aug.temperature)
             # TODO: This is a first trial with a prefix equal to an existing trace. Change this by composing trace prefixes.
             # all_augmentations.append(augmenter.augment(
             #     event_log_utils.sample_traces(event_log=event_data, num_samples=1, strategy='rarity')[0]))
@@ -184,22 +226,25 @@ class Augmenter(BasePipelineStep):
             all_augmentations.append(augmenter.augment(pd.DataFrame()))
         return all_augmentations
 
+    @staticmethod
+    def get_name() -> str:
+        return 'Augmenter'
 
-class DummyAugmentation(Augmentation):
+    def get_logging_content(self) -> typing.Dict | typing.List | str:
+        aug_configs = []
+        for aug in self._augmentations:
+            aug_config_to_log = {
+                'aug_name': aug.augmentation.__name__,
+                'augmentation factor': aug.augmentation_factor,
+                'temperature': aug.temperature,
+                'model': aug.model_information.model_name,
+                'sys_prompt': aug.task_description.task_instructions.task_prompt,
+                'refresh_prompt': aug.task_description.task_instructions.refresh_prompt
+            }
+            aug_configs.append(aug_config_to_log)
 
-    def augment(self, trace_to_augment: pd.DataFrame, example_traces: typing.List[pd.DataFrame] = None) -> pd.DataFrame:
-        return trace_to_augment
+        return aug_configs
 
 
 class ZeroShotLLMAugmentation(Augmentation):
     pass
-
-
-class FewShotLLMAugmentation(Augmentation):
-    def __init__(self, activities: typing.Set[str], resources: typing.List[str], event_log: pd.DataFrame,
-                 task_description: TaskDescription, model_name: str):
-        super().__init__(activities=activities, resources=resources, event_log=event_log,
-                         task_description=task_description, model_name=model_name)
-
-        # TODO: Add examples by extending init step! See FewShotPromptTemplate from the docu (or the old
-        #  RecurrentTraceGenerator for a manually implemented example)!

@@ -34,8 +34,11 @@ class XesWriter(BasePipelineStep):
         self._file_name = file_name
         self._target_dir = target_dir
 
-    def run(self, event_data: typing.Union[typing.List[pd.DataFrame], pd.DataFrame]) -> typing.Union[
+    def run(self, event_data: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], dry_run: bool) -> typing.Union[
         typing.List[pd.DataFrame], pd.DataFrame]:
+
+        if dry_run:
+            return event_data
 
         if isinstance(event_data, pd.DataFrame):
             XesExporter.write_xes(target_dir=self._target_dir, file_name=self._file_name, event_log=event_data)
@@ -46,3 +49,13 @@ class XesWriter(BasePipelineStep):
             raise ValueError('Can only write pandas DataFrames or a list of them!')
 
         return event_data
+
+    def get_logging_content(self) -> typing.Dict | typing.List | str:
+        return {
+            'target dir': self._target_dir,
+            'filename': self._file_name
+        }
+
+    @staticmethod
+    def get_name() -> str:
+        return 'XesWriter'

@@ -11,13 +11,13 @@ class LocalProfile(AbstractProfile):
         self._WORKSPACE_DIR = 'D:/Workspace/llm-augmentation-pbpm'
         self._APPROACH_DIR = 'D:/PBPM_Approaches'
         self._APPROACHES = {
-            'Buksh': 'processtransformer/main.py',
-            'Pasquadibisceglie': os.path.join(self._APPROACH_DIR, 'pasquadibisceglie/main.py'),
-            'Camargo': os.path.join(self._APPROACH_DIR, 'camargo/main.py'),
-            'Theis': os.path.join(self._APPROACH_DIR, 'theis-pydream/main.py'),
-            'Tax': os.path.join(self._APPROACH_DIR, 'tax/main.py'),
-            'Khan': os.path.join(self._APPROACH_DIR, 'pbpm-khan/main.py'),
-            'Mauro': os.path.join(self._APPROACH_DIR, 'mauro/main.py')
+            'Buksh': 'processtransformer/main_augmentation.py',
+            'Pasquadibisceglie': os.path.join(self._APPROACH_DIR, 'pasquadibisceglie/main_augmentation.py'),
+            'Camargo': os.path.join(self._APPROACH_DIR, 'camargo/main_augmentation.py'),
+            'Theis': os.path.join(self._APPROACH_DIR, 'theis-pydream/main_augmentation.py'),
+            'Tax': os.path.join(self._APPROACH_DIR, 'tax/main_augmentation.py'),
+            'Khan': os.path.join(self._APPROACH_DIR, 'pbpm-khan/main_augmentation.py'),
+            'Mauro': os.path.join(self._APPROACH_DIR, 'mauro/main_augmentation.py')
         }
         self._DATASETS = {
             'BPIC15_1': 'D:/Data/Real_Life_Event_Logs/BPIC15_1.xes',
@@ -26,7 +26,7 @@ class LocalProfile(AbstractProfile):
             'BPIC15_4': 'D:/Data/Real_Life_Event_Logs/BPIC15_4.xes',
             'BPIC15_5': 'D:/Data/Real_Life_Event_Logs/BPIC15_5.xes',
             'BPIC12': 'D:/Data/Real_Life_Event_Logs/BPI_Challenge_2012.xes',
-            'BPIC13_closed_problems': 'D:/Data/Real_Life_Event_Logs/BPI_Challenge_2013_closed_problems.xes',
+            'BPIC13_closed_problems': 'D:/Data/Real_Life_Event_Logs/preprocessed.xes',
             'BPIC13_incidents': 'D:/Data/Real_Life_Event_Logs/BPI_Challenge_2013_incidents.xes',
             'BPIC17': 'D:/Data/Real_Life_Event_Logs/BPI_Challenge_2017.xes',
             'BPIC18': 'D:/Data/Real_Life_Event_Logs/BPI_Challenge_2018.xes',

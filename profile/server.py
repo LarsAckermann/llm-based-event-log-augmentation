@@ -8,13 +8,13 @@ class ServerProfile(AbstractProfile):
         self._WORKSPACE_DIR = '/home/ai4-admin/workspace/llm-augmentation-pbpm'
         self._APPROACH_DIR = '/home/ai4-admin/workspace/'
         self._APPROACHES = {
-            'Buksh': 'pbpm-processtransformer/main.py',
-            'Pasquadibisceglie': 'pbpm-pasquadibisceglie/main.py',
-            'Camargo': 'pbpm-camargo/main.py',
-            'Theis': 'pbpm-theis/main.py',
-            'Tax': 'pbpm-tax/main.py',
-            'Khan': 'pbpm-khan/main.py',
-            'Mauro': 'pbpm-mauro/main.py'
+            'Buksh': 'pbpm-processtransformer/main_augmentation.py',
+            'Pasquadibisceglie': 'pbpm-pasquadibisceglie/main_augmentation.py',
+            'Camargo': 'pbpm-camargo/main_augmentation.py',
+            'Theis': 'pbpm-theis/main_augmentation.py',
+            'Tax': 'pbpm-tax/main_augmentation.py',
+            'Khan': 'pbpm-khan/main_augmentation.py',
+            'Mauro': 'pbpm-mauro/main_augmentation.py'
         }
         self._DATASETS = {
             'BPIC15_1': '',
