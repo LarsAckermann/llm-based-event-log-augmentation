@@ -25,7 +25,7 @@ class Evaluation(BasePipelineStep):
         self._evaluation_steps = evaluation_steps
         self._console_only = console_only
 
-    def run(self, event_data: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], dry_run: bool) -> typing.Union[
+    def run(self, train_scarcity: pd.DataFrame, train_aug: typing.List[pd.DataFrame], event_log_full: pd.DataFrame, dry_run: bool) -> typing.Union[
         typing.List[pd.DataFrame], pd.DataFrame]:
 
         train_log = pm4py.read_xes(os.path.join(self._data_dir, 'train.xes'))
@@ -33,22 +33,22 @@ class Evaluation(BasePipelineStep):
         complete_log = pm4py.read_xes(self._file_path)
 
         steps = []
-        if 'ConformanceEvaluation' in self._evaluation_steps:
-            steps.append(ConformanceEvaluation(train_log, event_data, self._augmentation_factors,
-                                               reference_log=complete_log))
+       # if 'ConformanceEvaluation' in self._evaluation_steps:
+       #     steps.append(ConformanceEvaluation(train_log, event_data, self._augmentation_factors,
+       #                                        reference_log=complete_log))
         if 'SyntacticalEvaluation' in self._evaluation_steps:
             steps.append(
-                SyntacticalEvaluation(train_log, event_data, self._augmentation_factors, test_log))
+                SyntacticalEvaluation(event_log_full, train_scarcity, train_aug, self._augmentation_factors))
         if 'DirectlyFollowDurationEvaluation' in self._evaluation_steps:
             steps.append(
-                DirectlyFollowDurationEvaluation(train_log, event_data, self._augmentation_factors))
+                DirectlyFollowDurationEvaluation(event_log_full, train_scarcity, train_aug, self._augmentation_factors))
         if 'TimeFeatureEvaluation' in self._evaluation_steps:
-            steps.append(DurationEvaluation(train_log, event_data, self._augmentation_factors))
+            steps.append(DurationEvaluation(event_log_full, train_scarcity, train_aug, self._augmentation_factors))
         if 'EventLogCharacteristicEvaluation' in self._evaluation_steps:
             steps.append(
-                EventLogCharacteristicEvaluation(train_log, event_data, self._augmentation_factors))
-        if 'TraceVariantsEvaluation' in self._evaluation_steps:
-            steps.append(TraceVariantsEvaluation(train_log, event_data, self._augmentation_factors))
+                EventLogCharacteristicEvaluation(event_log_full, train_scarcity, train_aug, self._augmentation_factors))
+        #if 'TraceVariantsEvaluation' in self._evaluation_steps:
+        #    steps.append(TraceVariantsEvaluation(train_log, event_data, self._augmentation_factors))
 
         plot_exporter = PlotExporter()
 
@@ -58,7 +58,7 @@ class Evaluation(BasePipelineStep):
             if self._console_only is False:
                 step.store_results(self._evaluations_dir, plot_exporter)
 
-        return event_data
+        return []
 
     def get_logging_content(self) -> typing.Dict | typing.List | str:
         return {

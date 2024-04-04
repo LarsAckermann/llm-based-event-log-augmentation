@@ -8,21 +8,23 @@ from utils.viz import PlotExporter
 
 class DirectlyFollowDurationEvaluation(BaseEvaluationPipelineStep):
 
-    def __init__(self, original_event_log: pd.DataFrame,
-                 augmented_event_logs: typing.List[pd.DataFrame],
+    def __init__(self, event_log_full: pd.DataFrame,
+                 train_scarcity: pd.DataFrame,
+                 train_aug: typing.List[pd.DataFrame],
                  augmentation_factors: typing.List[str]):
-        assert len(augmented_event_logs) == len(augmentation_factors), f'Number of augmented event logs and ' \
+        assert len(train_aug) == len(augmentation_factors), f'Number of augmented event logs and ' \
                                                                        f'augmentation factors must be identical, ' \
-                                                                       f'but was {len(augmented_event_logs)} and {len(augmentation_factors)}'
+                                                                       f'but was {len(train_aug)} and {len(augmentation_factors)}'
 
-        self.original_event_log = original_event_log
-        self.augmented_event_logs = augmented_event_logs
+        self.event_log_full = event_log_full
+        self.train_scarcity = train_scarcity
+        self.train_aug = train_aug
         self.augmentation_factors = augmentation_factors
 
         self.plot = None
 
     def run(self, ):
-        plot_df = self.create_plot_df(self.original_event_log, self.augmented_event_logs, self.augmentation_factors)
+        plot_df = self.create_plot_df(self.train_scarcity, self.train_aug, self.augmentation_factors)
 
         sns.set_theme()
         fig, axs = plt.subplots(nrows=3, ncols=1, sharex=True, figsize=(8, 12))
