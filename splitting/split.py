@@ -4,7 +4,7 @@ import typing
 import pandas as pd
 import pm4py
 
-from pipelines.augmentation.context import PipelineContext
+from pipelines.augmentation import AbstractPipelineContext
 from pipelines.augmentation.step import BasePipelineStep
 from splitting.splitter.configuration import SplitterConfiguration
 from splitting.splitter.k_fold_splitter import KFoldSplitter
@@ -21,7 +21,7 @@ class Splitter(BasePipelineStep):
         self._target_dir = target_dir
         self._verbose = verbose
 
-    def run(self, train_aug: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], context: PipelineContext,
+    def run(self, train_aug: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], context: AbstractPipelineContext,
             dry_run: bool = False) -> typing.Union[pd.DataFrame, typing.List[pd.DataFrame]]:
 
         if self._verbose:
@@ -88,6 +88,6 @@ class Splitter(BasePipelineStep):
 
 
 class DummySplitter(BasePipelineStep):
-    def run(self, train_aug: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], context: PipelineContext,
+    def run(self, train_aug: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], context: AbstractPipelineContext,
             dry_run: bool = False) -> typing.Union[typing.List[pd.DataFrame], pd.DataFrame]:
         return train_aug

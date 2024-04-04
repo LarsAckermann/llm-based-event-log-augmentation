@@ -24,7 +24,7 @@ from augmentation.utils import input_formatter
 from augmentation.utils.callbacks import GetRawResultCallback
 from augmentation.utils.log_partitioner import OutputPartitioner, Partitioning
 from augmentation.utils.output_parser import CompactEventChainOutputParser
-from pipelines.augmentation.context import PipelineContext
+from pipelines.augmentation import AbstractPipelineContext
 from pipelines.augmentation.step import BasePipelineStep
 from utils import event_log_utils
 
@@ -207,7 +207,7 @@ class Augmenter(BasePipelineStep):
         super().__init__()
         self._augmentations = augmentations
 
-    def run(self, train_aug: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], context: PipelineContext,
+    def run(self, train_aug: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], context: AbstractPipelineContext,
             dry_run: bool = False) -> typing.Union[typing.List[pd.DataFrame], pd.DataFrame]:
         # TODO: Assertion just for testing purposes ... make clean!
         assert isinstance(train_aug, pd.DataFrame)
@@ -246,7 +246,7 @@ class Augmenter(BasePipelineStep):
         return aug_configs
 
     @staticmethod
-    def _get_all_activities_and_resources_in_full_log(context: PipelineContext) -> typing.Tuple[
+    def _get_all_activities_and_resources_in_full_log(context: AbstractPipelineContext) -> typing.Tuple[
         typing.Set[str], typing.Set[str]]:
         full_log = context.get_full_event_log()
         return event_log_utils.get_activities(full_log), event_log_utils.get_resources(full_log)

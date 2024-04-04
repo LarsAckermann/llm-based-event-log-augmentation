@@ -3,12 +3,12 @@ from abc import ABC
 
 import pandas as pd
 
-from pipelines.augmentation.context import PipelineContext
+from pipelines.augmentation import AbstractPipelineContext
 
 
 class BasePipelineStep(ABC):
 
-    def run(self, train_aug: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], context: PipelineContext,
+    def run(self, train_aug: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], context: AbstractPipelineContext,
             dry_run: bool = False) -> typing.Union[typing.List[pd.DataFrame], pd.DataFrame]:
         raise NotImplementedError()
 

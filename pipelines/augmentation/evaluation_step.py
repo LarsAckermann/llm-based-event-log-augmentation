@@ -5,14 +5,12 @@ import pandas as pd
 import pm4py
 from tqdm import tqdm
 
-from pipelines.augmentation.context import PipelineContext
+from pipelines.augmentation import AbstractPipelineContext
 from pipelines.augmentation.step import BasePipelineStep
-from pipelines.evaluation.steps.conformance_evaluation import ConformanceEvaluation
 from pipelines.evaluation.steps.directly_follow_duration_evaluation import DirectlyFollowDurationEvaluation
 from pipelines.evaluation.steps.duration_evaluation import DurationEvaluation
 from pipelines.evaluation.steps.event_log_evaluation import EventLogCharacteristicEvaluation
 from pipelines.evaluation.steps.syntactical_evaluation import SyntacticalEvaluation
-from pipelines.evaluation.steps.trace_variants_evaluation import TraceVariantsEvaluation
 from utils.viz import PlotExporter
 
 
@@ -26,7 +24,7 @@ class Evaluation(BasePipelineStep):
         self._evaluation_steps = evaluation_steps
         self._console_only = console_only
 
-    def run(self, train_aug: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], context: PipelineContext,
+    def run(self, train_aug: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], context: AbstractPipelineContext,
             dry_run: bool = False) -> typing.Union[typing.List[pd.DataFrame], pd.DataFrame]:
 
         train_log = pm4py.read_xes(os.path.join(self._data_dir, 'train.xes'))

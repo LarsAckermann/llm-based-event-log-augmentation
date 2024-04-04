@@ -27,8 +27,8 @@ class AugmentationPipeline(BasePipeline):
         context = PipelineContext()
         for step in self._steps:
             self.log(step)
-            step_result = step.run(step_result, self._dry_run)
-            context.save_pipeline_result(step_result)
+            step_result = step.run(train_aug=step_result, context=context, dry_run=self._dry_run)
+            context.save_pipeline_result(step, step_result)
 
     def log(self, step: BasePipelineStep):
         content = step.get_logging_content()

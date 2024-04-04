@@ -1,12 +1,13 @@
 import os
-import pandas as pd
-import pm4py
-from tqdm import tqdm
 import typing
 
-from pipelines.augmentation.context import PipelineContext
-from pipelines.augmentation.step import BasePipelineStep
+import pandas as pd
+import pm4py
 from pm4py.objects.log.obj import EventLog
+from tqdm import tqdm
+
+from pipelines.augmentation import AbstractPipelineContext
+from pipelines.augmentation.step import BasePipelineStep
 
 
 class XesExporter:
@@ -35,7 +36,7 @@ class XesWriter(BasePipelineStep):
         self._file_name = file_name
         self._target_dir = target_dir
 
-    def run(self, train_aug: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], context: PipelineContext,
+    def run(self, train_aug: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], context: AbstractPipelineContext,
             dry_run: bool = False) -> typing.Union[
         typing.List[pd.DataFrame], pd.DataFrame]:
 

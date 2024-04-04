@@ -1,33 +1,25 @@
-import argparse
 import datetime
 import logging
 from pythonjsonlogger import jsonlogger
 import os
-import typing
 
 import pandas as pd
 from langchain import globals as lc_globals
 
 import openapi_key
 # from utils import toy_examples, event_log_utils
-from approaches.approach import Approach
 from augmentation.augmenter import Augmenter, ZeroShotLLMAugmentation, AugmentationConfig
 from augmentation.experiment.ll_models import Models
-from augmentation.experiment.prompts import TaskPrompts
 # from augmentation import generators
 # import openapi_key
 from augmentation.model.llm_input_output import TaskDescription
 from augmentation.utils import load_prompt, output_parser
-from creator.groundtruth_creator import PredictionTask, TimeUnit
 from persistence.loader import Loader
 from persistence.xes_writer import XesWriter
 from pipelines.augmentation.evaluation_step import Evaluation
 from pipelines.augmentation.logger import ConfigLogger
 from pipelines.augmentation.pipeline import AugmentationPipeline
-from pipelines.ppm.pipeline import PpmPipeline
 from preprocessing.preprocessor import Preprocessor
-from profile.local import LocalProfile
-from profile.server import ServerProfile
 from splitting.split import Splitter
 from splitting.splitter.configuration import SplitterConfiguration
 from splitting.splitter.time_splitter import TimeSortingOption
@@ -98,7 +90,7 @@ def run_augmentation_pipeline():
                        console_only=False),
             XesWriter(target_dir=output_folder,
                       file_name=format_train_file_name('train_aug', augmentation_factor))],
-        dry_run=False,
+        dry_run=True,
         logger=ConfigLogger(storage=logging_path)
     )
     augmentation_pipeline.run()

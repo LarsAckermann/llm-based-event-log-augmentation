@@ -1,12 +1,12 @@
+import gzip
+import os
 import typing
+from zipfile import ZipFile
 
 import pandas as pd
 import pm4py
-from zipfile import ZipFile
-import gzip
-import os
 
-from pipelines.augmentation.context import PipelineContext
+from pipelines.augmentation import AbstractPipelineContext
 from pipelines.augmentation.step import BasePipelineStep
 
 
@@ -55,7 +55,7 @@ class Loader(BasePipelineStep):
         else:
             raise ValueError(f'Archive {file_path} does not contain a .xes file')
 
-    def run(self, train_aug: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], context: PipelineContext,
+    def run(self, train_aug: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], context: AbstractPipelineContext,
             dry_run: bool = False) -> pd.DataFrame:
         if self._verbose:
             print(f' Load event log from {self._file_path}')

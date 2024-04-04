@@ -10,7 +10,7 @@ from abc import ABC
 
 from executor.job import Job
 from executor.job_executor import JobExecutor
-from persistence.xes_writer import XesExporter
+from persistence import XesExporter
 
 
 class BasePipelineStep(ABC):
