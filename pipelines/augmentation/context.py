@@ -5,11 +5,11 @@ import pandas as pd
 from persistence.loader import Loader
 from pipelines.augmentation.abstract_context import AbstractPipelineContext
 from pipelines.augmentation.step import BasePipelineStep
-from splitting.split import Splitter
+from splitting.split import ScalingSubSplitter
 
 CONTEXTMODIFYING_STEPS = [
     Loader,
-    Splitter
+    ScalingSubSplitter
 ]
 
 
@@ -33,10 +33,10 @@ class PipelineContext(AbstractPipelineContext):
                                                          complete event log!""")
 
     def get_unaugmented_scarce_data(self) -> pd.DataFrame:
-        return self._check_context_validity_and_retrieve(step_class=Splitter, expected_result_type=pd.DataFrame,
+        return self._check_context_validity_and_retrieve(step_class=ScalingSubSplitter, expected_result_type=pd.DataFrame,
                                                          message_if_context_entry_is_missing="""It seems you have missed 
-                                                         to integrate a loading step in the pipeline that loads the 
-                                                         complete event log!""")
+                                                         to integrate a ScalingSubSplitter step in the pipeline that 
+                                                         basically samples from the training split!""")
 
     def _check_context_validity_and_retrieve(self, step_class: typing.Type[BasePipelineStep],
                                              expected_result_type: typing.Type,
