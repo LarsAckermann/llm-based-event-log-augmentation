@@ -9,43 +9,42 @@ from utils.viz import PlotExporter
 
 class SyntacticalEvaluation(BaseEvaluationPipelineStep):
 
-    def __init__(self, original_event_log: pd.DataFrame,
-                 augmented_event_logs: typing.List[pd.DataFrame],
+    def __init__(self, event_log_full: pd.DataFrame,
+                 train_scarcity: pd.DataFrame,
+                 train_aug: typing.List[pd.DataFrame],
                  augmentation_factors: typing.List[str],
-                 test_event_log: pd.DataFrame):
+                 ):
 
-        assert len(augmented_event_logs) == len(augmentation_factors), f'Number of augmented event logs and ' \
+        assert len(train_aug) == len(augmentation_factors), f'Number of augmented event logs and ' \
                                                                        f'augmentation factors must be identical, ' \
-                                                                       f'but was {len(augmented_event_logs)} ' \
+                                                                       f'but was {len(train_aug)} ' \
                                                                        f'and {len(augmentation_factors)}'
-        self.original_event_log = original_event_log
-        self.augmented_event_logs = augmented_event_logs
+        self.event_log_full = event_log_full
+        self.train_scarcity = train_scarcity
+        self.train_aug = train_aug
         self.augmentation_factors = augmentation_factors
-        self.test_event_log = test_event_log
 
         # Results
         self.results = {}
 
     def run(self) -> typing.Dict:
-        valid_train_activities = event_log_utils.get_activities(self.original_event_log)
-        valid_test_activities = event_log_utils.get_activities(self.test_event_log)
+        valid_activities = event_log_utils.get_activities(self.event_log_full)
+        valid_activities_scarcity = event_log_utils.get_activities(self.train_scarcity)
 
-        test_only_activities = valid_test_activities.difference(valid_train_activities)
+        novel_valid_activities = valid_activities.difference(valid_activities_scarcity)
 
-        valid_activities = valid_train_activities.union(valid_test_activities)
-
-        for event_log, aug_factor in zip(self.augmented_event_logs, self.augmentation_factors):
+        for event_log, aug_factor in zip(self.train_aug, self.augmentation_factors):
             n_traces = event_log_utils.get_num_traces(event_log)
             only_valid_activities, invalid_activity_traces = self.check_activity_correctness(event_log,
                                                                                              valid_activities)
             _, invalid_ordered_traces = self.check_event_order(event_log)
-            used_test_only_activities = self.used_test_only_activities(event_log, test_only_activities)
+            used_novel_activities = self.used_test_only_activities(event_log, novel_valid_activities)
             empty_traces = self.check_emptiness(event_log)
             result = {
                 'n_traces': n_traces,
                 'only_valid_activities': only_valid_activities,
                 'invalid_activity_traces': invalid_activity_traces,
-                'used_test_only_activities': [x for x in used_test_only_activities],
+                'used_novel_valid_activities': [x for x in used_novel_activities],
                 'n_empty_traces': len(empty_traces),
                 'empty_traces': empty_traces,
                 'n_invalid_ordered_traces': len(invalid_ordered_traces),
@@ -61,7 +60,7 @@ class SyntacticalEvaluation(BaseEvaluationPipelineStep):
         template = 'Augmentation Factor {aug_factor}: ' \
                    '\n\t Used only valid activities: {only_valid_activities}' \
                    '\n\t Traces with invalid activities: {invalid_activity_traces}' \
-                   '\n\t Used test only activities: {used_test_only_activities}' \
+                   '\n\t Used novel valid activities: {used_novel_valid_activities}' \
                    '\n\t Empty traces: {n_empty_traces} / {n_traces}' \
                    '\n\t Empty traces: {empty_traces}' \
                    '\n\t Traces with incorrect timestamp: {n_invalid_ordered_traces} / {n_traces}' \
@@ -72,7 +71,7 @@ class SyntacticalEvaluation(BaseEvaluationPipelineStep):
                 aug_factor=aug_factor,
                 only_valid_activities=self.results[aug_factor]['only_valid_activities'],
                 invalid_activity_traces=self.results[aug_factor]['invalid_activity_traces'],
-                used_test_only_activities=self.results[aug_factor]['used_test_only_activities'],
+                used_novel_valid_activities=self.results[aug_factor]['used_novel_valid_activities'],
                 n_empty_traces=self.results[aug_factor]['n_empty_traces'],
                 n_traces=self.results[aug_factor]['n_traces'],
                 empty_traces=self.results[aug_factor]['empty_traces'],
