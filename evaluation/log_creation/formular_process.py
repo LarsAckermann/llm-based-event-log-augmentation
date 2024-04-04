@@ -96,7 +96,7 @@ def create_timestamp(event_log: EventLog):
         timestamp = random_iso_timestamp(start_date, end_date)
         for i in range(0, len(trace)):
             trace[i].__setitem__('time:timestamp', timestamp)
-            if trace[i]['concept:name'] == 'Informationen suchen' and (trace[i+2]['concept:name'] == 'Informationen suchen' or trace[i+3]['concept:name'] == 'Informationen suchen'):
+            if trace[i]['concept:name'] == 'Search for information' and (trace[i+2]['concept:name'] == 'Search for information' or trace[i+3]['concept:name'] == 'Search for information'):
                 duration = 3600
             else:
                 min_duration, max_duration = DURATIONS[trace[i]['concept:name']]
