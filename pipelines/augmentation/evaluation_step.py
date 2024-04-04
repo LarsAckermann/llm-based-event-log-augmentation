@@ -34,22 +34,27 @@ class Evaluation(BasePipelineStep):
         complete_log = pm4py.read_xes(self._file_path)
 
         steps = []
-        if 'ConformanceEvaluation' in self._evaluation_steps:
-            steps.append(ConformanceEvaluation(train_log, train_aug, self._augmentation_factors,
-                                               reference_log=complete_log))
+        #if 'ConformanceEvaluation' in self._evaluation_steps:
+        #    steps.append(ConformanceEvaluation(train_log, train_aug, self._augmentation_factors,
+        #                                       reference_log=complete_log))
         if 'SyntacticalEvaluation' in self._evaluation_steps:
             steps.append(
-                SyntacticalEvaluation(train_log, train_aug, self._augmentation_factors, test_log))
+                SyntacticalEvaluation(context.get_full_event_log(), context.get_unaugmented_scarce_data(), train_aug,
+                                      self._augmentation_factors))
         if 'DirectlyFollowDurationEvaluation' in self._evaluation_steps:
             steps.append(
-                DirectlyFollowDurationEvaluation(train_log, train_aug, self._augmentation_factors))
+                DirectlyFollowDurationEvaluation(context.get_full_event_log(), context.get_unaugmented_scarce_data(), train_aug,
+                                      self._augmentation_factors))
         if 'TimeFeatureEvaluation' in self._evaluation_steps:
-            steps.append(DurationEvaluation(train_log, train_aug, self._augmentation_factors))
+            steps.append(DurationEvaluation(context.get_full_event_log(), context.get_unaugmented_scarce_data(), train_aug,
+                                      self._augmentation_factors))
         if 'EventLogCharacteristicEvaluation' in self._evaluation_steps:
             steps.append(
-                EventLogCharacteristicEvaluation(train_log, train_aug, self._augmentation_factors))
-        if 'TraceVariantsEvaluation' in self._evaluation_steps:
-            steps.append(TraceVariantsEvaluation(train_log, train_aug, self._augmentation_factors))
+                EventLogCharacteristicEvaluation(context.get_full_event_log(), context.get_unaugmented_scarce_data(), train_aug,
+                                      self._augmentation_factors))
+        #if 'TraceVariantsEvaluation' in self._evaluation_steps:
+        #    steps.append(TraceVariantsEvaluation(context.get_full_event_log(), context.get_unaugmented_scarce_data(), train_aug,
+        #                              self._augmentation_factors))
 
         plot_exporter = PlotExporter()
 
