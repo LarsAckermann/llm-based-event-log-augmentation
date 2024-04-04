@@ -3,11 +3,13 @@ from abc import ABC
 
 import pandas as pd
 
+from pipelines.augmentation.context import PipelineContext
+
 
 class BasePipelineStep(ABC):
 
-    def run(self, event_data: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], dry_run: bool) -> typing.Union[
-        typing.List[pd.DataFrame], pd.DataFrame]:
+    def run(self, train_aug: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], context: PipelineContext,
+            dry_run: bool = False) -> typing.Union[typing.List[pd.DataFrame], pd.DataFrame]:
         raise NotImplementedError()
 
     def get_logging_content(self) -> typing.Dict | typing.List | str:
