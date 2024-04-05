@@ -21,38 +21,53 @@ class ConformanceCheckResult:
 
 class ConformanceEvaluation(BaseEvaluationPipelineStep):
 
-    def __init__(self, original_event_log: pd.DataFrame,
-                 augmented_event_logs: typing.List[pd.DataFrame],
+    def __init__(self, event_log_full: pd.DataFrame,
+                 train_scarcity: pd.DataFrame,
+                 train_aug: typing.List[pd.DataFrame],
                  augmentation_factors: typing.List[str],
-                 reference_log: typing.Optional[pd.DataFrame] = None,
                  process_model: typing.Optional[BPMN] = None):
-        assert len(augmented_event_logs) == len(augmentation_factors), f'Number of augmented event logs and ' \
+        assert len(train_aug) == len(augmentation_factors), f'Number of augmented event logs and ' \
                                                                        f'augmentation factors must be identical, ' \
-                                                                       f'but was {len(augmented_event_logs)} ' \
+                                                                       f'but was {len(train_aug)} ' \
                                                                        f'and {len(augmentation_factors)}'
-        self.original_event_log = original_event_log
-        self.augmented_event_logs = augmented_event_logs
+        self.event_log_full = event_log_full
+        self.train_aug = train_aug
         self.augmentation_factors = augmentation_factors
-        self.reference_log = reference_log
         self.process_model = process_model
+        self.train_scarcity = train_scarcity
 
         # Results
         self.process_model_conformance = {}
         self.reference_conformance = {}
 
+    def get_only_augmented_traces(self, aug_event_log: pd.DataFrame, event_log: pd.DataFrame):
+        non_aug_traces = event_log_utils.get_case_ids(event_log)
+        return aug_event_log.loc[aug_event_log['case:concept:name'].isin(non_aug_traces)]
+
     def run(self):
         if self.process_model is not None:
-            for event_log, aug_factor in zip(self.augmented_event_logs, self.augmentation_factors):
+            for event_log, aug_factor in zip(self.train_aug, self.augmentation_factors):
                 results_df = self.check_conformance_against_process_model(event_log, self.process_model)
+
+                only_augmented_traces = self.get_only_augmented_traces(event_log, self.train_scarcity)
+                results_only_augmented_df = self.check_conformance_against_process_model(only_augmented_traces, self.process_model)
+
                 self.process_model_conformance[aug_factor] = {
-                    'Accuracy': self.get_accuracy(results_df)
+                    'Anteil korrekter Traces [gesamt] (Accuracy)': self.get_accuracy(results_df),
+                    'Anteil korrekter Traces [in den augmentierten Daten] (Accuracy)': self.get_accuracy(results_only_augmented_df)
                 }
 
-        if self.reference_log is not None:
-            for event_log, aug_factor in zip(self.augmented_event_logs, self.augmentation_factors):
-                results_df = self.check_conformance_against_event_log(event_log, self.reference_log)
+        if self.event_log_full is not None:
+            for event_log, aug_factor in zip(self.train_aug, self.augmentation_factors):
+                results_df = self.check_conformance_against_event_log(event_log, self.event_log_full)
+
+                only_augmented_traces = self.get_only_augmented_traces(event_log, self.train_scarcity)
+                results_only_augmented_df = self.check_conformance_against_event_log(only_augmented_traces,
+                                                                                         self.event_log_full)
                 self.reference_conformance[aug_factor] = {
-                    'Accuracy': self.get_accuracy(results_df)
+                    'Anteil korrekter Traces [gesamt} (Accuracy)': self.get_accuracy(results_df),
+                    'Anteil korrekter Traces [in den augmentierten Daten] (Accuracy)': self.get_accuracy(
+                        results_only_augmented_df)
                 }
 
         return self.reference_conformance, self.process_model_conformance

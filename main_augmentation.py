@@ -98,9 +98,7 @@ def run_augmentation_pipeline():
                     )
                 ],
             ),
-            Evaluation(data_dir=output_folder,
-                       evaluations_dir=output_folder,
-                       file_path=input_file,
+            Evaluation(evaluations_dir=output_folder,
                        augmentation_factors=[augmentation_factor],
                        evaluation_steps=Evaluation.get_available_evaluations(),
                        console_only=False),

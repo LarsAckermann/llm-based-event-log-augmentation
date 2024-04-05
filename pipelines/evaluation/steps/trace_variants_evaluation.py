@@ -10,27 +10,47 @@ from utils.viz import PlotExporter
 class TraceVariantsEvaluation(BaseEvaluationPipelineStep):
 
     def __init__(self,
-                 original_event_log: pd.DataFrame,
-                 augmented_event_logs: typing.List[pd.DataFrame],
+                 event_log_full: pd.DataFrame,
+                 train_scarcity: pd.DataFrame,
+                 train_aug: typing.List[pd.DataFrame],
                  augmentation_factors: typing.List[str]):
-        assert len(augmented_event_logs) == len(augmentation_factors), f'Number of augmented event logs and ' \
+        assert len(train_aug) == len(augmentation_factors), f'Number of augmented event logs and ' \
                                                                        f'augmentation factors must be identical, ' \
-                                                                       f'but was {len(augmented_event_logs)} ' \
+                                                                       f'but was {len(train_aug)} ' \
                                                                        f'and {len(augmentation_factors)}'
-        self.original_event_log = original_event_log
-        self.augmented_event_logs = augmented_event_logs
+        self.event_log_full = event_log_full
+        self.train_scarcity = train_scarcity
+        self.train_aug = train_aug
         self.augmentation_factors = augmentation_factors
 
         # Results
         self.new_variants = {}
+        self.trace_variants_metrics = {}
 
     def run(self):
-        original_variants = event_log_utils.get_variants(self.original_event_log)
+        all_variants = event_log_utils.get_variants(self.event_log_full)
+        scarcity_variants = event_log_utils.get_variants(self.train_scarcity)
 
-        for event_log, aug_factor in zip(self.augmented_event_logs, self.augmentation_factors):
-            event_log_variants = event_log_utils.get_variants(event_log)
-            new_variants = event_log_variants.difference(original_variants)
-            self.new_variants[aug_factor] = [v for v in new_variants]
+        to_explore = all_variants.difference(scarcity_variants)
+
+        for event_log, aug_factor in zip(self.train_aug, self.augmentation_factors):
+            detected_variants = event_log_utils.get_variants(event_log)
+
+            detected_novel_variants = detected_variants.difference(scarcity_variants)
+            detected_valid_variants = detected_variants.intersection(all_variants)
+            detected_valid_novel_variants = detected_novel_variants.intersection(all_variants)
+            detected_invalid_variants = detected_variants.difference(all_variants)
+            detected_invalid_novel_variants = detected_invalid_variants.difference(scarcity_variants)
+
+            self.new_variants[aug_factor] = [v for v in detected_variants]
+            self.trace_variants_metrics[aug_factor] = {
+                'Derzeitiger Entdeckungsstand': len(detected_valid_variants) / len(all_variants),
+                'Gefunden': len(detected_valid_novel_variants) / len(to_explore),
+                'Trefferquote': len(detected_valid_variants) / len(detected_variants),
+                'Fehlerquote': len(detected_invalid_variants) / len(detected_variants),
+                'Trefferquote neu': len(detected_valid_novel_variants) / len(detected_novel_variants),
+                'Fehlerquote neu': len(detected_invalid_novel_variants) / len(detected_novel_variants)
+            }
 
     def print_to_console(self):
         report = '\n########################################\n TRACE VARIANTS EVALUATION ' \
@@ -41,11 +61,21 @@ class TraceVariantsEvaluation(BaseEvaluationPipelineStep):
             for variant in self.new_variants[aug_factor]:
                 report = report + f'\t\t {variant} \n'
 
+        report = report + '----------------------------------------------------\n'
+
+        for aug_factor in self.trace_variants_metrics.keys():
+            report = report + f'Aug. Factor {aug_factor}:\n'
+            for metric in self.trace_variants_metrics[aug_factor].keys():
+                report = report + f'\t\t {metric}: {self.trace_variants_metrics[aug_factor][metric]} \n'
+
         print(report)
 
     def store_results(self, result_dir: str, visualizer: PlotExporter):
         with open(os.path.join(result_dir, 'trace_variants_evaluation.json'), 'w', encoding='utf8') as f:
             json.dump(self.new_variants, f)
+
+        with open(os.path.join(result_dir, 'trace_variants_evaluation_metrics.json'), 'w', encoding='utf8') as f:
+            json.dump(self.trace_variants_metrics, f)
 
     @staticmethod
     def get_name() -> str:
