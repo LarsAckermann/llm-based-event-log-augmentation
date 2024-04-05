@@ -97,7 +97,7 @@ class EvaluationPipeline:
     def run(self):
         plot_exporter = PlotExporter()
         for step in tqdm(self._steps):
-            step.run(,
+            step.run(),
             step.print_to_console()
             step.store_results(self._evaluation_dir, plot_exporter)
 
@@ -146,7 +146,7 @@ class EvaluationPipeline:
         assert TF_CONFIG_FILE in approach_files, f'Missing {TF_CONFIG_FILE} file in {approach_dir}'
 
 
-p = EvaluationPipeline(
-    r'D:\Workspace\llm-based-event-log-augmentation\data\Helpdesk_first_trial_gpt_4_af_1.2_split_0.05_with_refreshing\exp',
-    r'D:\erg', EvaluationPipeline.get_available_steps())
-p.run()
+#p = EvaluationPipeline(
+#    r'D:\Workspace\llm-based-event-log-augmentation\data\Helpdesk_first_trial_gpt_4_af_1.2_split_0.05_with_refreshing\exp',
+#    r'D:\erg', EvaluationPipeline.get_available_steps())
+#p.run()

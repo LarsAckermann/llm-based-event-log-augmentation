@@ -1,58 +1,66 @@
-import os
 import typing
-
 import pandas as pd
-import pm4py
-from tqdm import tqdm
 
+from tqdm import tqdm
 from pipelines.augmentation import AbstractPipelineContext
 from pipelines.augmentation.step import BasePipelineStep
+from pipelines.evaluation.steps.conformance_evaluation import ConformanceEvaluation
 from pipelines.evaluation.steps.directly_follow_duration_evaluation import DirectlyFollowDurationEvaluation
 from pipelines.evaluation.steps.duration_evaluation import DurationEvaluation
 from pipelines.evaluation.steps.event_log_evaluation import EventLogCharacteristicEvaluation
 from pipelines.evaluation.steps.syntactical_evaluation import SyntacticalEvaluation
+from pipelines.evaluation.steps.trace_variants_evaluation import TraceVariantsEvaluation
 from utils.viz import PlotExporter
+from pm4py.objects.bpmn.obj import BPMN
 
 
 class Evaluation(BasePipelineStep):
-    def __init__(self, data_dir: str, evaluations_dir: str, file_path: str, augmentation_factors: typing.List[float],
-                 evaluation_steps: typing.List[str], console_only=True):
-        self._data_dir = data_dir
-        self._file_path = file_path
+    def __init__(self, evaluations_dir: str, augmentation_factors: typing.List[float],
+                 evaluation_steps: typing.List[str], console_only=True, process_model: BPMN=None):
         self._evaluations_dir = evaluations_dir
         self._augmentation_factors = [str(aug_factor) for aug_factor in augmentation_factors]
         self._evaluation_steps = evaluation_steps
         self._console_only = console_only
+        self._process_model = process_model
 
     def run(self, train_aug: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], context: AbstractPipelineContext,
             dry_run: bool = False) -> typing.Union[typing.List[pd.DataFrame], pd.DataFrame]:
 
-        train_log = pm4py.read_xes(os.path.join(self._data_dir, 'train.xes'))
-        test_log = pm4py.read_xes(os.path.join(self._data_dir, 'test.xes'))
-        complete_log = pm4py.read_xes(self._file_path)
-
         steps = []
-        #if 'ConformanceEvaluation' in self._evaluation_steps:
-        #    steps.append(ConformanceEvaluation(train_log, train_aug, self._augmentation_factors,
-        #                                       reference_log=complete_log))
+        if 'ConformanceEvaluation' in self._evaluation_steps:
+            steps.append(ConformanceEvaluation(context.get_full_event_log(),
+                                               context.get_unaugmented_scarce_data(),
+                                               train_aug,
+                                               self._augmentation_factors,
+                                               self._process_model))
         if 'SyntacticalEvaluation' in self._evaluation_steps:
             steps.append(
-                SyntacticalEvaluation(context.get_full_event_log(), context.get_unaugmented_scarce_data(), train_aug,
+                SyntacticalEvaluation(context.get_full_event_log(),
+                                      context.get_unaugmented_scarce_data(),
+                                      train_aug,
                                       self._augmentation_factors))
         if 'DirectlyFollowDurationEvaluation' in self._evaluation_steps:
             steps.append(
-                DirectlyFollowDurationEvaluation(context.get_full_event_log(), context.get_unaugmented_scarce_data(), train_aug,
-                                      self._augmentation_factors))
+                DirectlyFollowDurationEvaluation(context.get_full_event_log(),
+                                                 context.get_unaugmented_scarce_data(),
+                                                 train_aug,
+                                                 self._augmentation_factors))
         if 'TimeFeatureEvaluation' in self._evaluation_steps:
-            steps.append(DurationEvaluation(context.get_full_event_log(), context.get_unaugmented_scarce_data(), train_aug,
-                                      self._augmentation_factors))
+            steps.append(DurationEvaluation(context.get_full_event_log(),
+                                            context.get_unaugmented_scarce_data(),
+                                            train_aug,
+                                            self._augmentation_factors))
         if 'EventLogCharacteristicEvaluation' in self._evaluation_steps:
             steps.append(
-                EventLogCharacteristicEvaluation(context.get_full_event_log(), context.get_unaugmented_scarce_data(), train_aug,
-                                      self._augmentation_factors))
-        #if 'TraceVariantsEvaluation' in self._evaluation_steps:
-        #    steps.append(TraceVariantsEvaluation(context.get_full_event_log(), context.get_unaugmented_scarce_data(), train_aug,
-        #                              self._augmentation_factors))
+                EventLogCharacteristicEvaluation(context.get_full_event_log(),
+                                                 context.get_unaugmented_scarce_data(),
+                                                 train_aug,
+                                                 self._augmentation_factors))
+        if 'TraceVariantsEvaluation' in self._evaluation_steps:
+            steps.append(TraceVariantsEvaluation(context.get_full_event_log(),
+                                                 context.get_unaugmented_scarce_data(),
+                                                 train_aug,
+                                                 self._augmentation_factors))
 
         plot_exporter = PlotExporter()
 
