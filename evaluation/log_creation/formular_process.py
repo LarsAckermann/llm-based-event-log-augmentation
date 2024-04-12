@@ -6,6 +6,7 @@ import pandas as pd
 import seaborn as sns
 import matplotlib.pyplot as plt
 
+from utils import event_log_utils
 
 DURATIONS = {
     'Select form': (5, 120),
@@ -61,7 +62,7 @@ COLORS_DE = {
 }
 
 
-def random_iso_timestamp(start_date, end_date):
+def random_iso_timestamp(start_date: str, end_date: str) -> datetime:
     """
     Generates a random ISO timestamp between start_date and end_date.
 
@@ -87,10 +88,8 @@ def random_iso_timestamp(start_date, end_date):
     return random_date
 
 
-def create_timestamp(event_log: EventLog):
+def create_timestamp(event_log: EventLog, start_date: str, end_date: str) -> EventLog:
     modified_log = event_log.__deepcopy__()
-    start_date = "2023-01-01"
-    end_date = "2023-12-31"
 
     for trace in modified_log:
         timestamp = random_iso_timestamp(start_date, end_date)
@@ -105,6 +104,55 @@ def create_timestamp(event_log: EventLog):
 
     return modified_log
 
+
+def assign_unique_case_ids(event_log: EventLog, prefix: str) -> EventLog:
+    modified_log = event_log.__deepcopy__()
+    for i, trace in enumerate(modified_log):
+        trace.attributes['concept:name'] = f'{prefix}_{i}'
+
+    return modified_log
+
+
+def process_log(event_log: EventLog, start_date: str, end_date: str, prefix: str) -> EventLog:
+    event_log_processed = create_timestamp(event_log, start_date, end_date)
+    event_log_processed = assign_unique_case_ids(event_log_processed, prefix)
+
+    return event_log_processed
+
+
+def generate_synthetic_log(scarce_event_log: EventLog, long_time_event_log: EventLog) -> pd.DataFrame:
+    start_date = "2023-01-01"
+    end_date = "2023-05-30"
+    record_end_date = "2024-03-31"
+
+    processed_scarce_event_log = process_log(scarce_event_log, start_date, end_date, 'scarce')
+    processed_long_time_event_log = process_log(long_time_event_log, end_date, record_end_date, 'long')
+
+    return pd.concat([pm4py.convert_to_dataframe(processed_scarce_event_log),
+                      pm4py.convert_to_dataframe(processed_long_time_event_log)])
+
+
+scarce_log = pm4py.read_xes(r'D:\synthetic_samples\scarcity.xes', return_legacy_log_object=True)
+long_time_log = pm4py.read_xes(r'D:\synthetic_samples\long_term.xes', return_legacy_log_object=True)
+
+synthetic_log = generate_synthetic_log(scarce_log, long_time_log)
+
+print(f"Anzahl total: {len(synthetic_log)}")
+print(f"Anzahl varianten scarce: {len(event_log_utils.get_variants(pm4py.convert_to_dataframe(scarce_log)))}")
+for bla in event_log_utils.get_variants(pm4py.convert_to_dataframe(scarce_log)):
+    print(bla)
+    print("\n")
+print("----")
+print(f"Anzahl varianten long: {len(event_log_utils.get_variants(pm4py.convert_to_dataframe(long_time_log)))}")
+print(f"Anzahl varianten complete: {len(event_log_utils.get_variants(synthetic_log))}")
+
+
+
+pm4py.write_xes(synthetic_log, r'D:\synthetic_samples\form_process.xes')
+
+
+
+"""
 def visualize(event_log: EventLog):
     timestamp_list = []
     activities = []
@@ -154,9 +202,4 @@ def visualize(event_log: EventLog):
 
     ax.get_legend().remove()
     plt.show()
-
-
-ev = pm4py.read_xes(r'D:\Form_Sample_50.xes', return_legacy_log_object=True)
-m_ev = create_timestamp(ev)
-visualize(m_ev)
-pm4py.write_xes(m_ev, r'D:\Form_Sample_50_modified.xes')
+    """
