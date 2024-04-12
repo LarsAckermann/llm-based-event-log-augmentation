@@ -29,7 +29,9 @@ class TraceVariantsEvaluation(BaseEvaluationPipelineStep):
 
     def run(self):
         all_variants = event_log_utils.get_variants(self.event_log_full)
+
         scarcity_variants = event_log_utils.get_variants(self.train_scarcity)
+        scarcity_variants_valid = scarcity_variants.intersection(all_variants)
 
         to_explore = all_variants.difference(scarcity_variants)
 
@@ -44,12 +46,14 @@ class TraceVariantsEvaluation(BaseEvaluationPipelineStep):
 
             self.new_variants[aug_factor] = [v for v in detected_variants]
             self.trace_variants_metrics[aug_factor] = {
-                'Derzeitiger Entdeckungsstand': len(detected_valid_variants) / len(all_variants),
+                'Entdeckungsstand (Recall) Bestandsdaten': len(scarcity_variants) / len(all_variants),
+                'Entdeckungsstand (Recall) aktuell (Bestandsdaten + aug)': len(detected_valid_variants) / len(all_variants),
+                'Precision Bestandsdaten': len(scarcity_variants) / len(scarcity_variants_valid),
+                'Precision aktuell (Bestandsdaten + aug)': len(detected_valid_variants) / len(detected_variants),
                 'Gefunden': len(detected_valid_novel_variants) / len(to_explore),
-                'Trefferquote': len(detected_valid_variants) / len(detected_variants),
-                'Fehlerquote': len(detected_invalid_variants) / len(detected_variants),
-                'Trefferquote neu': len(detected_valid_novel_variants) / len(detected_novel_variants),
-                'Fehlerquote neu': len(detected_invalid_novel_variants) / len(detected_novel_variants)
+                'Error Rate (aug)': len(detected_invalid_variants) / len(detected_variants),
+                'Precision (aug)': len(detected_valid_novel_variants) / len(detected_novel_variants),
+                'Fehlerquote (aug)': len(detected_invalid_novel_variants) / len(detected_novel_variants)
             }
 
     def print_to_console(self):
