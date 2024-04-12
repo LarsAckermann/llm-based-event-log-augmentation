@@ -4,12 +4,12 @@
     <bpmn:startEvent id="StartEvent_1">
       <bpmn:outgoing>Flow_1oszx4l</bpmn:outgoing>
     </bpmn:startEvent>
-    <bpmn:task id="Activity_0wr5yc1" name="Select form">
+    <bpmn:task id="Activity_0wr5yc1" name="Select a form">
       <bpmn:incoming>Flow_1oszx4l</bpmn:incoming>
       <bpmn:outgoing>Flow_0r8h91q</bpmn:outgoing>
     </bpmn:task>
     <bpmn:sequenceFlow id="Flow_1oszx4l" sourceRef="StartEvent_1" targetRef="Activity_0wr5yc1" />
-    <bpmn:task id="Activity_0yuq7oo" name="Download form">
+    <bpmn:task id="Activity_0yuq7oo" name="Download the form">
       <bpmn:incoming>Flow_0r8h91q</bpmn:incoming>
       <bpmn:outgoing>Flow_1opw4hu</bpmn:outgoing>
     </bpmn:task>
@@ -19,12 +19,12 @@
       <bpmn:incoming>Flow_0pjfcmi</bpmn:incoming>
       <bpmn:outgoing>Flow_0h7jzvx</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:task id="Activity_05zzdms" name="Search for information">
+    <bpmn:task id="Activity_05zzdms" name="Search required information for form">
       <bpmn:incoming>Flow_0h7jzvx</bpmn:incoming>
       <bpmn:outgoing>Flow_0iuxuz6</bpmn:outgoing>
     </bpmn:task>
     <bpmn:sequenceFlow id="Flow_0h7jzvx" sourceRef="Gateway_1fbiswp" targetRef="Activity_05zzdms" />
-    <bpmn:task id="Activity_0zph5g5" name="Check information for completeness">
+    <bpmn:task id="Activity_0zph5g5" name="Check the information found for completeness">
       <bpmn:incoming>Flow_0iuxuz6</bpmn:incoming>
       <bpmn:outgoing>Flow_09maig1</bpmn:outgoing>
     </bpmn:task>
@@ -42,7 +42,7 @@
       <bpmn:outgoing>Flow_042b9el</bpmn:outgoing>
     </bpmn:parallelGateway>
     <bpmn:sequenceFlow id="Flow_0nzovls" sourceRef="Gateway_03wk4jo" targetRef="Gateway_1gpf7z4" />
-    <bpmn:task id="Activity_1fz9l7c" name="Enter master data in form">
+    <bpmn:task id="Activity_1fz9l7c" name="Enter master data in the form">
       <bpmn:incoming>Flow_0h6mq6f</bpmn:incoming>
       <bpmn:outgoing>Flow_1ixkrrh</bpmn:outgoing>
     </bpmn:task>
@@ -65,7 +65,7 @@
       <bpmn:outgoing>Flow_1h13wbz</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:sequenceFlow id="Flow_1nugz6s" sourceRef="Gateway_0i2o52b" targetRef="Gateway_1aqsq7c" />
-    <bpmn:task id="Activity_1hz3pt9" name="Check completed form (optional)">
+    <bpmn:task id="Activity_1hz3pt9" name="Check completeness of form (optional)">
       <bpmn:incoming>Flow_0n6dljj</bpmn:incoming>
       <bpmn:outgoing>Flow_1xs152i</bpmn:outgoing>
     </bpmn:task>
@@ -76,11 +76,11 @@
       <bpmn:outgoing>Flow_1bb6112</bpmn:outgoing>
     </bpmn:exclusiveGateway>
     <bpmn:sequenceFlow id="Flow_1xs152i" sourceRef="Activity_1hz3pt9" targetRef="Gateway_1qr9axk" />
-    <bpmn:task id="Activity_1idtl0x" name="Print form">
+    <bpmn:task id="Activity_1idtl0x" name="Print the form">
       <bpmn:incoming>Flow_07qtr88</bpmn:incoming>
       <bpmn:outgoing>Flow_00lam9h</bpmn:outgoing>
     </bpmn:task>
-    <bpmn:task id="Activity_0rpfvdg" name="Send form analog">
+    <bpmn:task id="Activity_0rpfvdg" name="Send form analogously">
       <bpmn:incoming>Flow_00lam9h</bpmn:incoming>
       <bpmn:outgoing>Flow_1i8hwfu</bpmn:outgoing>
     </bpmn:task>
@@ -107,7 +107,7 @@
     </bpmn:endEvent>
     <bpmn:sequenceFlow id="Flow_1wfznb4" sourceRef="Gateway_0qgigl2" targetRef="Event_1ff8w73" />
     <bpmn:sequenceFlow id="Flow_1i8hwfu" sourceRef="Activity_0rpfvdg" targetRef="Gateway_0qgigl2" />
-    <bpmn:task id="Activity_0i5zn10" name="Print form">
+    <bpmn:task id="Activity_0i5zn10" name="Print the form">
       <bpmn:incoming>Flow_08hwdxs</bpmn:incoming>
       <bpmn:outgoing>Flow_067j4ms</bpmn:outgoing>
     </bpmn:task>
@@ -382,6 +382,12 @@
         <di:waypoint x="1490" y="440" />
         <di:waypoint x="1490" y="515" />
       </bpmndi:BPMNEdge>
+      <bpmndi:BPMNEdge id="Flow_1h13wbz_di" bpmnElement="Flow_1h13wbz">
+        <di:waypoint x="1510" y="222" />
+        <di:waypoint x="1510" y="100" />
+        <di:waypoint x="1740" y="100" />
+        <di:waypoint x="1740" y="222" />
+      </bpmndi:BPMNEdge>
       <bpmndi:BPMNEdge id="Association_0n34k1q_di" bpmnElement="Association_0n34k1q">
         <di:waypoint x="340" y="247" />
         <di:waypoint x="359" y="150" />
@@ -393,12 +399,6 @@
       <bpmndi:BPMNEdge id="Association_1c1y3fp_di" bpmnElement="Association_1c1y3fp">
         <di:waypoint x="1326" y="207" />
         <di:waypoint x="1341" y="190" />
-      </bpmndi:BPMNEdge>
-      <bpmndi:BPMNEdge id="Flow_1h13wbz_di" bpmnElement="Flow_1h13wbz">
-        <di:waypoint x="1510" y="222" />
-        <di:waypoint x="1510" y="100" />
-        <di:waypoint x="1740" y="100" />
-        <di:waypoint x="1740" y="222" />
       </bpmndi:BPMNEdge>
     </bpmndi:BPMNPlane>
   </bpmndi:BPMNDiagram>

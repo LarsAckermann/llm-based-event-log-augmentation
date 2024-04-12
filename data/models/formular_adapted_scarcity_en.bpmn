@@ -4,11 +4,11 @@
     <bpmn:startEvent id="Event_1p5syde">
       <bpmn:outgoing>Flow_14lz95d</bpmn:outgoing>
     </bpmn:startEvent>
-    <bpmn:task id="Activity_0jmijkc" name="Select form">
+    <bpmn:task id="Activity_0jmijkc" name="Select a form">
       <bpmn:incoming>Flow_14lz95d</bpmn:incoming>
       <bpmn:outgoing>Flow_1m231pf</bpmn:outgoing>
     </bpmn:task>
-    <bpmn:task id="Activity_0yv059j" name="Download form">
+    <bpmn:task id="Activity_0yv059j" name="Download the form">
       <bpmn:incoming>Flow_1m231pf</bpmn:incoming>
       <bpmn:outgoing>Flow_1nb8hzn</bpmn:outgoing>
     </bpmn:task>
@@ -17,11 +17,11 @@
       <bpmn:incoming>Flow_1o2nal7</bpmn:incoming>
       <bpmn:outgoing>Flow_1e2imz6</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:task id="Activity_1vqom35" name="Search for information">
+    <bpmn:task id="Activity_1vqom35" name="Search required information for form">
       <bpmn:incoming>Flow_1e2imz6</bpmn:incoming>
       <bpmn:outgoing>Flow_17qo6sg</bpmn:outgoing>
     </bpmn:task>
-    <bpmn:task id="Activity_1w1txhr" name="Check information for completeness">
+    <bpmn:task id="Activity_1w1txhr" name="Check the information found for completeness">
       <bpmn:incoming>Flow_17qo6sg</bpmn:incoming>
       <bpmn:outgoing>Flow_0qcot8w</bpmn:outgoing>
     </bpmn:task>
@@ -30,7 +30,7 @@
       <bpmn:outgoing>Flow_1o2nal7</bpmn:outgoing>
       <bpmn:outgoing>Flow_143xm77</bpmn:outgoing>
     </bpmn:exclusiveGateway>
-    <bpmn:task id="Activity_0jdcdkb" name="Enter master data in form">
+    <bpmn:task id="Activity_0jdcdkb" name="Enter master data in the form">
       <bpmn:incoming>Flow_143xm77</bpmn:incoming>
       <bpmn:outgoing>Flow_1ra5st6</bpmn:outgoing>
     </bpmn:task>
@@ -38,7 +38,7 @@
       <bpmn:incoming>Flow_1ra5st6</bpmn:incoming>
       <bpmn:outgoing>Flow_1n7aw5s</bpmn:outgoing>
     </bpmn:task>
-    <bpmn:task id="Activity_1bf7t14" name="Check completed form (optional)">
+    <bpmn:task id="Activity_1bf7t14" name="Check completeness of form (optional)">
       <bpmn:incoming>Flow_1n7aw5s</bpmn:incoming>
       <bpmn:outgoing>Flow_0qukqtj</bpmn:outgoing>
     </bpmn:task>
