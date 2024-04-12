@@ -9,28 +9,28 @@ import matplotlib.pyplot as plt
 from utils import event_log_utils
 
 DURATIONS = {
-    'Select form': (5, 120),
-    'Download form': (2, 20),
-    'Search for information': (360, 560),
-    'Check information for completeness': (240, 1800),
-    'Enter master data in form': (120, 560),
+    'Select a form': (5, 120),
+    'Download the form': (2, 20),
+    'Search required information for form': (360, 560),
+    'Check the information found for completeness': (240, 1800),
+    'Enter master data in the form': (120, 560),
     'Enter measures in the form': (560, 1800),
-    'Check completed form (optional)': (300,600),
-    'Print form': (20,60),
-    'Send form analog': (180,520),
+    'Check completeness of form (optional)': (300,600),
+    'Print the form': (20,60),
+    'Send form analogously': (180,520),
     'Send form digitally': (10,60)
 }
 
 COLORS = {
-    'Select form': '#FF5733',  # Leuchtendes Rot
-    'Download form': '#33FF57',  # Leuchtendes Grün
-    'Search for information': '#3357FF',  # Leuchtendes Blau
-    'Check information for completeness': '#FF33FF',  # Magenta
-    'Enter master data in form': '#FFFF33',  # Gelb
+    'Select a form': '#FF5733',  # Leuchtendes Rot
+    'Download the form': '#33FF57',  # Leuchtendes Grün
+    'Search required information for form': '#3357FF',  # Leuchtendes Blau
+    'Check the information found for completeness': '#FF33FF',  # Magenta
+    'Enter master data in the form': '#FFFF33',  # Gelb
     'Enter measures in the form': '#33FFFF',  # Cyan
-    'Check completed form (optional)': '#FF9933',  # Orange
-    'Print form': '#9933FF',  # Violett
-    'Send form analog': '#33FF99',  # Mintgrün
+    'Check completeness of form (optional)': '#FF9933',  # Orange
+    'Print the form': '#9933FF',  # Violett
+    'Send form analogously': '#33FF99',  # Mintgrün
     'Send form digitally': '#FF3399'   # Rosa
 }
 
@@ -136,20 +136,7 @@ scarce_log = pm4py.read_xes(r'D:\synthetic_samples\scarcity.xes', return_legacy_
 long_time_log = pm4py.read_xes(r'D:\synthetic_samples\long_term.xes', return_legacy_log_object=True)
 
 synthetic_log = generate_synthetic_log(scarce_log, long_time_log)
-
-print(f"Anzahl total: {len(synthetic_log)}")
-print(f"Anzahl varianten scarce: {len(event_log_utils.get_variants(pm4py.convert_to_dataframe(scarce_log)))}")
-for bla in event_log_utils.get_variants(pm4py.convert_to_dataframe(scarce_log)):
-    print(bla)
-    print("\n")
-print("----")
-print(f"Anzahl varianten long: {len(event_log_utils.get_variants(pm4py.convert_to_dataframe(long_time_log)))}")
-print(f"Anzahl varianten complete: {len(event_log_utils.get_variants(synthetic_log))}")
-
-
-
 pm4py.write_xes(synthetic_log, r'D:\synthetic_samples\form_process.xes')
-
 
 
 """
