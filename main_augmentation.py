@@ -42,14 +42,14 @@ def run_augmentation_pipeline():
     pd.set_option('display.max_columns', None)
     pd.set_option('display.max_rows', None)
 
-    training_size = 0.5
-    scarce_training_size = 0.2
-
-    assert training_size > scarce_training_size, 'Scarce version of the training data cannot be as big as the full training split!'
+    training_size = 0.05
+    # scarce_training_size = 0.2
+    #
+    # assert training_size > scarce_training_size, 'Scarce version of the training data cannot be as big as the full training split!'
 
     augmentation_factor = 1.5
-    input_folder = './data/toyexample_english'
-    input_file = f'{input_folder}/Form_Sample_50_modified.xes'
+    input_folder = 'data/logs/artificial/Form_Process'
+    input_file = f'{input_folder}/form_process.zip'
     date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     output_folder = f'{input_folder}/train_{training_size}_aug_{augmentation_factor}_{date_formatted}'
     os.makedirs(output_folder)
@@ -73,24 +73,24 @@ def run_augmentation_pipeline():
                 ),
                 target_dir=output_folder
             ),
-            ScalingSubSplitter(
-                splitter_config=SplitterConfiguration(
-                    name='time',
-                    training_size=scarce_training_size,
-                    by=TimeSortingOption.FIRST,
-                    repetitions=1,
-                    seeds=[42],
-                    folds=1
-                ),
-                target_dir='',
-                scaling=training_size
-            ),
+            # ScalingSubSplitter(
+            #     splitter_config=SplitterConfiguration(
+            #         name='time',
+            #         training_size=scarce_training_size,
+            #         by=TimeSortingOption.FIRST,
+            #         repetitions=1,
+            #         seeds=[42],
+            #         folds=1
+            #     ),
+            #     target_dir='',
+            #     scaling=training_size
+            # ),
             Augmenter(
                 augmentations=[
                     AugmentationConfig(
                         augmentation=ZeroShotLLMAugmentation,
                         task_description=TaskDescription(
-                            task_instructions=load_prompt.load('prompts/combined_prompt_liberal.txt')),
+                            task_instructions=load_prompt.load('prompts/initial_prompt_extensive.txt')),
                         parser=output_parser.CompactEventChainOutputParser(),
                         model_information=Models.GPT_4.value,
                         augmentation_factor=augmentation_factor,
@@ -101,10 +101,11 @@ def run_augmentation_pipeline():
             Evaluation(evaluations_dir=output_folder,
                        augmentation_factors=[augmentation_factor],
                        evaluation_steps=Evaluation.get_available_evaluations(),
-                       console_only=False),
+                       console_only=False,
+                       process_model=None),
             XesWriter(target_dir=output_folder,
                       file_name=format_train_file_name('train_aug', augmentation_factor))],
-        dry_run=True,
+        dry_run=False,
         logger=ConfigLogger(storage=logging_path)
     )
     augmentation_pipeline.run()

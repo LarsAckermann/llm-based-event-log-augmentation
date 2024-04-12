@@ -5,11 +5,12 @@ import pandas as pd
 from persistence.loader import Loader
 from pipelines.augmentation.abstract_context import AbstractPipelineContext
 from pipelines.augmentation.step import BasePipelineStep
-from splitting.split import ScalingSubSplitter
+from splitting.split import ScalingSubSplitter, Splitter
 
 CONTEXTMODIFYING_STEPS = [
     Loader,
-    ScalingSubSplitter
+    ScalingSubSplitter,
+    Splitter
 ]
 
 
@@ -33,10 +34,18 @@ class PipelineContext(AbstractPipelineContext):
                                                          complete event log!""")
 
     def get_unaugmented_scarce_data(self) -> pd.DataFrame:
-        return self._check_context_validity_and_retrieve(step_class=ScalingSubSplitter, expected_result_type=pd.DataFrame,
+        # TODO: Check if ScalingSubSplitter is used. If yes, use the result of this splitter, otherwise use the result of the Split step.
+        return self._check_context_validity_and_retrieve(step_class=Splitter,
+                                                         expected_result_type=pd.DataFrame,
                                                          message_if_context_entry_is_missing="""It seems you have missed 
-                                                         to integrate a ScalingSubSplitter step in the pipeline that 
-                                                         basically samples from the training split!""")
+                                                               to integrate a Splitter step in the pipeline that 
+                                                               basically samples from the training split!""")
+
+        # return self._check_context_validity_and_retrieve(step_class=ScalingSubSplitter, expected_result_type=pd.DataFrame,
+        #                                                  message_if_context_entry_is_missing="""It seems you have missed
+        #                                                  to integrate a ScalingSubSplitter step in the pipeline that
+        #                                                  basically samples from the training split!""")
+
 
     def _check_context_validity_and_retrieve(self, step_class: typing.Type[BasePipelineStep],
                                              expected_result_type: typing.Type,
