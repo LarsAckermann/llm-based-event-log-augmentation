@@ -6,30 +6,31 @@ import pandas as pd
 import seaborn as sns
 import matplotlib.pyplot as plt
 
+from utils import event_log_utils
 
 DURATIONS = {
-    'Select form': (5, 120),
-    'Download form': (2, 20),
-    'Search for information': (360, 560),
-    'Check information for completeness': (240, 1800),
-    'Enter master data in form': (120, 560),
+    'Select a form': (5, 120),
+    'Download the form': (2, 20),
+    'Search required information for form': (360, 560),
+    'Check the information found for completeness': (240, 1800),
+    'Enter master data in the form': (120, 560),
     'Enter measures in the form': (560, 1800),
-    'Check completed form (optional)': (300,600),
-    'Print form': (20,60),
-    'Send form analog': (180,520),
+    'Check completeness of form (optional)': (300,600),
+    'Print the form': (20,60),
+    'Send form analogously': (180,520),
     'Send form digitally': (10,60)
 }
 
 COLORS = {
-    'Select form': '#FF5733',  # Leuchtendes Rot
-    'Download form': '#33FF57',  # Leuchtendes Grün
-    'Search for information': '#3357FF',  # Leuchtendes Blau
-    'Check information for completeness': '#FF33FF',  # Magenta
-    'Enter master data in form': '#FFFF33',  # Gelb
+    'Select a form': '#FF5733',  # Leuchtendes Rot
+    'Download the form': '#33FF57',  # Leuchtendes Grün
+    'Search required information for form': '#3357FF',  # Leuchtendes Blau
+    'Check the information found for completeness': '#FF33FF',  # Magenta
+    'Enter master data in the form': '#FFFF33',  # Gelb
     'Enter measures in the form': '#33FFFF',  # Cyan
-    'Check completed form (optional)': '#FF9933',  # Orange
-    'Print form': '#9933FF',  # Violett
-    'Send form analog': '#33FF99',  # Mintgrün
+    'Check completeness of form (optional)': '#FF9933',  # Orange
+    'Print the form': '#9933FF',  # Violett
+    'Send form analogously': '#33FF99',  # Mintgrün
     'Send form digitally': '#FF3399'   # Rosa
 }
 
@@ -61,7 +62,7 @@ COLORS_DE = {
 }
 
 
-def random_iso_timestamp(start_date, end_date):
+def random_iso_timestamp(start_date: str, end_date: str) -> datetime:
     """
     Generates a random ISO timestamp between start_date and end_date.
 
@@ -87,10 +88,8 @@ def random_iso_timestamp(start_date, end_date):
     return random_date
 
 
-def create_timestamp(event_log: EventLog):
+def create_timestamp(event_log: EventLog, start_date: str, end_date: str) -> EventLog:
     modified_log = event_log.__deepcopy__()
-    start_date = "2023-01-01"
-    end_date = "2023-12-31"
 
     for trace in modified_log:
         timestamp = random_iso_timestamp(start_date, end_date)
@@ -105,6 +104,42 @@ def create_timestamp(event_log: EventLog):
 
     return modified_log
 
+
+def assign_unique_case_ids(event_log: EventLog, prefix: str) -> EventLog:
+    modified_log = event_log.__deepcopy__()
+    for i, trace in enumerate(modified_log):
+        trace.attributes['concept:name'] = f'{prefix}_{i}'
+
+    return modified_log
+
+
+def process_log(event_log: EventLog, start_date: str, end_date: str, prefix: str) -> EventLog:
+    event_log_processed = create_timestamp(event_log, start_date, end_date)
+    event_log_processed = assign_unique_case_ids(event_log_processed, prefix)
+
+    return event_log_processed
+
+
+def generate_synthetic_log(scarce_event_log: EventLog, long_time_event_log: EventLog) -> pd.DataFrame:
+    start_date = "2023-01-01"
+    end_date = "2023-05-30"
+    record_end_date = "2024-03-31"
+
+    processed_scarce_event_log = process_log(scarce_event_log, start_date, end_date, 'scarce')
+    processed_long_time_event_log = process_log(long_time_event_log, end_date, record_end_date, 'long')
+
+    return pd.concat([pm4py.convert_to_dataframe(processed_scarce_event_log),
+                      pm4py.convert_to_dataframe(processed_long_time_event_log)])
+
+
+scarce_log = pm4py.read_xes(r'D:\synthetic_samples\scarcity.xes', return_legacy_log_object=True)
+long_time_log = pm4py.read_xes(r'D:\synthetic_samples\long_term.xes', return_legacy_log_object=True)
+
+synthetic_log = generate_synthetic_log(scarce_log, long_time_log)
+pm4py.write_xes(synthetic_log, r'D:\synthetic_samples\form_process.xes')
+
+
+"""
 def visualize(event_log: EventLog):
     timestamp_list = []
     activities = []
@@ -154,9 +189,4 @@ def visualize(event_log: EventLog):
 
     ax.get_legend().remove()
     plt.show()
-
-
-ev = pm4py.read_xes(r'D:\Form_Sample_50.xes', return_legacy_log_object=True)
-m_ev = create_timestamp(ev)
-visualize(m_ev)
-pm4py.write_xes(m_ev, r'D:\Form_Sample_50_modified.xes')
+    """
