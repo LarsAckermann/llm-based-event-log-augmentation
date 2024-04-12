@@ -1,6 +1,7 @@
-# custom files to ignore
+# custom files and folders to ignore
 openapi_key.py
-data
+data/logs/reallife
+data/logs/trial
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
