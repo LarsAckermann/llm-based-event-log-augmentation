@@ -2,6 +2,17 @@
 openapi_key.py
 data/logs/reallife
 data/logs/trial
+# Ignore everything in logs/artificial except the zipped log file(s) by ...
+# ... ignoring everything in the artificial folder (and its subfolders)...
+data/logs/artificial/*
+data/logs/artificial/*/*
+# ... execept folders and ...
+!data/logs/artificial/*/
+# ... all the file extensions we are interested in.
+!data/logs/artificial/*/*.zip
+!data/logs/artificial/*/*.gz
+!data/logs/artificial/*/*.tar
+!data/logs/artificial/*/*.tgz
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
