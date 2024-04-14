@@ -13,6 +13,7 @@ data/logs/artificial/*/*
 !data/logs/artificial/*/*.gz
 !data/logs/artificial/*/*.tar
 !data/logs/artificial/*/*.tgz
+!data/logs/artificial/*/*.xes
 
 # Byte-compiled / optimized / DLL files
 __pycache__/
