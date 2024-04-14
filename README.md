@@ -15,7 +15,8 @@
 ### Create artificial event logs
 To create artificial event logs based on the two process models, run main_log_creation.py.
 Then in the folder data/logs/artificial the event logs are stored. In the two methods of main_log_creation.py 
-several parameters can be adjusted according to your needs (e.g., number of traces, size of scarcity variant, max_iterations_of_loops etc.)
+several parameters can be adjusted according to your needs (e.g., number of traces, size of scarcity variant, max_iterations_of_loops etc.).
+For the creation process seeds are set to ensure reproducibility.
 
 If you want to change the logic of the process models, you have to navigate into evaluation/log_creation.
 In the particular subfolders the following for files are relevant:

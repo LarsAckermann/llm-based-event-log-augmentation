@@ -1,6 +1,6 @@
 import pandas as pd
 import pm4py
-
+import random
 from evaluation.log_creation.formular_process import create_log as create_formular_process_log
 from evaluation.log_creation.order_to_cash_process import create_log as create_order_to_cash_log
 from pipelines.evaluation.steps.conformance_evaluation import ConformanceEvaluation
@@ -60,6 +60,11 @@ def create_order_to_cash_process_data():
     pm4py.write_xes(synthetic_log, f'data/logs/artificial/Order_to_Cash_Process/order_to_cash_process.xes')
 
 
+def set_seeds():
+    random.seed(567)
+
+
 if __name__ == '__main__':
+    set_seeds()
     create_formular_process_data()
     create_order_to_cash_process_data()
