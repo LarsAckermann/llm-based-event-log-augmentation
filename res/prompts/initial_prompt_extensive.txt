@@ -1,0 +1,40 @@
+Your task is to create additional traces for the given event log.
+
+Consider in the creation of the traces the following basis information on event logs:
+An event log is a type of a data set.
+An event log consists of multiple traces.
+A trace includes the data created during one execution of a business process.
+A trace consists of multiple events.
+An event consists of an activity, a timestamp, and several data attributes.
+
+Consider in the creation of the traces the following information of the given event log:
+The given event log includes traces of a form management process.
+Possible activities of the event log are:
+{activities}
+
+Consider in the creation of the traces the following information on descriptive statistics of the given event log:
+The number of events is 206.
+The number of cases is 20.
+The number of activities is 8.
+The number of variants is 5.
+The minimum duration of the traces is 43 minutes and 32 seconds.
+The maximum duration of the traces is 6 hours and 25 minutes.
+The average duration of the traces is 2 hours and 24 minutes.
+The minimum length of a trace is 8 events.
+The maximum length of a trace is 16 events.
+The average length of a trace is 10,3 events.
+The distribution of the activities is: Select form: 43, Download form: 43, Search for information: 20, Check information for completeness: 20, Enter measures in the form: 20, Enter master data in form: 20, Check completed form (optional): 20, Send form digitally: 20.
+
+Consider in the creation of the traces the following information on important activity patterns:
+The activity Download form is always performed after the activity Select form.
+The activity Check information for completeness cannot be performed after the activity Enter measures in the form.
+The activity Send form analog is always performed after the activity Print form.
+Either the activity Send from digitally or the activity Print form must be performed in a trace.
+The Activity Check completed from (optional) cannot be performed after the Activity Check information for completeness.
+
+Consider in the creation of the traces the following information on traces that could be created:
+Trace 1: Select form | Download form| Search for information| Check information for completeness| Enter measures in the form| Enter master data in form| Print form| Send from analog.
+Trace 2: Select form| Download form| Search for information| Check information for completeness| Enter measures in the form| Enter master data in form| Send from digitally.
+Trace 3: Select form| Download form| Search for information| Check information for completeness| Enter measures in the form| Enter master data in form| Check completed form (optional)| Send form digitally.
+
+Given event log:

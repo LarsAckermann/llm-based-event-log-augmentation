@@ -80,9 +80,11 @@ class Splitter(BasePipelineStep):
         if self._verbose:
             print(f' Splitting done!')
 
+        train_log = pm4py.convert_to_dataframe(split_result[0].train_log)
+        test_log = pm4py.convert_to_dataframe(split_result[0].test_log)
         assert all(
-            not case_id.startswith("scarce") for case_id in split_result[0].test_log['case:concept:name'].unique())
-        return pm4py.convert_to_dataframe(split_result[0].train_log)
+            not case_id.startswith("scarce") for case_id in test_log['case:concept:name'].unique())
+        return train_log
 
     def calculate_training_size(self, context: AbstractPipelineContext):
         return self._configuration.training_size
