@@ -1,3 +1,5 @@
+import typing
+
 from pm4py.objects.log.obj import EventLog
 import datetime
 import random
@@ -8,18 +10,7 @@ import matplotlib.pyplot as plt
 
 from utils import event_log_utils
 
-DURATIONS = {
-    'Select a form': (5, 120),
-    'Download the form': (2, 20),
-    'Search required information for form': (360, 560),
-    'Check the information found for completeness': (240, 1800),
-    'Enter master data in the form': (120, 560),
-    'Enter measures in the form': (560, 1800),
-    'Check completeness of form (optional)': (300,600),
-    'Print the form': (20,60),
-    'Send form analogously': (180,520),
-    'Send form digitally': (10,60)
-}
+
 
 COLORS = {
     'Select a form': '#FF5733',  # Leuchtendes Rot
@@ -62,30 +53,7 @@ COLORS_DE = {
 }
 
 
-def random_iso_timestamp(start_date: str, end_date: str) -> datetime:
-    """
-    Generates a random ISO timestamp between start_date and end_date.
 
-    Parameters:
-    - start_date (str): The start date in 'YYYY-MM-DD' format.
-    - end_date (str): The end date in 'YYYY-MM-DD' format.
-
-    Returns:
-    - str: A random ISO timestamp in 'YYYY-MM-DDTHH:MM:SS' format between the start and end dates.
-    """
-    start = datetime.datetime.strptime(start_date, "%Y-%m-%d")
-    end = datetime.datetime.strptime(end_date, "%Y-%m-%d")
-
-    # Swap dates if start_date is after end_date
-    if start > end:
-        start, end = end, start
-
-    # Generate a random timestamp between start and end
-    random_timestamp = random.randint(int(start.timestamp()), int(end.timestamp()))
-    random_date = datetime.datetime.fromtimestamp(random_timestamp)
-
-    # Convert to ISO format
-    return random_date
 
 
 def create_timestamp(event_log: EventLog, start_date: str, end_date: str) -> EventLog:
@@ -132,11 +100,23 @@ def generate_synthetic_log(scarce_event_log: EventLog, long_time_event_log: Even
                       pm4py.convert_to_dataframe(processed_long_time_event_log)])
 
 
-scarce_log = pm4py.read_xes(r'D:\synthetic_samples\scarcity.xes', return_legacy_log_object=True)
-long_time_log = pm4py.read_xes(r'D:\synthetic_samples\long_term.xes', return_legacy_log_object=True)
 
-synthetic_log = generate_synthetic_log(scarce_log, long_time_log)
-pm4py.write_xes(synthetic_log, r'D:\synthetic_samples\form_process.xes')
+
+
+
+
+
+
+
+
+
+
+
+#scarce_log = pm4py.read_xes(r'D:\synthetic_samples\scarcity.xes', return_legacy_log_object=True)
+#long_time_log = pm4py.read_xes(r'D:\synthetic_samples\long_term.xes', return_legacy_log_object=True)
+
+#synthetic_log = generate_synthetic_log(scarce_log, long_time_log)
+#pm4py.write_xes(synthetic_log, r'D:\synthetic_samples\form_process.xes')
 
 
 """
