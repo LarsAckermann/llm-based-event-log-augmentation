@@ -15,10 +15,10 @@ def create_log(number_of_traces: int, percentage_scarce: float, start_date: str,
 
     assert number_of_long_term_traces + number_of_scarce_traces == number_of_traces
 
-    scarce_log = generate_scarce_event_log(numer_of_traces=number_of_scarce_traces, max_iterations_loop=max_loop_iterations_scarcity, start_date=start_date,
+    scarce_log = generate_scarce_event_log(number_of_traces=number_of_scarce_traces, max_iterations_loop=max_loop_iterations_scarcity, start_date=start_date,
                                            end_date=end_date_scarcity, durations=pf.DURATIONS)
 
-    long_time_event_log = generate_long_term_event_log(numer_of_traces=number_of_long_term_traces,
+    long_time_event_log = generate_long_term_event_log(number_of_traces=number_of_long_term_traces,
                                                        start_date=end_date_scarcity,
                                                        end_date=end_date,
                                                        durations=pf.DURATIONS,

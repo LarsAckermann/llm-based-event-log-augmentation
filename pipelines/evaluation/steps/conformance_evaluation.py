@@ -62,7 +62,6 @@ class ConformanceEvaluation(BaseEvaluationPipelineStep):
                 results_df = self.check_conformance_against_event_log(event_log, self.event_log_full)
 
                 only_augmented_traces = self.get_only_augmented_traces(event_log, self.train_scarcity)
-                print(only_augmented_traces)
                 results_only_augmented_df = self.check_conformance_against_event_log(only_augmented_traces,
                                                                                          self.event_log_full)
                 self.reference_conformance[aug_factor] = {

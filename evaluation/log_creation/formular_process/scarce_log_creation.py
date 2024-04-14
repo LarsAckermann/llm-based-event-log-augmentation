@@ -27,11 +27,11 @@ def search_information(case_id: str, max_iterations: int, previous_timestamp: da
     return sequence
 
 
-def generate_scarce_event_log(numer_of_traces: int, max_iterations_loop: int,
+def generate_scarce_event_log(number_of_traces: int, max_iterations_loop: int,
                               start_date: str, end_date: str, durations: typing.Dict) -> pd.DataFrame:
     assert max_iterations_loop >= 1, f'max_iterations_loop must be at least 1 but was {max_iterations_loop}'
 
-    to_create = numer_of_traces
+    to_create = number_of_traces
     scarce_event_log = []
 
     while to_create > 0:
