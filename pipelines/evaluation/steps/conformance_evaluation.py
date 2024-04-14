@@ -42,7 +42,7 @@ class ConformanceEvaluation(BaseEvaluationPipelineStep):
 
     def get_only_augmented_traces(self, aug_event_log: pd.DataFrame, event_log: pd.DataFrame):
         non_aug_traces = event_log_utils.get_case_ids(event_log)
-        return aug_event_log.loc[aug_event_log['case:concept:name'].isin(non_aug_traces)]
+        return aug_event_log.loc[~aug_event_log['case:concept:name'].isin(non_aug_traces)]
 
     def run(self):
         if self.process_model is not None:
@@ -62,6 +62,7 @@ class ConformanceEvaluation(BaseEvaluationPipelineStep):
                 results_df = self.check_conformance_against_event_log(event_log, self.event_log_full)
 
                 only_augmented_traces = self.get_only_augmented_traces(event_log, self.train_scarcity)
+                print(only_augmented_traces)
                 results_only_augmented_df = self.check_conformance_against_event_log(only_augmented_traces,
                                                                                          self.event_log_full)
                 self.reference_conformance[aug_factor] = {
@@ -98,7 +99,9 @@ class ConformanceEvaluation(BaseEvaluationPipelineStep):
 
     @staticmethod
     def get_accuracy(results_df: pd.DataFrame):
-        return sum(results_df['valid']) / len(results_df)
+        if len(results_df) > 0:
+            return sum(results_df['valid']) / len(results_df)
+        return None
 
     @staticmethod
     def check_conformance_against_event_log(event_log: pd.DataFrame, reference_event_log: pd.DataFrame):
