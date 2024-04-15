@@ -49,9 +49,11 @@ def subsample_event_log(event_log: pd.DataFrame, target_size: int) -> pd.DataFra
     num_of_traces = event_log_utils.get_num_traces(event_log)
 
     if num_of_traces > target_size:
-        all_case_ids = set(event_log['case:concept:name'].unique())
+        all_case_ids = [c for c in set(event_log['case:concept:name'].unique())]
+        all_case_ids.sort()
 
         variants = [v for v in event_log_utils.get_variants(event_log)]
+        variants.sort()
 
         event_log['trace_variant'] = event_log.groupby('case:concept:name')['concept:name'].transform(
             lambda x: only_control_flow(x))
@@ -69,7 +71,7 @@ def subsample_event_log(event_log: pd.DataFrame, target_size: int) -> pd.DataFra
             ready = True
         selected_case_ids = list(variant_to_case_id.values())[:target_size]
 
-        remaining_case_ids = all_case_ids.difference(selected_case_ids)
+        remaining_case_ids = [x for x in all_case_ids if x not in selected_case_ids]
         remaining_case_ids = [c for c in remaining_case_ids]
         if not ready:
             to_create = target_size - len(selected_case_ids)
@@ -80,7 +82,10 @@ def subsample_event_log(event_log: pd.DataFrame, target_size: int) -> pd.DataFra
         assert len(selected_case_ids) == target_size, f'Error during subsampling, ' \
                                                       f'{len(selected_case_ids)} != {target_size}'
 
-        return event_log[event_log['case:concept:name'].isin(selected_case_ids)]
+        sampled_log = event_log[event_log['case:concept:name'].isin(selected_case_ids)]
+        sampled_log = sampled_log.drop('trace_variant', axis=1)
+
+        return sampled_log
 
     else:
         print('WARNING: Event Log contains equals or less traces than target size, why no subsampling was performed')
