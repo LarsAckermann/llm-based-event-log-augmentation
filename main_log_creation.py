@@ -32,13 +32,13 @@ def create_formular_process_data():
     end_date = "2024-03-31"
 
     synthetic_log, scarce_log, long_term_log = create_formular_process_log.create_log(number_of_traces=1000,
+                                                                                      number_to_create=50000,
                                                                                       percentage_scarce=0.05,
                                                                                       start_date=start_date,
                                                                                       end_date_scarcity=end_date_scarcity,
                                                                                       end_date=end_date,
                                                                                       max_loop_iterations_scarcity=2,
                                                                                       max_loop_iterations_long_term=4)
-
     perform_sanity_check(synthetic_log, scarce_log, long_term_log, 'data/models/formular_adapted_full_en.bpmn')
     pm4py.write_xes(synthetic_log, f'data/logs/artificial/Form_Process/form_process.xes')
 
@@ -50,6 +50,7 @@ def create_order_to_cash_process_data():
 
     # max_loop_iterations_long_term indicates how many reminders should be sent at most
     synthetic_log, scarce_log, long_term_log = create_order_to_cash_log.create_log(number_of_traces=1000,
+                                                                                   number_to_create=50000,
                                                                                    percentage_scarce=0.05,
                                                                                    start_date=start_date,
                                                                                    end_date_scarcity=end_date_scarcity,

@@ -1,6 +1,8 @@
 import typing
 import datetime
 import random
+import pandas as pd
+from utils import event_log_utils
 
 
 def create_event(case_id: str, activity: str, timestamp: datetime = None) -> typing.Dict:
@@ -41,3 +43,49 @@ def get_next_timestamp(previous_timestamp: datetime, previous_activity: str, dur
     min_duration, max_duration = durations[previous_activity]
     duration = random.randint(min_duration, max_duration)
     return previous_timestamp + datetime.timedelta(seconds=duration)
+
+
+def subsample_event_log(event_log: pd.DataFrame, target_size: int) -> pd.DataFrame:
+    num_of_traces = event_log_utils.get_num_traces(event_log)
+
+    if num_of_traces > target_size:
+        all_case_ids = set(event_log['case:concept:name'].unique())
+
+        variants = [v for v in event_log_utils.get_variants(event_log)]
+
+        event_log['trace_variant'] = event_log.groupby('case:concept:name')['concept:name'].transform(
+            lambda x: only_control_flow(x))
+
+        unique_variants = event_log['trace_variant'].unique()
+
+        variant_to_case_id = {}
+        for variant in unique_variants:
+            case_id = event_log[event_log['trace_variant'] == variant]['case:concept:name'].iloc[0]
+            variant_to_case_id[variant] = case_id
+
+        ready = False
+        if len(variants) >= target_size:
+            print("WARNING: More variants than target size. Your event log may be incomplete")
+            ready = True
+        selected_case_ids = list(variant_to_case_id.values())[:target_size]
+
+        remaining_case_ids = all_case_ids.difference(selected_case_ids)
+        remaining_case_ids = [c for c in remaining_case_ids]
+        if not ready:
+            to_create = target_size - len(selected_case_ids)
+            for i in range(to_create):
+                random.shuffle(remaining_case_ids)
+                selected_case_ids.append(remaining_case_ids.pop(0))
+
+        assert len(selected_case_ids) == target_size, f'Error during subsampling, ' \
+                                                      f'{len(selected_case_ids)} != {target_size}'
+
+        return event_log[event_log['case:concept:name'].isin(selected_case_ids)]
+
+    else:
+        print('WARNING: Event Log contains equals or less traces than target size, why no subsampling was performed')
+        return event_log
+
+
+def only_control_flow(trace) -> str:
+    return ' '.join([event + "|" for event in trace])
