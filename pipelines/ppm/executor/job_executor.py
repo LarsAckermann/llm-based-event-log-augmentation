@@ -4,8 +4,8 @@ import sys
 import subprocess
 import stat
 
-from executor import persistence
-from executor.job import Job
+from pipelines.ppm.executor import persistence
+from pipelines.ppm.executor.job import Job
 
 
 class JobExecutor:
@@ -25,6 +25,8 @@ class JobExecutor:
         else:
             print(f'Try to reload an execution state from {jobs_directory}')
             self.reload_execution_state()
+
+        self.save_execution_state()
 
     def run(self):
         jobs_waiting_old = self._jobs_waiting.copy()

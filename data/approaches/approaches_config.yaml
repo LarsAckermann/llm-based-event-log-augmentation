@@ -74,21 +74,21 @@ mauro:
     validation_split: 0.2
     patience: 20
 
-khan:
-  name: Khan
-  env_name: khan
-  dir: pbpm-khan/main.py
-  hyperparameter:
-    iterations: 1000  # 20000,
-    hidden_controller_dim: 100
-    use_emb: False
-    use_mem: True
-    decoder_mode: True
-    dual_controller: True
-    write_protect: True
-    attend_dim: 0
-    batch_size: 1
-    sequence_max_length: 100
-    words_count: 5
-    word_size: 20
-    read_heads: 1
+#khan:
+#  name: Khan
+#  env_name: khan
+#  dir: pbpm-khan/main.py
+#  hyperparameter:
+#    iterations: 1000  # 20000,
+#    hidden_controller_dim: 100
+#    use_emb: False
+#    use_mem: True
+#    decoder_mode: True
+#    dual_controller: True
+#    write_protect: True
+#    attend_dim: 0
+#    batch_size: 1
+#    sequence_max_length: 100
+#    words_count: 5
+#    word_size: 20
+#    read_heads: 1

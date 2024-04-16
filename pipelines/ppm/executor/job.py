@@ -1,6 +1,7 @@
 import dataclasses
 import typing
 
+from pipelines.ppm.executor.determinism_mode import DeterminismMode
 from pipelines.ppm.pipeline import Approach
 
 
@@ -8,27 +9,23 @@ from pipelines.ppm.pipeline import Approach
 class Job:
     approach: Approach
     dataset: str
-    iteration: int
-    fold: int
     path_training_file: str
     path_test_file: str
     path_complete_log: str
     job_directory: str
-    seed: int
     metadata: typing.Dict[str, typing.Any]
+    determinism: typing.Optional[DeterminismMode]
 
     def to_dict(self) -> typing.Dict[str, typing.Any]:
         return {
             'approach': self.approach.to_dict(),
             'dataset': self.dataset,
-            'iteration': self.iteration,
-            'fold': self.fold,
             'path_training_file': self.path_training_file,
             'path_test_file': self.path_test_file,
             'path_complete_log': self.path_complete_log,
             'job_directory': self.job_directory,
-            'seed': self.seed,
-            'metadata': self.metadata
+            'metadata': self.metadata,
+            'determinism': self.determinism.to_dict() if self.determinism is not None else None
         }
 
     @staticmethod
@@ -36,14 +33,12 @@ class Job:
         return Job(
             approach=Approach.from_dict(data['approach']),
             dataset=data['dataset'],
-            iteration=data['iteration'],
-            fold=data['fold'],
             path_training_file=data['path_training_file'],
             path_test_file=data['path_test_file'],
             path_complete_log=data['path_complete_log'],
             job_directory=data['job_directory'],
-            seed=data['seed'],
-            metadata=data['metadata']
+            metadata=data['metadata'],
+            determinism=DeterminismMode.from_dict(data['determinism']) if 'determinism' in data.keys() else None
         )
 
     def get_conda_command(self):
@@ -51,7 +46,11 @@ class Job:
                  f'--train_data {self.path_training_file} ' \
                  f'--test_data {self.path_test_file} ' \
                  f'--result_dir {self.job_directory} '
-             #    f'--seed {self.seed} '
+
+        if self.determinism is not None:
+            params = params + f'--seed {self.determinism.seed} ' \
+                              f'--mode {self.determinism.mode.value} '
+
         for param in self.approach.hyperparameter.keys():
             params = params + f'--{param} {str(self.approach.hyperparameter[param])} '
 

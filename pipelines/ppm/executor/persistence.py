@@ -2,7 +2,7 @@ import typing
 import json
 import os
 
-from executor.job import Job
+from pipelines.ppm.executor.job import Job
 
 
 class JsonJobExporter:
