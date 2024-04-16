@@ -1,0 +1,94 @@
+buksh:
+  name: Buksh
+  env_name: process-transformer
+  dir: processtransformer/main.py
+  hyperparameter:
+    task: next_activity
+    epochs: 10
+    batch_size: 12
+    learning_rate: 0.001
+    gpu: 0
+
+pasquadibisceglie:
+  name: Pasquadibisceglie
+  env_name: pasquadibisceglie
+  dir: pasquadibisceglie/main.py
+  hyperparameter:
+    batch_size: 128
+    epochs: 500
+    n_layers: 2
+    reg: 0.0001
+    validation_split: 0.2
+    patience: 6
+
+theis:
+  name: Theis
+  env_name: theis-pydream
+  dir: theis-pydream/main.py
+  hyperparameter:
+    epochs: 100
+    batch_size: 64
+    dropout_rate: 0.2
+    eval_size: 0.1
+    activation_function: relu
+
+tax:
+  name: Tax
+  env_name: tax
+  dir: tax/main.py'
+  hyperparameter:
+    prediction_task: ACT_TIME
+    epochs: 500
+    validation_split: 0.2
+    learning_rate: 0.002
+    schedule_decay: 0.004
+    clipvalue: 3
+    patience: 10
+    prediction_size: 3
+
+camargo:
+  name: Camargo
+  env_name: camargo
+  dir: camargo/main.py
+  hyperparameter:
+    n_gram_size: 5
+    model_type: shared_categorical
+    l_size: 100
+    imp: 2
+    lstm_act: tanh
+    optim: Nadam
+    epochs: 200
+    emb_epochs: 100
+    batch_size: 32
+    dense_act: None
+    rp_sim: 0.85
+
+mauro:
+  name: Mauro
+  env_name: mauro
+  dir: mauro/main.py
+  hyperparameter:
+    iterations: 20
+    model_type: ACT
+    epochs: 200
+    validation_split: 0.2
+    patience: 20
+
+khan:
+  name: Khan
+  env_name: khan
+  dir: pbpm-khan/main.py
+  hyperparameter:
+    iterations: 1000  # 20000,
+    hidden_controller_dim: 100
+    use_emb: False
+    use_mem: True
+    decoder_mode: True
+    dual_controller: True
+    write_protect: True
+    attend_dim: 0
+    batch_size: 1
+    sequence_max_length: 100
+    words_count: 5
+    word_size: 20
+    read_heads: 1
