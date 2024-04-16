@@ -24,3 +24,27 @@ In the particular subfolders the following for files are relevant:
 - process_facts: Contains the name of all activities and the duration of activities (in seconds)
 - long_term_log_creation: Creates an event log based on the full process model
 - scarce_log_creation: Creates an event log based on the scarcity variant of the process model
+
+### Run the predictive business process monitoring pipeline.
+To run the predictive business process monitoring pipeline adapt the following command:
+
+`python -m main_pbpm_evaluation --input_dir "D:\LLM_Experiments\input" --output_dir "D:\LLM_Experiments\output" --local --determinism`
+
+- local: specifies whether it is runned on the server or locally
+- determinsim: enables determinism mode (important, to ensure reproducible results, however the training is significantly slower)
+- 
+It is expected that the input dir contains the following files:
+- full_event_log.xes
+- train_scarce.xes
+
+And the augmented files named in the scheme: train_aug_<factor>.xes, e.g.,
+- train_aug_2.0.xes
+- train_aug_1.2.xes
+
+To successfully run the pipeline, you have to set the following constants in the main_pbpm_evaluation according to your system settings:
+LOCAL_APPROACHES_WORKSPACE = r'D:/PBPM_Approaches'
+SERVER_APPROACHES_WORKSPACE = r'/home/ai4-admin/workspace/'
+SEED = 42
+
+
+
