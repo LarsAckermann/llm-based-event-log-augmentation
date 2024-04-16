@@ -2,7 +2,7 @@ import os
 import typing
 import uuid
 
-from approaches.approach import Approach
+from pipelines.ppm.approach import Approach
 from creator.groundtruth_creator import PredictionTask, TimeUnit
 from pipelines.ppm.steps import LoadingStep, TestSampleCreationStep, GroundtruthCreationStep, TrainStep
 

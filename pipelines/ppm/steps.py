@@ -3,7 +3,7 @@ import typing
 import pm4py
 from pm4py.objects.log.obj import EventLog
 
-from approaches.approach import Approach
+from pipelines.ppm.approach import Approach
 from creator.groundtruth_creator import SimpleGroundTruthFileCreator, PredictionTask, TimeUnit
 from creator.sample_creator import PrefixCreator
 from abc import ABC
