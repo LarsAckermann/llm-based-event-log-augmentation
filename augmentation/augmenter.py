@@ -38,7 +38,7 @@ class Augmentation(abc.ABC):
     def __init__(self, activities: typing.Set[str], resources: typing.Set[str], event_log: pd.DataFrame,
                  task_description: TaskDescription, parser: lc_schema.BaseOutputParser[pd.DataFrame],
                  model_information: ModelInformation, augmentation_factor: float,
-                 dry_run: bool, temperature: float):
+                 dry_run: bool, temperature: float, top_p: float):
         self._save_history_callback = GetRawResultCallback()
         self._activities = activities
         self._resources = resources
@@ -46,7 +46,8 @@ class Augmentation(abc.ABC):
         self._task_description = task_description
         self._augmentation_factor = augmentation_factor
         self._model_information = model_information
-        self._model = ChatOpenAI(model_name=model_information.model_name, temperature=temperature)
+        self._model = Augmentation._configure_model(model_information.model_name, temperature, top_p)
+
         self._chat = self.compose_chat(task_description)
         self._dry_run = dry_run
 
@@ -71,6 +72,17 @@ class Augmentation(abc.ABC):
                 | self._model
                 | self._output_parser
         )
+
+    @staticmethod
+    def _configure_model(model_name: str, temperature: float, top_p: float) -> ChatOpenAI:
+        if temperature >= 0.0 and top_p < 0.0:
+            return ChatOpenAI(model_name=model_name, temperature=temperature)
+        elif temperature < 0.0 and top_p >= 0.0:
+            return ChatOpenAI(model_name=model_name, top_p=top_p)
+        elif temperature >= 0.0 and top_p >= 0.0:
+            return ChatOpenAI(model_name=model_name, temperature=temperature, top_p=top_p)
+        else:
+            return ChatOpenAI(model_name=model_name)
 
     def _compose_chat_start_messages(self) -> list[MessagesPlaceholder | tuple[str, str]]:
 
@@ -199,6 +211,7 @@ class AugmentationConfig:
     model_information: ModelInformation
     augmentation_factor: float
     temperature: float
+    top_p: float
 
 
 class Augmenter(BasePipelineStep):
@@ -218,7 +231,7 @@ class Augmenter(BasePipelineStep):
                                          task_description=aug.task_description, parser=aug.parser,
                                          model_information=aug.model_information,
                                          augmentation_factor=aug.augmentation_factor, dry_run=dry_run,
-                                         temperature=aug.temperature)
+                                         temperature=aug.temperature, top_p=aug.top_p)
             # TODO: This is a first trial with a prefix equal to an existing trace. Change this by composing trace prefixes.
             # all_augmentations.append(augmenter.augment(
             #     event_log_utils.sample_traces(event_log=event_data, num_samples=1, strategy='rarity')[0]))
