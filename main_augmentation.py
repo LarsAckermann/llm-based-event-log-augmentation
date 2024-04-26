@@ -47,16 +47,16 @@ def run_augmentation_pipeline():
     #
     # assert training_size > scarce_training_size, 'Scarce version of the training data cannot be as big as the full training split!'
 
-    augmentation_factor = 1.5
+    augmentation_factor = 2.0
     input_folder = 'data/logs/artificial/Form_Process'
-    input_file = f'{input_folder}/form_process.zip'
+    input_file = f'{input_folder}/form_process.xes'
     date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     output_folder = f'{input_folder}/train_{training_size}_aug_{augmentation_factor}_{date_formatted}'
     os.makedirs(output_folder)
 
-    logging_path = os.path.join(output_folder, 'config.log')
+    logging_path = os.path.join(output_folder, 'config.json')
     logging.basicConfig(level=logging.INFO, filename=os.path.join(output_folder, 'auto.log'))
-    temperature = 0.8
+    temperature = 1.0
 
     augmentation_pipeline = AugmentationPipeline(
         [
@@ -90,7 +90,7 @@ def run_augmentation_pipeline():
                     AugmentationConfig(
                         augmentation=ZeroShotLLMAugmentation,
                         task_description=TaskDescription(
-                            task_instructions=load_prompt.load('prompts/initial_prompt_extensive.txt')),
+                            task_instructions=load_prompt.load('prompts/best_performer_prompt.txt')),
                         parser=output_parser.CompactEventChainOutputParser(),
                         model_information=Models.GPT_4.value,
                         augmentation_factor=augmentation_factor,
