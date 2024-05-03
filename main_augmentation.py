@@ -56,7 +56,7 @@ def run_augmentation_pipeline():
 
     logging_path = os.path.join(output_folder, 'config.json')
     logging.basicConfig(level=logging.INFO, filename=os.path.join(output_folder, 'auto.log'))
-    temperature = 0.8
+    temperature = 0.85
     top_p = -1.0
 
     augmentation_pipeline = AugmentationPipeline(
@@ -91,7 +91,7 @@ def run_augmentation_pipeline():
                     AugmentationConfig(
                         augmentation=ZeroShotLLMAugmentation,
                         task_description=TaskDescription(
-                            task_instructions=load_prompt.load('prompts/best_performer_only_unique_traces.txt')),
+                            task_instructions=load_prompt.load('prompts/best_performer_only_unique_traces_test.txt')),
                         parser=output_parser.CompactEventChainOutputParser(),
                         model_information=Models.GPT_4.value,
                         augmentation_factor=augmentation_factor,

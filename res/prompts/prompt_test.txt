@@ -1,0 +1,29 @@
+Your task is to create additional traces for a given event log.
+
+When creating traces consider the following general information on event logs:
+- An event log is a type of data set.
+- The data of an event log is created during process execution.
+- An event log is a set of traces.
+- A trace is a sequence of events.
+- An event is a tuple of attributes.
+- The attributes of an event are activity, timestamp, and one or more data attributes.
+
+When creating traces consider the following information on the given event log:
+- The event log documents a form management process.
+- The number of events is 206.
+- The number of cases is 20.
+- The number of activities is 8.
+- The number of variants is 5.
+- The minimum duration of the traces is 43 minutes and 32 seconds.
+- The maximum duration of the traces is 6 hours and 25 minutes.
+- The average duration of the traces is 2 hours and 24 minutes.
+- The minimum length of a trace is 8 events.
+- The maximum length of a trace is 16 events.
+- The average length of a trace is 10.3 events.
+- Possible activities are: {activities}.
+- The distribution of the activities is: 'Select form': 43, 'Download form': 43, 'Search for information': 20, 'Check information for completeness': 20, 'Enter measures in the form': 20, 'Enter master data in form': 20, 'Check completed form (optional)': 20, 'Send form digitally': 20.
+
+When creating the traces consider the following example traces that could be created:
+- Trace 1: 'Select form'| 'Download form'| 'Search for information'| 'Check information for completeness'| 'Enter measures in the form'| 'Enter master data in form'| 'Print form| Send from analogously'.
+- Trace 2: 'Select form'| 'Download form'| 'Search for information'| 'Check information for completeness'| 'Enter measures in the form'| 'Enter master data in form'| 'Send from digitally'.
+- Trace 3: 'Select form'| 'Download form'| 'Search for information'| 'Check information for completeness'| 'Enter measures in the form'| 'Enter master data in form'| 'Check completed form (optional)'| 'Send form digitally'.
