@@ -41,25 +41,27 @@ def run_augmentation_pipeline():
 
     pd.set_option('display.max_columns', None)
     pd.set_option('display.max_rows', None)
+    date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 
+    # CONFIGURABLE PARAMETERS
     training_size = 0.05
     # scarce_training_size = 0.2
     #
     # assert training_size > scarce_training_size, 'Scarce version of the training data cannot be as big as the full training split!'
 
     augmentation_factor = 1.5
-    prompt = 'prompts/best_performer_only_unique_traces_cot2.txt'
-    output_format_spec_path = 'formatting/compact_event_chain_cot.txt'
+    prompt = 'prompts/best_performer_only_unique_traces.txt'
+    output_format_spec_path = 'formatting/compact_event_chain.txt'
     input_folder = 'data/logs/artificial/Form_Process'
     input_file = f'{input_folder}/form_process.xes'
-    date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    output_folder = f'{input_folder}/train_{training_size}_aug_{augmentation_factor}_{date_formatted}'
-    os.makedirs(output_folder)
-
-    logging_path = os.path.join(output_folder, 'config.json')
-    logging.basicConfig(level=logging.INFO, filename=os.path.join(output_folder, 'auto.log'))
     temperature = 0.8
     top_p = -1.0
+
+    # PARAMETERS YOU SHOULD NOT CHANGE
+    output_folder = f'{input_folder}/{date_formatted}_train_{training_size}_aug_{augmentation_factor}'
+    os.makedirs(output_folder)
+    logging_path = os.path.join(output_folder, 'config.json')
+    logging.basicConfig(level=logging.INFO, filename=os.path.join(output_folder, 'auto.log'))
 
     augmentation_pipeline = AugmentationPipeline(
         [
