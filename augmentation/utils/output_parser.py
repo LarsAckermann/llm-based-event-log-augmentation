@@ -8,10 +8,10 @@ from langchain import schema as lc_schema
 from augmentation.utils import load_prompt
 
 RESULT_MARKER = '# RESULT #'
+FORMATTING_PATH_KEY = 'formatting_path'
 
 
 class CompactEventChainOutputParser(lc_schema.BaseOutputParser[pd.DataFrame]):
-    _format_spec: str
 
     def __init__(self):
         super().__init__()
@@ -25,7 +25,9 @@ class CompactEventChainOutputParser(lc_schema.BaseOutputParser[pd.DataFrame]):
             raise lc_schema.OutputParserException(msg, llm_output=text)
 
     def get_format_instructions(self) -> str:
-        return load_prompt.load_file_content('formatting/compact_event_chain_cot.txt')
+        # return load_prompt.load_file_content('formatting/compact_event_chain_cot.txt')
+        # return load_prompt.load_file_content(self['formatting_path'])
+        pass
 
     @property
     def _type(self) -> str:

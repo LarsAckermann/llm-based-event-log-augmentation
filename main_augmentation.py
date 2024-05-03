@@ -62,6 +62,7 @@ def run_augmentation_pipeline():
     os.makedirs(output_folder)
     logging_path = os.path.join(output_folder, 'config.json')
     logging.basicConfig(level=logging.INFO, filename=os.path.join(output_folder, 'auto.log'))
+    output_parser.CompactEventChainOutputParser.get_format_instructions = lambda x: output_format_spec_path
 
     augmentation_pipeline = AugmentationPipeline(
         [
@@ -112,7 +113,7 @@ def run_augmentation_pipeline():
                        process_model=None),
             XesWriter(target_dir=output_folder,
                       file_name=format_train_file_name('train_aug', augmentation_factor))],
-        dry_run=False,
+        dry_run=True,
         logger=ConfigLogger(storage=logging_path)
     )
     augmentation_pipeline.run()
