@@ -1,10 +1,10 @@
 import datetime
 import logging
-from pythonjsonlogger import jsonlogger
 import os
 
 import pandas as pd
 from langchain import globals as lc_globals
+from pythonjsonlogger import jsonlogger
 
 import openapi_key
 # from utils import toy_examples, event_log_utils
@@ -20,7 +20,7 @@ from pipelines.augmentation.evaluation_step import Evaluation
 from pipelines.augmentation.logger import ConfigLogger
 from pipelines.augmentation.pipeline import AugmentationPipeline
 from preprocessing.preprocessor import Preprocessor
-from splitting.split import Splitter, ScalingSubSplitter
+from splitting.split import Splitter
 from splitting.splitter.configuration import SplitterConfiguration
 from splitting.splitter.time_splitter import TimeSortingOption
 
@@ -41,22 +41,28 @@ def run_augmentation_pipeline():
 
     pd.set_option('display.max_columns', None)
     pd.set_option('display.max_rows', None)
+    date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 
+    # CONFIGURABLE PARAMETERS
     training_size = 0.05
     # scarce_training_size = 0.2
     #
     # assert training_size > scarce_training_size, 'Scarce version of the training data cannot be as big as the full training split!'
 
     augmentation_factor = 1.5
+    prompt = 'prompts/best_performer_only_unique_traces.txt'
+    output_format_spec_path = 'formatting/compact_event_chain.txt'
     input_folder = 'data/logs/artificial/Form_Process'
-    input_file = f'{input_folder}/form_process.zip'
-    date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    output_folder = f'{input_folder}/train_{training_size}_aug_{augmentation_factor}_{date_formatted}'
-    os.makedirs(output_folder)
-
-    logging_path = os.path.join(output_folder, 'config.log')
-    logging.basicConfig(level=logging.INFO, filename=os.path.join(output_folder, 'auto.log'))
+    input_file = f'{input_folder}/form_process.xes'
     temperature = 0.8
+    top_p = -1.0
+
+    # PARAMETERS YOU SHOULD NOT CHANGE
+    output_folder = f'{input_folder}/{date_formatted}_train_{training_size}_aug_{augmentation_factor}'
+    os.makedirs(output_folder)
+    logging_path = os.path.join(output_folder, 'config.json')
+    logging.basicConfig(level=logging.INFO, filename=os.path.join(output_folder, 'auto.log'))
+    output_parser.CompactEventChainOutputParser.get_format_instructions = lambda x: output_format_spec_path
 
     augmentation_pipeline = AugmentationPipeline(
         [
@@ -90,11 +96,13 @@ def run_augmentation_pipeline():
                     AugmentationConfig(
                         augmentation=ZeroShotLLMAugmentation,
                         task_description=TaskDescription(
-                            task_instructions=load_prompt.load('prompts/initial_prompt_extensive.txt')),
+                            prompt_name=prompt,
+                            task_instructions=load_prompt.load(prompt_path=prompt)),
                         parser=output_parser.CompactEventChainOutputParser(),
                         model_information=Models.GPT_4.value,
                         augmentation_factor=augmentation_factor,
-                        temperature=temperature
+                        temperature=temperature,
+                        top_p=top_p
                     )
                 ],
             ),
@@ -105,7 +113,7 @@ def run_augmentation_pipeline():
                        process_model=None),
             XesWriter(target_dir=output_folder,
                       file_name=format_train_file_name('train_aug', augmentation_factor))],
-        dry_run=False,
+        dry_run=True,
         logger=ConfigLogger(storage=logging_path)
     )
     augmentation_pipeline.run()

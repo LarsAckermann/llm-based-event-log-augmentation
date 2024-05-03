@@ -9,7 +9,7 @@ from augmentation.experiment.ll_models import ModelInformation
 from augmentation.utils import input_formatter
 from utils import event_log_utils
 
-MAX_TOKENS_SAFETY_BUFFER_FACTOR = 1.2
+MAX_TOKENS_SAFETY_BUFFER_FACTOR = 1.5
 CONTEXT_SIZE_SAFETY_BUFFER_FACTOR = 1.1
 
 
@@ -113,23 +113,14 @@ class InputPartitioner(Partitioner):
 
         log_as_traces = event_log_utils.get_traces(event_log=event_data)
         overall_tokens = 0
-        current_tokens = 0
         current_message_content = []
         messages = []
         for case_id, trace in log_as_traces:
             formatted_trace = input_formatter.format_trace(trace=trace, masking_probability=.0)
             expected_number_of_tokens = InputPartitioner.determine_number_of_tokens(content=formatted_trace,
                                                                                     model=model)
-
-            if (
-                    current_tokens + expected_number_of_tokens) * MAX_TOKENS_SAFETY_BUFFER_FACTOR > model_information.max_tokens:
-                messages.append(input_formatter.join_formatted_traces(current_message_content))
-                overall_tokens += current_tokens
-                current_tokens = 0
-                current_message_content.clear()
-            else:
-                current_message_content.append(formatted_trace)
-                current_tokens += expected_number_of_tokens
+            overall_tokens += expected_number_of_tokens
+            current_message_content.append(formatted_trace)
 
         print(
             f'Number of event log tokens: {overall_tokens} ')

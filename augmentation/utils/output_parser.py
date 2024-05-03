@@ -7,9 +7,11 @@ from langchain import schema as lc_schema
 
 from augmentation.utils import load_prompt
 
+RESULT_MARKER = '# RESULT #'
+FORMATTING_PATH_KEY = 'formatting_path'
+
 
 class CompactEventChainOutputParser(lc_schema.BaseOutputParser[pd.DataFrame]):
-    _format_spec: str
 
     def __init__(self):
         super().__init__()
@@ -23,8 +25,9 @@ class CompactEventChainOutputParser(lc_schema.BaseOutputParser[pd.DataFrame]):
             raise lc_schema.OutputParserException(msg, llm_output=text)
 
     def get_format_instructions(self) -> str:
-        # TODO: Schnell und unschön, weil lädt jedes Mal, wenn die format instruction gebraucht wird
-        return load_prompt.load_file_content('formatting/compact_event_chain.txt')
+        # return load_prompt.load_file_content('formatting/compact_event_chain_cot.txt')
+        # return load_prompt.load_file_content(self['formatting_path'])
+        pass
 
     @property
     def _type(self) -> str:
@@ -32,7 +35,13 @@ class CompactEventChainOutputParser(lc_schema.BaseOutputParser[pd.DataFrame]):
 
     def _parse_log(self, formatted_log: str, attributes: typing.List[str] = None) -> pd.DataFrame:
         augmentation_results = []
-        for trace_string in re.split(r'\n+', formatted_log.strip()):
+
+        if RESULT_MARKER in formatted_log:
+            log_to_parse = formatted_log.split(RESULT_MARKER)[1].strip()
+        else:
+            log_to_parse = formatted_log.strip()
+
+        for trace_string in re.split(r'\n+', log_to_parse):
             augmentation_results.append(self._parse_trace(trace_string.strip()))
         return pd.concat(augmentation_results)
 
