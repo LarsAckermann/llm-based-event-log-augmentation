@@ -1,10 +1,10 @@
 import datetime
 import logging
-from pythonjsonlogger import jsonlogger
 import os
 
 import pandas as pd
 from langchain import globals as lc_globals
+from pythonjsonlogger import jsonlogger
 
 import openapi_key
 # from utils import toy_examples, event_log_utils
@@ -20,7 +20,7 @@ from pipelines.augmentation.evaluation_step import Evaluation
 from pipelines.augmentation.logger import ConfigLogger
 from pipelines.augmentation.pipeline import AugmentationPipeline
 from preprocessing.preprocessor import Preprocessor
-from splitting.split import Splitter, ScalingSubSplitter
+from splitting.split import Splitter
 from splitting.splitter.configuration import SplitterConfiguration
 from splitting.splitter.time_splitter import TimeSortingOption
 
@@ -48,6 +48,8 @@ def run_augmentation_pipeline():
     # assert training_size > scarce_training_size, 'Scarce version of the training data cannot be as big as the full training split!'
 
     augmentation_factor = 1.5
+    prompt = 'prompts/best_performer_only_unique_traces_cot2.txt'
+    output_format_spec_path = 'formatting/compact_event_chain_cot.txt'
     input_folder = 'data/logs/artificial/Form_Process'
     input_file = f'{input_folder}/form_process.xes'
     date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
@@ -91,7 +93,8 @@ def run_augmentation_pipeline():
                     AugmentationConfig(
                         augmentation=ZeroShotLLMAugmentation,
                         task_description=TaskDescription(
-                            task_instructions=load_prompt.load('prompts/best_performer_only_unique_traces.txt')),
+                            prompt_name=prompt,
+                            task_instructions=load_prompt.load(prompt_path=prompt)),
                         parser=output_parser.CompactEventChainOutputParser(),
                         model_information=Models.GPT_4.value,
                         augmentation_factor=augmentation_factor,

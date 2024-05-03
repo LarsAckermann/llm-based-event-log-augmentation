@@ -30,9 +30,7 @@ from utils import event_log_utils
 
 HISTORY_KEY = 'chat_history'
 
-
 class Augmentation(abc.ABC):
-    _output_parser = CompactEventChainOutputParser()
     _memory = lc_memory.ConversationBufferMemory(memory_key=HISTORY_KEY, return_messages=True)
 
     def __init__(self, activities: typing.Set[str], resources: typing.Set[str], event_log: pd.DataFrame,
@@ -47,7 +45,7 @@ class Augmentation(abc.ABC):
         self._augmentation_factor = augmentation_factor
         self._model_information = model_information
         self._model = Augmentation._configure_model(model_information.model_name, temperature, top_p)
-
+        self._output_parser = parser
         self._chat = self.compose_chat(task_description)
         self._dry_run = dry_run
 
@@ -252,6 +250,7 @@ class Augmenter(BasePipelineStep):
                 'temperature': aug.temperature,
                 'model': aug.model_information.model_name,
                 'sys_prompt': aug.task_description.task_instructions.task_prompt,
+                'sys_prompt_filename': aug.task_description.prompt_name,
                 'refresh_prompt': aug.task_description.task_instructions.refresh_prompt
             }
             aug_configs.append(aug_config_to_log)
