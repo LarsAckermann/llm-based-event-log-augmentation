@@ -56,8 +56,8 @@ def run_augmentation_pipeline():
 
     logging_path = os.path.join(output_folder, 'config.json')
     logging.basicConfig(level=logging.INFO, filename=os.path.join(output_folder, 'auto.log'))
-    temperature = 0.85
-    top_p = -1.0
+    temperature = 1.3
+    top_p = -1.0 # -1.0
 
     augmentation_pipeline = AugmentationPipeline(
         [
