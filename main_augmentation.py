@@ -49,7 +49,7 @@ def run_augmentation_pipeline():
     #
     # assert training_size > scarce_training_size, 'Scarce version of the training data cannot be as big as the full training split!'
 
-    augmentation_factor = 1.5
+    augmentation_factor = 1.1
     prompt = 'prompts/best_performer_only_unique_traces.txt'
     output_format_spec_path = 'formatting/compact_event_chain.txt'
     input_folder = 'data/logs/artificial/Form_Process'
@@ -57,12 +57,12 @@ def run_augmentation_pipeline():
     temperature = 0.8
     top_p = -1.0
 
-    # PARAMETERS YOU SHOULD NOT CHANGE
+    # PARAMETERS/FUNCTION CALLS YOU SHOULD NOT CHANGE
     output_folder = f'{input_folder}/{date_formatted}_train_{training_size}_aug_{augmentation_factor}'
     os.makedirs(output_folder)
     logging_path = os.path.join(output_folder, 'config.json')
     logging.basicConfig(level=logging.INFO, filename=os.path.join(output_folder, 'auto.log'))
-    output_parser.CompactEventChainOutputParser.get_format_instructions = lambda x: output_format_spec_path
+    format_instructions = load_prompt.load_file_content(output_format_spec_path)
 
     augmentation_pipeline = AugmentationPipeline(
         [
@@ -98,7 +98,7 @@ def run_augmentation_pipeline():
                         task_description=TaskDescription(
                             prompt_name=prompt,
                             task_instructions=load_prompt.load(prompt_path=prompt)),
-                        parser=output_parser.CompactEventChainOutputParser(),
+                        parser=output_parser.CompactEventChainOutputParser(formatting_instructions=format_instructions),
                         model_information=Models.GPT_4.value,
                         augmentation_factor=augmentation_factor,
                         temperature=temperature,
@@ -113,7 +113,7 @@ def run_augmentation_pipeline():
                        process_model=None),
             XesWriter(target_dir=output_folder,
                       file_name=format_train_file_name('train_aug', augmentation_factor))],
-        dry_run=True,
+        dry_run=False,
         logger=ConfigLogger(storage=logging_path)
     )
     augmentation_pipeline.run()

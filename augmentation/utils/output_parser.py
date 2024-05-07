@@ -13,8 +13,10 @@ FORMATTING_PATH_KEY = 'formatting_path'
 
 class CompactEventChainOutputParser(lc_schema.BaseOutputParser[pd.DataFrame]):
 
-    def __init__(self):
+    def __init__(self, formatting_instructions: str):
         super().__init__()
+        # TODO: Ugly!
+        CompactEventChainOutputParser.get_format_instructions = lambda x: formatting_instructions
 
     def parse(self, text: str) -> pd.DataFrame:
         try:
@@ -25,9 +27,8 @@ class CompactEventChainOutputParser(lc_schema.BaseOutputParser[pd.DataFrame]):
             raise lc_schema.OutputParserException(msg, llm_output=text)
 
     def get_format_instructions(self) -> str:
-        # return load_prompt.load_file_content('formatting/compact_event_chain_cot.txt')
-        # return load_prompt.load_file_content(self['formatting_path'])
-        pass
+        raise NotImplementedError('Override this method dynamically (e.g., lambda) to make format instructions dynamic!')
+
 
     @property
     def _type(self) -> str:
