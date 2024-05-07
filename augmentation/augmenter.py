@@ -251,7 +251,8 @@ class Augmenter(BasePipelineStep):
                 'model': aug.model_information.model_name,
                 'sys_prompt': aug.task_description.task_instructions.task_prompt,
                 'sys_prompt_filename': aug.task_description.prompt_name,
-                'refresh_prompt': aug.task_description.task_instructions.refresh_prompt
+                'refresh_prompt': aug.task_description.task_instructions.refresh_prompt,
+                'formatting_prompt': aug.parser.get_format_instructions()
             }
             aug_configs.append(aug_config_to_log)
 
