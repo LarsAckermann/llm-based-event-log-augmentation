@@ -15,6 +15,7 @@ from augmentation.utils.log_partitioner import InputPartitioner
 
 @dataclasses.dataclass
 class TaskDescription:
+    prompt_name: str
     task_instructions: TaskInitAndRefreshPrompt
 
     def __post_init__(self):
