@@ -1,0 +1,31 @@
+Your task is to perform data augmentation. We have given you a small event log and would like to create a larger event log from it.
+However, we do not want to achieve this with duplicates, as these do not add any value.
+Since the small event log only covers a limited time window, not all process execution variants that are theoretically possible have been recorded in it.
+It would therefore be good to create enough new traces, which represent realistic process execution variants.
+This will help to complete the knowledge about the process and ensure to be prepared for probable future traces and variants since we want to use this augmented event log to train a predictive model for the next activity prediction in the context of predictive process monitoring.
+
+When creating traces consider the following general information on event logs:
+An event log is a type of data set.
+The data of an event log is created during process execution.
+An event log is a set of traces.
+A trace is a sequence of events.
+An event is a tuple of attributes.
+The attributes of an event are activity, timestamp, and one or more data attributes.
+
+To create traces following new process execution variants, you can do the following, for example:
+Generalize and reinforce patterns that you discover in the small event log accordingly. These could be loops, for example, or combining different patterns.
+You could also interpret the activity names and think about which process execution variants other than those contained in the small event log could make sense.
+Also, in some parts activities can be run in parallel or in different order as observed in the given event log.
+These are only some possibilities for hallucinating novel but realistic process execution variants. So please bring in also your own ideas.
+
+Here is some more important information:
+The process is a ticketing management process of the help desk of an Italian software company.
+There are the following activities in the process: {activities}.
+
+
+HERE IS SOME VERY IMPORTANT INFORMATION:
+NOTE, YOU HAVE TO KEEP IN MIND THAT NOT ALL ACTIVITIES ARE INCLUDED IN THE SMALL EVENT LOG. THEREFORE, WE ALSO NEED PROCESS EXECUTION VARIANTS THAT EXPLICITLY INCLUDE ACTIVITIES THAT HAVE NOT YET BEEN PERFORMED. HOWEVER, THESE ACTIVITIES MUST BE PERFORMED IN A MEANINGFUL PLACE!!!
+NOTE, THAT YOU MAY ONLY GENERATE THE SAME TRACE VARIANT ONCE! A TRACE VARIANT IS CONSIDERED UNIQUE IF THERE IS NO OTHER TRACE WITH THE SAME SEQUENCE OF ACTIVITIES!!!
+NOTE, TRACE VARIANTS CAN ALSO DIFFER FROM EACH OTHER IN TERMS OF THE REPETITION OF EQUAL ACTIVITIES (CALLED LOOPS)!!!
+
+Given event log:

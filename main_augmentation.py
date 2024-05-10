@@ -49,11 +49,11 @@ def run_augmentation_pipeline():
     #
     # assert training_size > scarce_training_size, 'Scarce version of the training data cannot be as big as the full training split!'
 
-    augmentation_factor = 1.1
-    prompt = 'prompts/best_performer_only_unique_traces.txt'
+    augmentation_factor = 1.5
+    prompt = 'prompts/order_to_cash_baseline.txt'
     output_format_spec_path = 'formatting/compact_event_chain.txt'
-    input_folder = 'data/logs/artificial/Form_Process'
-    input_file = f'{input_folder}/form_process.xes'
+    input_folder = 'data/logs/artificial/Order_to_Cash_Process'
+    input_file = f'{input_folder}/order_to_cash_process.xes'
     temperature = 0.8
     top_p = -1.0
 
