@@ -25,8 +25,6 @@ class Evaluation(BasePipelineStep):
 
     def run(self, train_aug: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], context: AbstractPipelineContext,
             dry_run: bool = False) -> typing.Union[typing.List[pd.DataFrame], pd.DataFrame]:
-        print(f"HEYYY: {len(train_aug)}")
-        print(f'HEYYYYY: {len(train_aug[0]["case:concept:name"].unique())}')
 
         steps = []
         if 'ConformanceEvaluation' in self._evaluation_steps:
