@@ -46,22 +46,22 @@ tax:
     patience: 10
     prediction_size: 3
 
-camargo:
-  name: Camargo
-  env_name: camargo
-  dir: camargo/main.py
-  hyperparameter:
-    n_gram_size: 5
-    model_type: shared_categorical
-    l_size: 100
-    imp: 2
-    lstm_act: tanh
-    optim: Nadam
-    epochs: 200
-    emb_epochs: 100
-    batch_size: 32
-    dense_act: None
-    rp_sim: 0.85
+#camargo:
+#  name: Camargo
+#  env_name: camargo
+#  dir: camargo/main.py
+#  hyperparameter:
+#    n_gram_size: 5
+#    model_type: shared_categorical
+#    l_size: 100
+#    imp: 2
+#    lstm_act: tanh
+#    optim: Nadam
+#    epochs: 200
+#    emb_epochs: 100
+#    batch_size: 32
+#    dense_act: None
+#    rp_sim: 0.85
 
 mauro:
   name: Mauro
