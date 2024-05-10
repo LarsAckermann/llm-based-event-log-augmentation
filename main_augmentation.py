@@ -49,15 +49,14 @@ def run_augmentation_pipeline():
 
     augmentation_factor = 1.5
     input_folder = 'data/logs/artificial/Form_Process'
-    input_file = f'{input_folder}/form_process.zip'
+    input_file = f'{input_folder}/form_process.xes'
     date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     output_folder = f'{input_folder}/train_{training_size}_aug_{augmentation_factor}_{date_formatted}'
     os.makedirs(output_folder)
 
     logging_path = os.path.join(output_folder, 'config.log')
     logging.basicConfig(level=logging.INFO, filename=os.path.join(output_folder, 'auto.log'))
-    temperature = 0.8
-
+    temperature = 1.3
     augmentation_pipeline = AugmentationPipeline(
         [
             Loader(file_path=input_file),
@@ -90,7 +89,7 @@ def run_augmentation_pipeline():
                     AugmentationConfig(
                         augmentation=ZeroShotLLMAugmentation,
                         task_description=TaskDescription(
-                            task_instructions=load_prompt.load('prompts/initial_prompt_extensive.txt')),
+                            task_instructions=load_prompt.load('prompts/da_prompt_2.txt')),
                         parser=output_parser.CompactEventChainOutputParser(),
                         model_information=Models.GPT_4.value,
                         augmentation_factor=augmentation_factor,
