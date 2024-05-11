@@ -35,7 +35,7 @@ theis:
 tax:
   name: Tax
   env_name: tax
-  dir: tax/main.py'
+  dir: tax/main.py
   hyperparameter:
     prediction_task: ACT_TIME
     epochs: 500
@@ -63,16 +63,16 @@ tax:
 #    dense_act: None
 #    rp_sim: 0.85
 
-mauro:
-  name: Mauro
-  env_name: mauro
-  dir: mauro/main.py
-  hyperparameter:
-    iterations: 20
-    model_type: ACT
-    epochs: 200
-    validation_split: 0.2
-    patience: 20
+#mauro:
+#  name: Mauro
+#  env_name: mauro
+#  dir: mauro/main.py
+#  hyperparameter:
+#    iterations: 20
+#    model_type: ACT
+#    epochs: 200
+#    validation_split: 0.2
+#    patience: 20
 
 #khan:
 #  name: Khan
