@@ -4,13 +4,13 @@ import typing
 import pm4py
 import re
 
-from pipelines.ppm.approach import Approach
+from model.approach import Approach
 from creator.groundtruth_creator import SimpleGroundTruthFileCreator, PredictionTask, TimeUnit
 from creator.sample_creator import PrefixCreator
 from abc import ABC
 
-from pipelines.ppm.executor.job import Job, DeterminismMode
-from pipelines.ppm.executor.job_executor import JobExecutor
+from executor.job import Job, DeterminismMode
+from executor.job_executor import JobExecutor
 from splitting.splitter.time_splitter import TimeSplitter
 
 
@@ -39,12 +39,12 @@ class LoadingStep(BasePipelineStep):
     @staticmethod
     def extract_augmentation_factor(file_name: str) -> float:
         # Regex pattern to capture a floating point number following '_aug_'
-        pattern = r'_aug_([0-9]*\.?[0-9]+)\.xes'
+        pattern = r'_(gpt|eda)_([\d.]+)\.xes$'
         match = re.search(pattern, file_name)
 
         if match:
             # Return augmentation factor
-            return float(match.group(1))
+            return float(match.group(2))
         else:
             # If no match is found, raise an exception
             raise Exception('Expected file_name of form <>_aug_<factor>.xes')
