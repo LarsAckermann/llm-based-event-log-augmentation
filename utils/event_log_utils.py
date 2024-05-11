@@ -58,6 +58,23 @@ def df_average_case_duration(df):
     return durations.mean()
 
 
+def get_activity_resources(df: pd.DataFrame) -> typing.Dict[str, typing.List[str]]:
+    # Ensure 'concept:name' and 'org:resource' columns exist
+    if 'concept:name' not in df.columns or 'org:resource' not in df.columns:
+        raise ValueError("DataFrame must contain 'concept:name' and 'org:resource' columns")
+
+    # Initialize the dictionary with sets to prevent duplicate resources
+    activities_resources = {activity: set() for activity in df['concept:name'].unique()}
+
+    # Loop through each event (row) in the DataFrame
+    for _, event in df.iterrows():
+        activity = event['concept:name']
+        resource = event['org:resource']
+        activities_resources[activity].add(resource)
+
+    # Convert the sets to lists
+    return {activity: list(resources) for activity, resources in activities_resources.items()}
+
 ####
 # Legacy Code
 ######
