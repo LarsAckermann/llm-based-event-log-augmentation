@@ -4,8 +4,8 @@ import sys
 import subprocess
 import stat
 
-from pipelines.ppm.executor import persistence
-from pipelines.ppm.executor.job import Job
+from executor import persistence
+from executor.job import Job
 
 
 class JobExecutor:
