@@ -41,82 +41,89 @@ def run_augmentation_pipeline():
 
     pd.set_option('display.max_columns', None)
     pd.set_option('display.max_rows', None)
-    date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 
     # CONFIGURABLE PARAMETERS
-    training_size = 0.05
+    training_size = 0.01
     # scarce_training_size = 0.2
     #
     # assert training_size > scarce_training_size, 'Scarce version of the training data cannot be as big as the full training split!'
 
     augmentation_factor = 1.5
-    prompt = 'prompts/order_to_cash_baseline.txt'
-    output_format_spec_path = 'formatting/compact_event_chain.txt'
+    prompt = 'prompts/order_to_cash_meta.txt'
+    output_format_spec_path = 'formatting/compact_event_chain_cot.txt'
     input_folder = 'data/logs/artificial/Order_to_Cash_Process'
     input_file = f'{input_folder}/order_to_cash_process.xes'
     temperature = 0.8
     top_p = -1.0
+    number_of_runs = 3
 
     # PARAMETERS/FUNCTION CALLS YOU SHOULD NOT CHANGE
-    output_folder = f'{input_folder}/{date_formatted}_train_{training_size}_aug_{augmentation_factor}'
-    os.makedirs(output_folder)
-    logging_path = os.path.join(output_folder, 'config.json')
-    logging.basicConfig(level=logging.INFO, filename=os.path.join(output_folder, 'auto.log'))
-    format_instructions = load_prompt.load_file_content(output_format_spec_path)
+    for run_idx in range(number_of_runs):
+        try:
+            date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+            output_folder = f'{input_folder}/{date_formatted}_train_{training_size}_aug_{augmentation_factor}_5runs_meta'
+            os.makedirs(output_folder)
+            logging_path = os.path.join(output_folder, 'config.json')
+            logging.basicConfig(level=logging.INFO, filename=os.path.join(output_folder, 'auto.log'))
+            format_instructions = load_prompt.load_file_content(output_format_spec_path)
 
-    augmentation_pipeline = AugmentationPipeline(
-        [
-            Loader(file_path=input_file),
-            Preprocessor(),
-            Splitter(
-                splitter_config=SplitterConfiguration(
-                    name='time',
-                    training_size=training_size,
-                    by=TimeSortingOption.FIRST,
-                    repetitions=1,
-                    seeds=[42],
-                    folds=1
-                ),
-                target_dir=output_folder
-            ),
-            # ScalingSubSplitter(
-            #     splitter_config=SplitterConfiguration(
-            #         name='time',
-            #         training_size=scarce_training_size,
-            #         by=TimeSortingOption.FIRST,
-            #         repetitions=1,
-            #         seeds=[42],
-            #         folds=1
-            #     ),
-            #     target_dir='',
-            #     scaling=training_size
-            # ),
-            Augmenter(
-                augmentations=[
-                    AugmentationConfig(
-                        augmentation=ZeroShotLLMAugmentation,
-                        task_description=TaskDescription(
-                            prompt_name=prompt,
-                            task_instructions=load_prompt.load(prompt_path=prompt)),
-                        parser=output_parser.CompactEventChainOutputParser(formatting_instructions=format_instructions),
-                        model_information=Models.GPT_4.value,
-                        augmentation_factor=augmentation_factor,
-                        temperature=temperature,
-                        top_p=top_p
-                    )
-                ],
-            ),
-            Evaluation(evaluations_dir=output_folder,
-                       augmentation_factors=[augmentation_factor],
-                       evaluation_steps=Evaluation.get_available_evaluations(),
-                       console_only=False,
-                       process_model=None),
-            XesWriter(target_dir=output_folder,
-                      file_name=format_train_file_name('train_aug', augmentation_factor))],
-        dry_run=False,
-        logger=ConfigLogger(storage=logging_path)
-    )
-    augmentation_pipeline.run()
+            augmentation_pipeline = AugmentationPipeline(
+                [
+                    Loader(file_path=input_file),
+                    Preprocessor(),
+                    Splitter(
+                        splitter_config=SplitterConfiguration(
+                            name='time',
+                            training_size=training_size,
+                            by=TimeSortingOption.FIRST,
+                            repetitions=1,
+                            seeds=[42],
+                            folds=1
+                        ),
+                        target_dir=output_folder
+                    ),
+                    # ScalingSubSplitter(
+                    #     splitter_config=SplitterConfiguration(
+                    #         name='time',
+                    #         training_size=scarce_training_size,
+                    #         by=TimeSortingOption.FIRST,
+                    #         repetitions=1,
+                    #         seeds=[42],
+                    #         folds=1
+                    #     ),
+                    #     target_dir='',
+                    #     scaling=training_size
+                    # ),
+                    Augmenter(
+                        augmentations=[
+                            AugmentationConfig(
+                                augmentation=ZeroShotLLMAugmentation,
+                                task_description=TaskDescription(
+                                    prompt_name=prompt,
+                                    task_instructions=load_prompt.load(prompt_path=prompt)),
+                                parser=output_parser.CompactEventChainOutputParser(
+                                    formatting_instructions=format_instructions),
+                                model_information=Models.GPT_4.value,
+                                augmentation_factor=augmentation_factor,
+                                temperature=temperature,
+                                top_p=top_p
+                            )
+                        ],
+                    ),
+                    Evaluation(evaluations_dir=output_folder,
+                               augmentation_factors=[augmentation_factor],
+                               evaluation_steps=Evaluation.get_available_evaluations(),
+                               console_only=False,
+                               process_model=None),
+                    XesWriter(target_dir=output_folder,
+                              file_name=format_train_file_name('train_aug', augmentation_factor))],
+                dry_run=False,
+                logger=ConfigLogger(storage=logging_path)
+            )
+            augmentation_pipeline.run()
+        except Exception as e:
+            print('ERROR during augmentation run!')
+            print(e)
 
 
 def format_train_file_name(file_basename: str, aug_factor: float):

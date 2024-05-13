@@ -4,7 +4,7 @@ Then, write all traces line by line (separator: \n) Each trace consists of event
 attributes, separated by | and enclosed in ".
 The first attribute is the Activity, describing what was done in this event. The second attribute is the Timestamp, that describes when the event was triggered.
 Remember that the difference between the timestamps of two consecutive events represents the duration of the activity described in the first event.
-It is essential that you generate exactly the specified number of traces. Do not include anything but traces in your responses!
+It is essential that you generate exactly the specified number of traces. Do not generate anything else but traces after the "# RESULT # " separator!!!
 
 An example of a valid output consisting of three unique traces is:
 

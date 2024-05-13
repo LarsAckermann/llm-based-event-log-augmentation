@@ -25,7 +25,7 @@ The process can take place at each time, seven days a week. The duration observe
 Please note that not all activities are included in the small event log. We therefore also need process executions that explicitly use activities that have not yet been used. However, these must be used in a meaningful place.
 
 Now let's solve the task stepwise:
-1. Extract patterns from the given event log and print them.
+1. Extract patterns from the given event log and print them. For integrating unseen activities, this should also cover hypothetical patterns containing at least one of the unseen activities.
 2. Combine detected patterns in a way that does not yet exist in the event log.
 3. Generate the augmented traces based on the combined patterns.
 
@@ -34,6 +34,9 @@ Patterns can be the following:
 - LOOPS: Activities or sequences of activities occur multiple times in the log. For using this pattern, increase or decrease the number of repetitions.
 - SKIP LOGIC: Activities or sequences of activities do not occur in all traces.
 
-NOTE, THAT YOU MAY ONLY GENERATE THE SAME TRACE VARIANT ONCE! A TRACE VARIANT IS CONSIDERED UNIQUE IF THERE IS NO OTHER TRACE WITH THE SAME SEQUENCE OF ACTIVITIES!!!!!
+Finally, always follow the following mandatory rules:
+NOTE, THAT YOU SHOULD PREFERABLY GENERATE THE SAME TRACE VARIANT ONLY ONCE! A TRACE VARIANT IS CONSIDERED UNIQUE IF THERE IS NO OTHER TRACE WITH THE SAME SEQUENCE OF ACTIVITIES!!!!!
+
+FOR EXTRACTING PATTERNS USE BOTH CONSPICUOUSLY FREQUENT JOINT ACTIVITIES (CORRELATIONS) AS WELL AS YOUR INTERPRETATIONS OF THE ACTIVITY LABELS.
 
 Given event log:
