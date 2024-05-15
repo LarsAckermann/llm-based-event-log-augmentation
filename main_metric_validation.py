@@ -20,8 +20,9 @@ if __name__ == '__main__':
     input_dir = r'D:\LLM_Experiments\validation\input'
     output_dir = r'D:\LLM_Experiments\validation\output'
 
-    event_logs = ['Form_Process']
-    #, 'Order_to_Cash_Process']
+    event_logs = [
+   #     'Form_Process']
+     'Order_to_Cash_Process']
 
     approaches_dir = LOCAL_APPROACHES_WORKSPACE
     with open(PBPM_APPROACHES_CONFIG_PATH, 'r') as f:

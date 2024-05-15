@@ -26,8 +26,8 @@ def run_eda_augmentation_pipeline():
     # CONFIGURABLE PARAMETERS
     training_size = 0.05
     augmentation_factor = 1.5
-    input_folder = 'data/logs/artificial/Form_Process'
-    input_file = f'{input_folder}/form_process.xes'
+    input_folder = 'data/logs/artificial/Order_to_Cash_Process'
+    input_file = f'{input_folder}/order_to_cash_process.xes'
 
     # PARAMETERS/FUNCTION CALLS YOU SHOULD NOT CHANGE
     output_folder = f'{input_folder}/{date_formatted}_train_{training_size}_eda_aug_{augmentation_factor}'
@@ -63,7 +63,7 @@ def run_eda_augmentation_pipeline():
                             DeleteReworkActivity(),
                             RandomReplacement(),
                             RandomSwap(),
-                            LoopAugmentation(max_additional_repetitions=3, duration_tolerance=0.2)
+                            LoopAugmentation(max_additional_repetitions=4, duration_tolerance=0.2)
                         ],
                         augmentation_factor=augmentation_factor,
                         allow_multiple=True,
