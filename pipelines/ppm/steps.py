@@ -251,14 +251,14 @@ class TrainStep(BasePipelineStep):
             os.makedirs(augmented_run_dir, exist_ok=True)
 
             # Create jobs and subdirectories for approaches
-            for approach in self._approaches:
-                approach_dir = os.path.join(augmented_run_dir, approach.name)
-                os.makedirs(approach_dir, exist_ok=True)
+            # for approach in self._approaches:
+            # approach_dir = os.path.join(augmented_run_dir, approach.name)
+            # os.makedirs(approach_dir, exist_ok=True)
 
-                jobs.extend(self.create_jobs(run_dir=approach_dir,
-                                             training_file_path=augmented_data_paths[augmented_run],
-                                             test_samples_file_path=test_samples_path,
-                                             full_event_log_path=full_event_log_path))
+            jobs.extend(self.create_jobs(run_dir=augmented_run_dir,
+                                         training_file_path=augmented_data_paths[augmented_run],
+                                         test_samples_file_path=test_samples_path,
+                                         full_event_log_path=full_event_log_path))
 
         executor = JobExecutor(self._job_dir, jobs, verbose=True)
         executor.run()

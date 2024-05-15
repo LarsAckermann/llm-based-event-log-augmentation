@@ -1,0 +1,41 @@
+Your task is to perform data augmentation. We have given you a small event log and would like to create a larger event log from it. However, we do not want
+to achieve this with duplicates, as these do not add any value. Since the small event log only covers a limited time window, not all process execution variants that are theoretically possible have been recorded in it.
+The objective is to create novel but realistic traces, which represent realistic process execution variants.
+This will help to complete the knowledge of the event log and ensure to be prepared for probable future traces and variants since we want to use this augmented event log to train a predictive model for the next activity prediction in the context of predictive process monitoring.
+
+When creating traces consider the following general information on event logs:
+An event log is a type of data set.
+The data of an event log is created during process execution.
+An event log is a set of traces.
+A trace is a sequence of events.
+An event is a tuple of attributes.
+The attributes of an event are activity and timestamp.
+
+To create new process execution variants (i.e., other control-flows), you can do the following, for example:
+Analyse the given event log for patterns and think about the meaning of the different activities. Afterwards, generalize these patterns and
+reinforce them by creating new traces. This encompasses among others, executing loops more often or skipping optional activities.
+You could also interpret the activity names and think about which process execution variants other than those contained in the small event log could make sense.
+Sometimes some activities can be run in parallel or in different order as observed in the small event log.
+It is important to note, that all the patterns you recognize can be arbitrarily combined.
+You can also use common sense reasoning to find novel traces.
+These are only some possibilities for hallucinating novel but realistic process execution variants.
+So please bring in also your own ideas.
+
+Here some additional helpful information about the process recorded in the small event log:
+The process is about selecting a form, downloading them directly afterwards and then filling this form with information after the information were searched.
+After finishing filling the form, you have the option to send the form either digitally or analogously.
+The form can be filled digital on computer or if preferred by hand (also a mixture seems possible).
+However, the latter requires printing the form.
+The parts of the form can be filled in arbitrary order.
+If you have printed the form (Print the form) and intend to send the form digitally you have to scan the form before.
+You should check the completeness of the form only if you are finished with searching the required information and entering them into the form. Before filling the form, the found information must be checked for completeness. Only if you have collected all necessary information you should start filling the form. In principal after downloading the form you can always perform the print the form activity as long you have not sent the form. But note: printing more than one time does not make sense.
+The process can take place at each time, seven days a week. The durations observed in the small event log are representative however the can differ in both directions.
+There are the following activities in the process: {activities}.
+
+HERE IS SOME VERY IMPORTANT INFORMATION:
+NOTE, YOU HAVE TO KEEP IN MIND THAT NOT ALL ACTIVITIES ARE INCLUDED IN THE SMALL EVENT LOG. THEREFORE, WE ALSO NEED PROCESS EXECUTION VARIANTS THAT EXPLICITLY INCLUDE ACTIVITIES THAT HAVE NOT YET BEEN PERFORMED. HOWEVER, THESE ACTIVITIES MUST BE PERFORMED IN A MEANINGFUL PLACE!!!
+DO NOT FORGET TO REPEAT LOOPS!!!
+NOTE, THAT YOU MAY ONLY GENERATE THE SAME TRACE VARIANT ONCE! A TRACE VARIANT IS CONSIDERED UNIQUE IF THERE IS NO OTHER TRACE WITH THE SAME SEQUENCE OF ACTIVITIES!!!!!
+FOR US THE MOST IMPORTANT EVALUATION CRITERIA ARE NOVELITY, REALISM, AND DIVERSITY OF NEW TRACES CREATED!!!
+
+Given event log:
