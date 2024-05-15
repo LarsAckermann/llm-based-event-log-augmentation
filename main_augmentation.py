@@ -43,87 +43,96 @@ def run_augmentation_pipeline():
     pd.set_option('display.max_rows', None)
 
     # CONFIGURABLE PARAMETERS
-    training_size = 0.01
+    training_size = 0.05
     # scarce_training_size = 0.2
     #
     # assert training_size > scarce_training_size, 'Scarce version of the training data cannot be as big as the full training split!'
 
     augmentation_factor = 1.5
-    prompt = 'prompts/order_to_cash_meta.txt'
+    prompt = 'prompts/small_test2.txt'
     output_format_spec_path = 'formatting/compact_event_chain_cot.txt'
-    input_folder = 'data/logs/artificial/Order_to_Cash_Process'
-    input_file = f'{input_folder}/order_to_cash_process.xes'
+    input_folder = 'data/logs/artificial/Form_Process'
+    input_file = f'{input_folder}/form_process.xes'
     temperature = 0.8
     top_p = -1.0
-    number_of_runs = 3
+    number_of_runs = 1
+    number_of_retries_per_run = 1
 
     # PARAMETERS/FUNCTION CALLS YOU SHOULD NOT CHANGE
     for run_idx in range(number_of_runs):
-        try:
-            date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-            output_folder = f'{input_folder}/{date_formatted}_train_{training_size}_aug_{augmentation_factor}_5runs_meta'
-            os.makedirs(output_folder)
-            logging_path = os.path.join(output_folder, 'config.json')
-            logging.basicConfig(level=logging.INFO, filename=os.path.join(output_folder, 'auto.log'))
-            format_instructions = load_prompt.load_file_content(output_format_spec_path)
+        # The following uses number of retries + 1 because the first iteration is no retry but the first attempt.
+        for attempt in range(number_of_retries_per_run + 1):
+            try:
+                date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+                output_folder = f'{input_folder}/{date_formatted}_train_{training_size}_aug_{augmentation_factor}_tabula_rasa_1'
+                if attempt > 0:
+                    output_folder = f'{output_folder}_retry_{attempt}'
+                os.makedirs(output_folder)
+                logging_path = os.path.join(output_folder, 'config.json')
+                logging.basicConfig(level=logging.INFO, filename=os.path.join(output_folder, 'auto.log'))
+                format_instructions = load_prompt.load_file_content(output_format_spec_path)
 
-            augmentation_pipeline = AugmentationPipeline(
-                [
-                    Loader(file_path=input_file),
-                    Preprocessor(),
-                    Splitter(
-                        splitter_config=SplitterConfiguration(
-                            name='time',
-                            training_size=training_size,
-                            by=TimeSortingOption.FIRST,
-                            repetitions=1,
-                            seeds=[42],
-                            folds=1
+                augmentation_pipeline = AugmentationPipeline(
+                    [
+                        Loader(file_path=input_file),
+                        Preprocessor(),
+                        Splitter(
+                            splitter_config=SplitterConfiguration(
+                                name='time',
+                                training_size=training_size,
+                                by=TimeSortingOption.FIRST,
+                                repetitions=1,
+                                seeds=[42],
+                                folds=1
+                            ),
+                            target_dir=output_folder
                         ),
-                        target_dir=output_folder
-                    ),
-                    # ScalingSubSplitter(
-                    #     splitter_config=SplitterConfiguration(
-                    #         name='time',
-                    #         training_size=scarce_training_size,
-                    #         by=TimeSortingOption.FIRST,
-                    #         repetitions=1,
-                    #         seeds=[42],
-                    #         folds=1
-                    #     ),
-                    #     target_dir='',
-                    #     scaling=training_size
-                    # ),
-                    Augmenter(
-                        augmentations=[
-                            AugmentationConfig(
-                                augmentation=ZeroShotLLMAugmentation,
-                                task_description=TaskDescription(
-                                    prompt_name=prompt,
-                                    task_instructions=load_prompt.load(prompt_path=prompt)),
-                                parser=output_parser.CompactEventChainOutputParser(
-                                    formatting_instructions=format_instructions),
-                                model_information=Models.GPT_4.value,
-                                augmentation_factor=augmentation_factor,
-                                temperature=temperature,
-                                top_p=top_p
-                            )
-                        ],
-                    ),
-                    Evaluation(evaluations_dir=output_folder,
-                               augmentation_factors=[augmentation_factor],
-                               evaluation_steps=Evaluation.get_available_evaluations(),
-                               console_only=False,
-                               process_model=None),
-                    XesWriter(target_dir=output_folder,
-                              file_name=format_train_file_name('train_aug', augmentation_factor))],
-                dry_run=False,
-                logger=ConfigLogger(storage=logging_path)
-            )
-            augmentation_pipeline.run()
-        except Exception as e:
-            print('ERROR during augmentation run!')
-            print(e)
+                        # ScalingSubSplitter(
+                        #     splitter_config=SplitterConfiguration(
+                        #         name='time',
+                        #         training_size=scarce_training_size,
+                        #         by=TimeSortingOption.FIRST,
+                        #         repetitions=1,
+                        #         seeds=[42],
+                        #         folds=1
+                        #     ),
+                        #     target_dir='',
+                        #     scaling=training_size
+                        # ),
+                        Augmenter(
+                            augmentations=[
+                                AugmentationConfig(
+                                    augmentation=ZeroShotLLMAugmentation,
+                                    task_description=TaskDescription(
+                                        prompt_name=prompt,
+                                        task_instructions=load_prompt.load(prompt_path=prompt)),
+                                    parser=output_parser.CompactEventChainOutputParser(
+                                        formatting_instructions=format_instructions),
+                                    model_information=Models.GPT_4.value,
+                                    augmentation_factor=augmentation_factor,
+                                    temperature=temperature,
+                                    top_p=top_p
+                                )
+                            ],
+                        ),
+                        Evaluation(evaluations_dir=output_folder,
+                                   augmentation_factors=[augmentation_factor],
+                                   evaluation_steps=Evaluation.get_available_evaluations(),
+                                   console_only=False,
+                                   process_model=None),
+                        XesWriter(target_dir=output_folder,
+                                  file_name=format_train_file_name('train_aug', augmentation_factor))],
+                    dry_run=False,
+                    logger=ConfigLogger(storage=logging_path)
+                )
+                augmentation_pipeline.run()
+                # Important: Do not remove the break if you keep the retry mechanism!
+                break
+            except Exception as e:
+                # If retries are > 0 then
+                print('ERROR during augmentation run!')
+                print(e)
+                continue
 
 
 def format_train_file_name(file_basename: str, aug_factor: float):
