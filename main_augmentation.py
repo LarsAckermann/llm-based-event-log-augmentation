@@ -51,7 +51,7 @@ def run_augmentation_pipeline():
 
     augmentation_factor = 1.5
     prompt = 'prompts/best_performer_only_unique_traces.txt'
-    output_format_spec_path = 'formatting/compact_event_chain.txt'
+    output_format_spec_path = 'formatting/compact_event_chain_cot.txt'
     input_folder = 'data/logs/artificial/Form_Process'
     input_file = f'{input_folder}/form_process.xes'
     temperature = 0.8
@@ -99,7 +99,7 @@ def run_augmentation_pipeline():
                             prompt_name=prompt,
                             task_instructions=load_prompt.load(prompt_path=prompt)),
                         parser=output_parser.CompactEventChainOutputParser(formatting_instructions=format_instructions),
-                        model_information=Models.GPT_4.value,
+                        model_information=Models.GPT_4o.value,
                         augmentation_factor=augmentation_factor,
                         temperature=temperature,
                         top_p=top_p
