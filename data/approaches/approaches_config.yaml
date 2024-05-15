@@ -46,6 +46,59 @@ tax:
     patience: 10
     prediction_size: 3
 
+random-forest:
+  name: RandomForest
+  env_name: pbpm-shallow-models
+  dir: pbpm-shallow-models/main.py
+  hyperparameter:
+    algorithm: rf
+
+decision-tree:
+  name: DecisionTree
+  env_name: pbpm-shallow-models
+  dir: pbpm-shallow-models/main.py
+  hyperparameter:
+    algorithm: dt
+
+kn-neighbors:
+  name: KNeighbors
+  env_name: pbpm-shallow-models
+  dir: pbpm-shallow-models/main.py
+  hyperparameter:
+    algorithm: knn
+
+support-vector-machine:
+  name: SVM
+  env_name: pbpm-shallow-models
+  dir: pbpm-shallow-models/main.py
+  hyperparameter:
+    algorithm: svm
+
+logistic-regression:
+  name: LogisticRegression
+  env_name: pbpm-shallow-models
+  dir: pbpm-shallow-models/main.py
+  hyperparameter:
+    algorithm: lr
+
+gaussian-nb:
+  name: GaussianNB
+  env_name: pbpm-shallow-models
+  dir: pbpm-shallow-models/main.py
+  hyperparameter:
+    algorithm: nb
+
+xgboost:
+  name: XGBoost
+  env_name: pbpm-shallow-models
+  dir: pbpm-shallow-models/main.py
+  hyperparameter:
+    algorithm: xgb
+
+
+
+
+
 #camargo:
 #  name: Camargo
 #  env_name: camargo
