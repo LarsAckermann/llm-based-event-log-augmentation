@@ -51,7 +51,8 @@ class Augmentation(abc.ABC):
 
     def compose_chat(self, task_description: TaskDescription) -> RunnableSerializable[dict[str, Any], DataFrame]:
         context_message = llm_input_output.create_system_message(task_description=task_description,
-                                                                 activities=self._activities)
+                                                                 activities=self._activities,
+                                                                 event_log=self._event_log)
         print(
             f'System message\'s number of tokens: {self._model.get_num_tokens_from_messages([context_message])}')
 
@@ -102,7 +103,7 @@ class Augmentation(abc.ABC):
 
     def get_input_message(self, input_trace: pd.DataFrame, number_of_output_traces: int,
                           continuation: bool) -> lc_c_messages.BaseMessage:
-        input_trace_for_llm = input_formatter.format_trace(input_trace, 0.0)
+        input_trace_for_llm = input_formatter.format_trace(0, input_trace, 0.0)
 
         if continuation:
             return llm_input_output.create_continuation_input_message_prompt(

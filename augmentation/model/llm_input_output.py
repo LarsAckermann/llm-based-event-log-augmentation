@@ -30,7 +30,7 @@ class TaskDescription:
         # assert '{resources}' in sys_prompt, 'Placeholder "resources" missing!'
 
 
-def create_system_message(task_description: TaskDescription, activities: typing.Set[str]) -> lc_c_messages.BaseMessage:
+def create_system_message(task_description: TaskDescription, activities: typing.Set[str], event_log) -> lc_c_messages.BaseMessage:
     system_message_prompt_template = lc_prompts.SystemMessagePromptTemplate.from_template(
         template=task_description.task_instructions.task_prompt,
         input_variables=['activities'])
@@ -80,7 +80,7 @@ def create_input_message_prompt_with_format_instructions(parser: lc_schema.BaseO
                                             format_instructions=parser.get_format_instructions())
     else:
         input_prompt_template = lc_prompts.HumanMessagePromptTemplate.from_template(
-            '{format_instructions}\nNow generate exactly {amount} traces!',
+            '{format_instructions}\nNow generate exactly {amount} traces not yet seen in the log!',
             input_variables=['format_instructions', 'amount'],
             partial_variables={
                 'format_instructions':
@@ -115,7 +115,7 @@ def create_continuation_input_message_prompt(input_trace: str,
         return input_prompt_template.format(input=input_trace, amount=number_of_traces_to_generate)
     else:
         input_prompt_template = lc_prompts.HumanMessagePromptTemplate.from_template(
-            'Generate {amount} more traces!',
+            'Generate {amount} more traces not yet in the log!',
             input_variables=['amount'])
         return input_prompt_template.format(amount=number_of_traces_to_generate)
 

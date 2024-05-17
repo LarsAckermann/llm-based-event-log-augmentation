@@ -49,7 +49,7 @@ def run_augmentation_pipeline():
     # assert training_size > scarce_training_size, 'Scarce version of the training data cannot be as big as the full training split!'
 
     augmentation_factor = 1.5
-    prompt = 'prompts/small_test2.txt'
+    prompt = 'prompts/champions/form_process/prompt_meta_tmp_0_8_top_p_-1_0_08_05_2024.txt'
     output_format_spec_path = 'formatting/compact_event_chain_cot.txt'
     input_folder = 'data/logs/artificial/Form_Process'
     input_file = f'{input_folder}/form_process.xes'
@@ -62,9 +62,9 @@ def run_augmentation_pipeline():
     for run_idx in range(number_of_runs):
         # The following uses number of retries + 1 because the first iteration is no retry but the first attempt.
         for attempt in range(number_of_retries_per_run + 1):
-            try:
+            # try:
                 date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-                output_folder = f'{input_folder}/{date_formatted}_train_{training_size}_aug_{augmentation_factor}_tabula_rasa_1'
+                output_folder = f'{input_folder}/{date_formatted}_train_{training_size}_aug_{augmentation_factor}_reproduce'
                 if attempt > 0:
                     output_folder = f'{output_folder}_retry_{attempt}'
                 os.makedirs(output_folder)
@@ -128,11 +128,11 @@ def run_augmentation_pipeline():
                 augmentation_pipeline.run()
                 # Important: Do not remove the break if you keep the retry mechanism!
                 break
-            except Exception as e:
-                # If retries are > 0 then
-                print('ERROR during augmentation run!')
-                print(e)
-                continue
+            # except Exception as e:
+            #     # If retries are > 0 then
+            #     print('ERROR during augmentation run!')
+            #     print(e)
+            #     continue
 
 
 def format_train_file_name(file_basename: str, aug_factor: float):
