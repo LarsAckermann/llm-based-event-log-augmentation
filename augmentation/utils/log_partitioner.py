@@ -100,7 +100,7 @@ class OutputPartitioner(Partitioner):
 class InputPartitioner(Partitioner):
 
     @staticmethod
-    def partition_log_reading(model_information: ModelInformation, model: ChatOpenAI, event_data: pd.DataFrame):
+    def early_failing_log_reading(model_information: ModelInformation, model: ChatOpenAI, event_data: pd.DataFrame):
         """
         Partitions a given log into a set of messages depending on the maximum number of tokens per message. Takes into
         account a safety buffer of 5%, since models often add additional tokens to each message
@@ -114,7 +114,7 @@ class InputPartitioner(Partitioner):
         log_as_traces = event_log_utils.get_traces(event_log=event_data)
         overall_tokens = 0
         current_message_content = []
-        messages = []
+        encoded_event_log = ''
         for index, (case_id, trace) in enumerate(log_as_traces):
             formatted_trace = input_formatter.format_trace(index=index, trace=trace, masking_probability=.0)
             expected_number_of_tokens = InputPartitioner.determine_number_of_tokens(content=formatted_trace,
@@ -127,11 +127,11 @@ class InputPartitioner(Partitioner):
 
         # If there is something
         if len(current_message_content) > 0:
-            messages.append(input_formatter.join_formatted_traces(current_message_content))
+            encoded_event_log = input_formatter.join_formatted_traces(current_message_content)
 
         assert overall_tokens * CONTEXT_SIZE_SAFETY_BUFFER_FACTOR < model_information.max_context_size, \
             f"""Event log exceeds maximum context window 
         size of model {model_information.model_name} (context window: {model_information.max_context_size}, 
         number of log tokens: {overall_tokens})"""
 
-        return messages
+        return encoded_event_log

@@ -1,0 +1,39 @@
+Here is an exemplary input, which is very similar to the expected output (the only difference is the index number and the colon at the beginning, which is not present in the output):
+0: "Apply for trip"|"2010-10-08 21:07:28" > "Check application"|"2010-10-08 21:33:23" > "Improve application"|"2010-10-08 22:13:09" > "Approve application"|"2010-10-08 22:34:49" > "Book flight"|"2010-10-08 23:10:35" > "Book accommodation"|"2010-10-08 23:17:44"
+1: "Apply for trip"|"2010-10-12 19:23:02" > "Check application"|"2010-10-12 19:24:00" > "Improve application"|"2010-10-12 20:04:17" > "Check application"|"2010-10-12 20:08:44" > "Improve application"|"2010-10-12 20:12:44" > "Approve application"|"2010-10-13 08:10:17" > "Book flight"|"2010-10-13 16:55:03"
+2: "Apply for trip"|"2010-10-13 18:10:02" > "Check application"|"2010-10-13 19:09:50" > "Improve application"|"2010-10-13 20:28:47" > "Approve application"|"2010-10-14 09:49:05" > "Book accommodation"|"2010-10-15 10:51:00" > "Book flight"|"2010-10-15 12:01:28"
+
+The output should be formatted as a string following the schema below.
+First, write generate your intermediate results. Before generating the actual results, i.e. traces, insert the following unique separator on a new line (without the quotation marks): "# RESULT #".
+Then, write all traces line by line (separator: \n) Each trace consists of events, separated by >, each event consists of
+attributes, separated by|and enclosed in ".
+The first attribute is the Activity, describing what was done in this event. The second attribute is the Timestamp, that describes when the event was triggered.
+Remember that the difference between the timestamps of two consecutive events represents the duration of the activity described in the first event.
+It is essential that you generate exactly the specified number of traces. Do not generate anything else but traces after the "# RESULT # " separator!!!
+DO NOT PREFIX YOUR GENERATED TRACES WITH AN INDEX LIKE IN THE INPUT!
+
+Given the exemplary input above, an example of a valid output consisting of several unique traces is given below. Note that based on the extracted patterns it would be possible to generate even more unique valid traces.
+
+# Extracted patterns
+LOOP: (Improve application, Check application)
+PARALLEL EXECUTION: (Book flight, Book accommodation)
+SKIP LOGIC: (Book accommodation)
+SKIP LOGIC: (Improve application)
+
+# Operations to apply
+Insert (trace 0): (Check application, Improve application)
+Swap (trace 0): (Book flight, Book accommodation)
+Delete (trace 2): (Book accommodation)
+Delete (trace 1): (Improve Application)
+
+
+# RESULT #
+"Apply for trip"|"2010-10-08 21:08:17" > "Check application"|"2010-10-08 21:31:13" > "Improve application"|"2010-10-08 22:10:01" > "Check application"|"2010-10-08 22:13:50" > "Improve application"|"2010-10-08 22:15:18" > "Approve application"|"2010-10-08 22:19:08" > "Book flight"|"2010-10-08 23:00:48" > "Book accommodation"|"2010-10-08 23:05:05"
+
+"Apply for trip"|"2010-10-08 21:05:17" > "Check application"|"2010-10-08 21:28:13" > "Improve application"|"2010-10-08 22:10:44" > "Approve application"|"2010-10-08 22:18:10" > "Book accommodation"|"2010-10-08 23:05:48" > "Book flight"|"2010-10-08 23:09:05"
+
+"Apply for trip"|"2010-10-08 21:09:17" > "Check application"|"2010-10-08 21:32:13" > "Improve application"|"2010-10-08 22:11:01" > "Check application"|"2010-10-08 22:14:50" > "Improve application"|"2010-10-08 22:16:18" > "Approve application"|"2010-10-08 22:20:08" > "Book accommodation"|"2010-10-08 23:01:48" > "Book flight"|"2010-10-08 23:06:05"
+
+"Apply for trip"|"2010-10-10 19:12:02" > "Check application"|"2010-10-10 19:18:00" > "Improve application"|"2010-10-10 20:01:11" > "Check application"|"2010-10-10 20:05:10" > "Improve application"|"2010-10-10 20:10:36" > "Approve application"|"2010-10-11 07:48:37" > "Book flight"|"2010-10-11 12:10:01"
+
+"Apply for trip"|"2010-10-11 19:23:02" > "Check application"|"2010-10-11 19:24:00" > "Improve application"|"2010-10-11 20:04:17" > "Check application"|"2010-10-11 20:08:44" > "Approve application"|"2010-10-12 08:10:17" > "Book flight"|"2010-10-12 16:55:03"
