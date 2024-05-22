@@ -55,7 +55,7 @@ def run_augmentation_pipeline():
     input_file = f'{input_folder}/form_processNew.xes'
     temperature = 0.8
     top_p = -1.0
-    number_of_runs = 4
+    number_of_runs = 1
     number_of_retries_per_run = 1
 
     # PARAMETERS/FUNCTION CALLS YOU SHOULD NOT CHANGE
