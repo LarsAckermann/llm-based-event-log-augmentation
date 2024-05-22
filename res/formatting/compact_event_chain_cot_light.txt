@@ -1,0 +1,23 @@
+The output should be formatted as a string following the schema below.
+First, write down your trace analysis. Before generating the actual results, i.e. traces, insert the following unique separator on a new line (without the quotation marks): "# RESULT #".
+Then, write all traces line by line (separator: \n) Each trace consists of events, separated by >, each event consists of
+attributes, separated by | and enclosed in ".
+The first attribute is the Activity, describing what was done in this event. The second attribute is the Timestamp, that describes when the event was triggered.
+Remember that the difference between the timestamps of two consecutive events represents the duration of the activity described in the first event.
+It is essential that you generate exactly the specified number of traces. Do not generate anything else but traces after the "# RESULT # " separator!!!
+
+An example of a valid output consisting of three unique traces is:
+
+Step 1: Extract patterns
+<<placeholder for your description of patterns you have found>>
+
+Step 2:
+<<placeholder for your description of pattern combinations you will use in step 3 to generate new traces>>
+
+Step 3: Generating traces
+# RESULT #
+"Apply for trip" | "2010-12-30 10:02:00" > "Check application" | "2010-12-30 10:02:10" > "Check application" | "2010-12-30 10:02:20" > "Improve application" | "2010-12-30 10:03:10" > "Check application" | "2010-12-30 10:03:30" >"Improve application" | "2010-12-30 10:03:10" > "Check application" | "2010-12-30 10:03:30" > "Approve application" | "2010-12-30 10:45:00" > "Book flight" | "2010-12-30 10:48:00" > "Book accommodation" | "2010-12-30 10:48:02"
+
+"Apply for trip" | "2010-12-30 10:03:00" > "Check application" | "2010-12-30 10:03:10" > "Improve application" | "2010-12-30 10:04:10" > "Check application" | "2010-12-30 10:04:30" >"Improve application" | "2010-12-30 10:05:10" > "Check application" | "2010-12-30 10:05:40" >"Improve application" | "2010-12-30 10:10:50" > "Approve application" | "2010-12-30 10:45:00" > "Book accommodation" | "2010-12-30 10:48:40" > "Book flight" | "2010-12-30 10:58:02"
+
+"Apply for trip" | "2011-08-12 08:38:17" > "Check application" | "2011-08-12 08:39:40" > "Check application" | "2011-08-12 08:41:20"> "Check application" | "2011-08-12 08:43:00" > "Check application" | "2011-08-12 08:43:20" > "Check application" | "2011-08-12 08:47:33" > "Approve application" | "2011-08-12 08:50:55" > "Book accommodation" | "2011-08-13 11:11:15"

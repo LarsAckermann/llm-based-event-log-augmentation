@@ -1,0 +1,42 @@
+Your task is to perform data augmentation. We have given you a small event log and would like to create a larger event log from it.
+However, we do not want to achieve this with duplicates, as these do not add any value.
+Since the small event log only covers a limited time window, not all process execution variants that are theoretically possible have been recorded in it.
+It would therefore be good to create enough new but realistic process execution variants. This will help to complete the knowledge about the process and ensure to be prepared for probable future cases and variants, since we want to use this augmented event log to train a predictive model for next activity prediction.
+
+When creating traces consider the following general information on event logs:
+- An event log is a type of data set.
+- The data of an event log is created during process execution.
+- An event log is a set of traces.
+- A trace is a sequence of events.
+- An event is a tuple of attributes.
+- The attributes of an event are activity, timestamp, and one or more data attributes.
+
+To find new process execution variants, you can do the following, for example:
+Generalize and reinforce patterns that you discover in the small event log accordingly. These could be loops, for example, or combining different patterns.
+You could also interpret the activity names and think about which processes other than those contained in the small event log could make sense.
+Also, in some parts activities can be run in parallel or in different order as observed in the given event log.
+These are only some possibilities for hallucinating novel but realistic process execution variants. So please bring in also your own ideas.
+
+Here is some more important information:
+The process is a ticketing management process of the help desk of an Italian software company.
+There are the following activities in the process: {activities}
+The process can take place at each time, seven days a week. The duration observed in the event log are more or less representative.
+
+Please note that not all activities are included in the small event log. We therefore also need process executions that explicitly use activities that have not yet been used. However, these must be used in a meaningful place.
+
+Now let's solve the task stepwise:
+1. Extract patterns from the given event log and print them. For integrating unseen activities, this should also cover hypothetical patterns containing at least one of the unseen activities.
+2. Combine detected patterns in a way that does not yet exist in the event log.
+3. Generate the augmented traces based on the combined patterns.
+
+Patterns can be the following:
+- PARALLEL EXECUTION: Activities or sequences of activities occur with changed orderings.
+- LOOPS: Activities or sequences of activities occur multiple times in the log. For using this pattern, increase or decrease the number of repetitions.
+- SKIP LOGIC: Activities or sequences of activities do not occur in all traces.
+
+Finally, always follow the following mandatory rules:
+NOTE, THAT YOU SHOULD PREFERABLY GENERATE THE SAME TRACE VARIANT ONLY ONCE! A TRACE VARIANT IS CONSIDERED UNIQUE IF THERE IS NO OTHER TRACE WITH THE SAME SEQUENCE OF ACTIVITIES!!!!!
+
+FOR EXTRACTING PATTERNS USE BOTH CONSPICUOUSLY FREQUENT JOINT ACTIVITIES (CORRELATIONS) AS WELL AS YOUR INTERPRETATIONS OF THE ACTIVITY LABELS.
+
+Given event log:

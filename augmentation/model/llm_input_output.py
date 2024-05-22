@@ -4,13 +4,14 @@ import typing
 import langchain.prompts as lc_prompts
 import langchain_core.messages as lc_c_messages
 import pandas as pd
-from langchain import schema as lc_schema
 from langchain_community.chat_models import ChatOpenAI
-from langchain_core.messages import HumanMessage, AIMessage
+import langchain.memory as lc_memory
 
 from augmentation.experiment.ll_models import ModelInformation
-from augmentation.experiment.prompts import ProvideInputPrompts, TaskInitAndRefreshPrompt
-from augmentation.utils.log_partitioner import InputPartitioner
+from augmentation.experiment.prompts import TaskInitAndRefreshPrompt
+from augmentation.utils import input_formatter
+from augmentation.utils.log_partitioner import InputPartitioner, CONTEXT_SIZE_SAFETY_BUFFER_FACTOR
+from utils import event_log_utils
 
 
 @dataclasses.dataclass
@@ -27,16 +28,48 @@ class TaskDescription:
         d: lc_c_messages.BaseMessage
         assert sys_prompt, '"task_description" must not be empty or null"'
         assert '{activities}' in sys_prompt, 'Placeholder "activities" missing!'
+        assert '{traces}' in sys_prompt, 'Placeholder "traces" missing!'
+        assert '{amount}' in sys_prompt, 'Placeholder "amount" missing!'
         # assert '{resources}' in sys_prompt, 'Placeholder "resources" missing!'
 
 
-def create_system_message(task_description: TaskDescription, activities: typing.Set[str]) -> lc_c_messages.BaseMessage:
+def encode_event_log(event_log: pd.DataFrame, model: ChatOpenAI, model_information: ModelInformation) -> str:
+    if event_log.empty:
+        return ''
+
+    log_as_traces = event_log_utils.get_traces(event_log=event_log)
+    overall_tokens = 0
+    current_message_content = []
+    for index, (case_id, trace) in enumerate(log_as_traces):
+        formatted_trace = input_formatter.format_trace(index=index, trace=trace, masking_probability=.0)
+        expected_number_of_tokens = InputPartitioner.determine_number_of_tokens(content=formatted_trace,
+                                                                                model=model)
+        overall_tokens += expected_number_of_tokens
+        current_message_content.append(formatted_trace)
+
+    print(
+        f'Number of event log tokens: {overall_tokens} ')
+
+    assert overall_tokens * CONTEXT_SIZE_SAFETY_BUFFER_FACTOR < model_information.max_context_size, \
+        f"""Event log exceeds maximum context window 
+            size of model {model_information.model_name} (context window: {model_information.max_context_size}, 
+            number of log tokens: {overall_tokens})"""
+
+    return input_formatter.join_formatted_traces(current_message_content)
+
+
+def create_system_message(task_description: TaskDescription, format_instructions: str, activities: typing.Set[str],
+                          event_log, model: ChatOpenAI, number_of_traces_to_generate_in_first_iteration: int,
+                          model_information: ModelInformation) -> lc_c_messages.BaseMessage:
     system_message_prompt_template = lc_prompts.SystemMessagePromptTemplate.from_template(
         template=task_description.task_instructions.task_prompt,
-        input_variables=['activities'])
+        input_variables=['activities', 'format', 'traces', 'amount'])
 
     system_message = system_message_prompt_template.format(
         activities=activities,
+        traces=encode_event_log(event_log=event_log, model=model, model_information=model_information),
+        format=format_instructions,
+        amount=number_of_traces_to_generate_in_first_iteration
         # TODO: This should be refactored. It should be possible to select event payload fields in augmentation config.
         # resources=resources
     )
@@ -45,99 +78,61 @@ def create_system_message(task_description: TaskDescription, activities: typing.
     return system_message
 
 
-def create_event_log_messages(event_log: pd.DataFrame, model: ChatOpenAI, model_information: ModelInformation) \
-        -> list[tuple[HumanMessage, AIMessage]]:
-    partitioned_log = InputPartitioner.partition_log_reading(model_information=model_information, event_data=event_log,
-                                                             model=model)
-    return generate_log_input_message_pairs(partitioned_log=partitioned_log)
+def create_event_log_message_content(event_log: pd.DataFrame, model: ChatOpenAI,
+                                     model_information: ModelInformation) -> str:
+    return InputPartitioner.early_failing_log_reading(model_information=model_information, event_data=event_log,
+                                                      model=model)
 
 
 def create_input_placeholder_message() -> typing.Tuple[str, str]:
     return 'human', '{command}'
 
 
-def create_input_message_prompt_with_format_instructions(parser: lc_schema.BaseOutputParser,
-                                                         number_of_traces_to_generate: int,
-                                                         input_trace: str | None = None) \
+def create_intial_input_message_prompt(number_of_traces_to_generate: int,
+                                       event_log_as_string: str = None,
+                                       input_trace: str | None = None) \
         -> lc_c_messages.BaseMessage:
     """
-    Generates an input message that continues a previously started generation chain. Only use when already started
-    a conversation with output format instructions (see create_input_message_prompt_template_with_format_instructions).
-    :param parser: Parser for transforming model output to defined data structure.
+    Generates an input message starts a generation chain.
+    :param event_log_as_string: The traces that are going to be augmented.
     :param input_trace: An optional prefix to complete via augmentation.
     :param number_of_traces_to_generate: Number of traces aka size of the output.
-    :return: An input message for continuing a previously started generation chain.
+    :return: An input message for starting a generation chain.
     """
 
     if input_trace:
         input_prompt_template = lc_prompts.HumanMessagePromptTemplate.from_template(
-            '{format_instructions}\nNow generate exactly {amount} traces for the following input:\n{input}',
-            input_variables=['format_instructions', 'input', 'amount'],
-            partial_variables={
-                'format_instructions':
-                    parser.get_format_instructions()})
+            template='Given event log:\n{traces}\nNow generate exactly {amount} traces for the following input:\n{input}',
+            input_variables=['traces', 'input', 'amount'])
         return input_prompt_template.format(input=input_trace, amount=number_of_traces_to_generate,
-                                            format_instructions=parser.get_format_instructions())
+                                            traces=event_log_as_string)
     else:
         input_prompt_template = lc_prompts.HumanMessagePromptTemplate.from_template(
-            '{format_instructions}\nNow generate exactly {amount} traces not yet seen in the log!',
-            input_variables=['format_instructions', 'amount'],
-            partial_variables={
-                'format_instructions':
-                    parser.get_format_instructions()})
+            template='Given event log:\n{traces}\nNow generate exactly {amount} traces not yet seen in the log!',
+            input_variables=['traces', 'amount'])
+
         return input_prompt_template.format(amount=number_of_traces_to_generate,
-                                            format_instructions=parser.get_format_instructions())
+                                            traces=event_log_as_string)
 
 
-def create_refreshing_input_message_prompt_with_format_instructions(refreshing_instructions: str,
-                                                                    number_of_traces_to_generate: int,
-                                                                    parser: lc_schema.BaseOutputParser,
-                                                                    input_trace: str | None = None):
-    refreshing_message = create_input_message_prompt_with_format_instructions(parser=parser, input_trace=input_trace,
-                                                                              number_of_traces_to_generate=number_of_traces_to_generate)
-    refreshing_message.content = f'{refreshing_instructions}\n{refreshing_message.content}'
-    return refreshing_message
-
-
-def create_continuation_input_message_prompt(input_trace: str,
-                                             number_of_traces_to_generate: int) -> lc_c_messages.BaseMessage:
+def create_continuation_input_message_prompt(number_of_traces_to_generate: int,
+                                             input_trace: str | None = None) \
+        -> lc_c_messages.BaseMessage:
     """
-    Generates an input message that continues a previously started generation chain. Only use when already started
+    Generates an input message continues a previously started generation chain. Only use when already started
     a conversation with output format instructions (see create_input_message_prompt_template_with_format_instructions).
     :param input_trace: An optional prefix to complete via augmentation.
     :param number_of_traces_to_generate: Number of traces aka size of the output.
     :return: An input message for continuing a previously started generation chain.
     """
+
     if input_trace:
         input_prompt_template = lc_prompts.HumanMessagePromptTemplate.from_template(
-            'Generate {amount} traces for the following input:\n{input}',
+            template='Now generate exactly {amount} traces for the following input:\n{input}',
             input_variables=['input', 'amount'])
         return input_prompt_template.format(input=input_trace, amount=number_of_traces_to_generate)
     else:
         input_prompt_template = lc_prompts.HumanMessagePromptTemplate.from_template(
-            'Generate {amount} more traces not yet in the log!',
-            input_variables=['amount'])
+            template='Now generate exactly {amount} traces not yet seen in the log!', input_variables=['amount'])
+
         return input_prompt_template.format(amount=number_of_traces_to_generate)
-
-
-def generate_log_input_message_pairs(partitioned_log: typing.List[str]) -> typing.List[
-    typing.Tuple[lc_c_messages.HumanMessage, lc_c_messages.AIMessage]]:
-    assert len(partitioned_log) > 0, 'Cannot process an empty log!'
-
-    message_pairs = [
-
-    ]
-    for idx, log_partition in enumerate(partitioned_log):
-        if idx == 0:
-            message_pairs.append(
-                (lc_c_messages.HumanMessage(content=ProvideInputPrompts.START_LOADING_EVENT_LOG.value),
-                 lc_c_messages.AIMessage(content=log_partition)
-                 ))
-        else:
-            message_pairs.append((
-                lc_c_messages.HumanMessage(content=ProvideInputPrompts.CONTINUE_LOADING_EVENT_LOG.value),
-                lc_c_messages.AIMessage(content=log_partition)
-            ))
-    lc_c_messages.HumanMessage(content=ProvideInputPrompts.CONTINUE_LOADING_EVENT_LOG.value),
-    lc_c_messages.AIMessage(content=ProvideInputPrompts.DONE_LOADING_EVENT_LOG.value)
-    return message_pairs

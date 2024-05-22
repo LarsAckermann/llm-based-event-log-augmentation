@@ -13,8 +13,8 @@ EVENT_SEPARATOR = ' > '
 # FORMAT A LOG AS STRING:
 def format_event_log(event_log: pd.DataFrame, masking_probability=.0) -> str:
     traces = []
-    for case_id, trace in event_log_utils.get_traces(event_log):
-        traces.append(format_trace(trace, masking_probability))
+    for index, case_id, trace in enumerate(event_log_utils.get_traces(event_log)):
+        traces.append(format_trace(index, trace, masking_probability))
     return join_formatted_traces(traces=traces)
 
 
@@ -22,12 +22,12 @@ def join_formatted_traces(traces: typing.List[str]) -> str:
     return TRACE_SEPARATOR.join(traces)
 
 
-def format_trace(trace: pd.DataFrame, masking_probability=.0) -> str:
+def format_trace(index: int, trace: pd.DataFrame, masking_probability=.0) -> str:
     formatted_events = []
-    for event in trace.iterrows():
-        formatted_event = format_event(event[1], masking_probability)
+    for pos, event in trace.iterrows():
+        formatted_event = format_event(event, masking_probability)
         formatted_events.append(formatted_event)
-    return ' > '.join(formatted_events)
+    return f'{" > ".join(formatted_events)}'
 
 
 def format_event(event: pd.Series, masking_probability=.0) -> str:
