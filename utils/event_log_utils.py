@@ -244,6 +244,33 @@ def get_variants(event_log: pd.DataFrame):
     return set(variants)
 
 
+def remove_duplicates(variants: typing.List[typing.List[str]]) -> typing.List[typing.List[str]]:
+    seen = set()
+    unique_list_of_lists = []
+
+    for sublist in variants:
+        sublist_tuple = tuple(sublist)
+        if sublist_tuple not in seen:
+            seen.add(sublist_tuple)
+            unique_list_of_lists.append(sublist)
+
+    return unique_list_of_lists
+
+
+def get_variants_as_list(event_log: pd.DataFrame):
+    df = event_log.copy()
+    df_trace_idx = df.groupby('case:concept:name').cumcount()
+    df['@@index_in_trace'] = df_trace_idx
+
+    variants = []
+    df = df.sort_values(['case:concept:name', '@@index_in_trace']).groupby('case:concept:name')
+    for groupName, df_group in df:
+        variant = [event['concept:name'] for _, event in df_group.iterrows()]
+        variants.append(variant)
+
+    return remove_duplicates(variants)
+
+
 def filter_by_cases(event_log: pd.DataFrame, case_ids: typing.List[str]):
     df = event_log.loc[event_log['case:concept:name'].isin(case_ids)]
     return df
