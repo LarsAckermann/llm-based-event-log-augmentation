@@ -49,10 +49,10 @@ def run_augmentation_pipeline():
     # assert training_size > scarce_training_size, 'Scarce version of the training data cannot be as big as the full training split!'
 
     augmentation_factor = 1.5
-    prompt = 'prompts/champions/form_process/prompt_lars_tmp_0_8_top_p_-1_0_22_05_2024.txt'
+    prompt = 'prompts/champions/helpdesk/prompt_lars_tmp_0_8_top_p_-1_0_23_05_2024.txt'
     output_format_spec_path = 'formatting/compact_event_chain_cot_light.txt'
-    input_folder = 'data/logs/artificial/Form_Process'
-    input_file = f'{input_folder}/form_processNew.xes'
+    input_folder = 'data/logs/reallife/Helpdesk'
+    input_file = f'{input_folder}/preprocessed.xes'
     temperature = 0.8
     top_p = -1.0
     number_of_runs = 1
