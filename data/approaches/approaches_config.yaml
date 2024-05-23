@@ -46,6 +46,17 @@ tax:
     patience: 10
     prediction_size: 3
 
+taymouri:
+  name: Taymouri
+  env_name: GanPredictiveMonitoring
+  dir: pbpm-gan/main.py
+  hyperparameter:
+    task: next_activity_time
+    epochs: 25
+    batch_size: 5
+    learning_rate: 0.0002
+    gpu: 0
+
 random-forest:
   name: RandomForest
   env_name: pbpm-shallow-models
