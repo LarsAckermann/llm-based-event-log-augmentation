@@ -1,8 +1,10 @@
 import pandas as pd
 from abc import ABC, abstractmethod
 
+from metrics.data.abstract_metric import AbstractMetric
 
-class AbstractDataMetric(ABC):
+
+class AbstractDataMetric(AbstractMetric):
     """
     Abstract base class for data metrics.
     """
@@ -19,17 +21,6 @@ class AbstractDataMetric(ABC):
 
         Returns:
             float: The calculated metric.
-        """
-        pass
-
-    @staticmethod
-    @abstractmethod
-    def get_name() -> str:
-        """
-        Get the name of the metric.
-
-        Returns:
-            str: The name of the metric.
         """
         pass
 

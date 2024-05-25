@@ -1,8 +1,10 @@
 import pandas as pd
-from abc import ABC, abstractmethod
+from abc import abstractmethod
+
+from metrics.data.abstract_metric import AbstractMetric
 
 
-class AbstractPBPMMetric(ABC):
+class AbstractPBPMMetric(AbstractMetric):
     """
     Abstract base class for predictive business process monitoring.
     """
@@ -19,16 +21,5 @@ class AbstractPBPMMetric(ABC):
 
         Returns:
             float: The calculated metric.
-        """
-        pass
-
-    @staticmethod
-    @abstractmethod
-    def get_name() -> str:
-        """
-        Get the name of the metric.
-
-        Returns:
-            str: The name of the metric.
         """
         pass

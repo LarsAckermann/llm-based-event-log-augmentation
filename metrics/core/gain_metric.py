@@ -1,9 +1,11 @@
-from metrics.data.data_metric import AbstractDataMetric
+import typing
+
+from metrics.data.abstract_metric import AbstractMetric
 
 
-class GainMetric:
+class GainMetric(AbstractMetric):
 
-    def __init__(self, metric: AbstractDataMetric):
+    def __init__(self, metric: typing.Type[AbstractMetric]):
         self._metric = metric
 
     def calculate(self, new: float, before: float) -> float:
