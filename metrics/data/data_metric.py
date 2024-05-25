@@ -1,7 +1,4 @@
-import numpy as np
 import pandas as pd
-import pm4py
-import typing
 from abc import ABC, abstractmethod
 
 
@@ -37,6 +34,3 @@ class BaseDataMetric(ABC):
             str: The name of the metric.
         """
         pass
-
-
-
