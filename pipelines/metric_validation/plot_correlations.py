@@ -6,14 +6,12 @@ import re
 import seaborn as sns
 import matplotlib.pyplot as plt
 import pm4py
-import scipy as sp
 
-from metrics.prefix_suffix_similarity import PrefixSuffixMetric
-from metrics.prefix_suffix_similarity_gain import PrefixSuffixGainMetric
-from metrics.trace_recall import TraceRecall
+from metrics.data.prefix_suffix_metrics.prefix_suffix_similarity_gain import PrefixSuffixGainMetric
+from metrics.data.trace_variant_metrics.trace_recall import TraceRecall
 from scipy.stats import pearsonr
 from evaluation import evaluation
-from metrics.trace_variants_gain import TraceVariantsGain
+from metrics.data.trace_variant_metrics.trace_variants_gain import TraceVariantsGain
 
 
 def get_augmented_files_from_directory(directory: str) -> typing.List[str]:

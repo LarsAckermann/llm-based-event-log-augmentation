@@ -1,9 +1,9 @@
 import pm4py
 
-from metrics.levenshtein_distance import LevenstheinSimilarityMetric
-from metrics.partial_conformance import DfgDataMetric
-from metrics.prefix_suffix_similarity import PrefixSuffixMetric
-from metrics.trace_recall import TraceRecall
+from metrics.data.edit_metrics.levenshtein_distance import LevenstheinSimilarityMetric
+from metrics.data.replay_metrics.partial_conformance import DfgDataMetric
+from metrics.data.prefix_suffix_metrics.prefix_suffix_similarity import PrefixSuffixMetric
+from metrics.data.trace_variant_metrics.trace_recall import TraceRecall
 
 
 def calculate_f1_score(precision: float, recall: float) -> float:
