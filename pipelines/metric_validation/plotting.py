@@ -13,9 +13,9 @@ from evaluation import evaluation
 #PROMPTS = ['meta', 'lars', 'sven', 'eda']
 #APPROACHES = ['Tax', 'Theis', 'Buksh', 'Pasquadibisceglie']
 
-OUTPUT_DIR = r'D:\LLM_Experiments\validation\output'
-PROMPTS = ['meta', 'lars', 'eda']
-APPROACHES = ['Tax', 'Theis', 'Buksh', 'Pasquadibisceglie']
+OUTPUT_DIR = r'D:\LLM_Experiments\cot\output'
+PROMPTS = ['meta', 'lars', 'eda', 'cot']
+APPROACHES = ['Tax', 'Theis', 'Buksh', 'Pasquadibisceglie', 'DecisionTree', 'GaussianNB', 'KNeighbors', 'LogisticRegression', 'RandomForest', 'SVM', 'XGBoost' ]
 
 
 def get_aug_factor_from_run_name(run_name: str) -> float:
@@ -27,8 +27,8 @@ def get_aug_type_from_file_name(file_name: str) -> str:
 
 
 def evaluate_scarce_and_base(output_dir: str, approaches: typing.List[str]):
-    event_logs = os.listdir(output_dir)
-
+    #event_logs = os.listdir(output_dir)
+    event_logs = ['Order_to_Cash_Process']
     lines = []
     for event_log in event_logs:
         scarce_dir = os.path.join(output_dir, event_log, 'scarce')
@@ -72,7 +72,8 @@ def evaluate_scarce_and_base(output_dir: str, approaches: typing.List[str]):
 
 def evaluate(output_dir: str, prompts: typing.List[str], approaches: typing.List[str]):
     # Get event logs
-    event_logs = os.listdir(output_dir)
+    #event_logs = os.listdir(output_dir)
+    event_logs = ['Order_to_Cash_Process']
 
     lines = []
     for event_log in event_logs:
@@ -128,7 +129,7 @@ def plot_per_approach(plot_df: pd.DataFrame):
         data=plot_df, x="data_f1_score", y="pbpm_accuracy",
         col="approach", hue="prompt",
         kind="scatter",
-        col_wrap=2
+        col_wrap=4
     )
 
     # Über jede Achse im FacetGrid iterieren und die Regressionslinie und Annotation hinzufügen
@@ -159,19 +160,74 @@ def plot(plot_df: pd.DataFrame):
 
 def plot_pbpm_evaluation(plot_df: pd.DataFrame):
     sns.set_theme()
-    g = sns.FacetGrid(plot_df, col='approach', col_wrap=2,
-                      height=4)  # col_wrap kann je nach Anzahl der prompts angepasst werden
+    g = sns.FacetGrid(plot_df, col='approach', col_wrap=4,
+                      height=4)
 
-    # Erstellt Barplots innerhalb jedes Facets
     g.map_dataframe(sns.barplot, x='aug_factor', y='pbpm_f1_score', hue='prompt', palette='viridis', order=['scarce', 1.5, 'base'] )
 
-    # Zusätzliche Anpassungen für bessere Lesbarkeit und Darstellung
     g.add_legend()  # Fügt eine Legende hinzu
-    g.set_axis_labels("Augmentation Factor", "f1-Score")  # Beschriftet die Achsen
-    plt.subplots_adjust(top=0.9)  # Stellt sicher, dass Titel und Legende Platz haben
+    g.set_axis_labels("Augmentation Factor", "f1-Score")
+    plt.subplots_adjust(top=0.9)
 
-    # Zeige den Plot
+    plt.tight_layout()
     plt.show()
+
+def add_lines(ax):
+        # Zeichnet eine rote gestrichelte Linie für "base"
+        ax.axhline(y=0.5, color='red', ls='--', lw=2)
+
+        # Zeichnet eine blaue gestrichelte Linie für "scarce"
+        ax.axhline(y=0.3, color='blue', ls='--', lw=2)
+        #ax.text(0.95, 0.3, 'scarce', transform=ax.get_yaxis_transform(),
+         #       ha='right', va='center', color='blue')
+
+
+def plot_pbpm_evaluation_v2(plot_df: pd.DataFrame):
+    approaches = plot_df['approach'].unique()
+    scarce_scores = {a: 0.0 for a in approaches}
+    base_scores = {a: 0.0 for a in approaches}
+
+    for approach in approaches:
+        current_df = plot_df.loc[(plot_df['approach'] == approach) & (plot_df['aug_factor'] == 'scarce')]
+        if len(current_df) == 1:
+            scarce_scores[approach] = current_df.iloc[0]['pbpm_f1_score']
+
+    for approach in approaches:
+        current_df = plot_df.loc[(plot_df['approach'] == approach) & (plot_df['aug_factor'] == 'base')]
+        if len(current_df) == 1:
+            base_scores[approach] = current_df.iloc[0]['pbpm_f1_score']
+
+    print(scarce_scores)
+    print(base_scores)
+
+    plott_df = plot_df[plot_df['aug_factor'] == 1.5]
+    print(plott_df)
+
+    sns.set_theme()
+    g = sns.FacetGrid(plott_df, col='approach', col_wrap=4,
+                      height=4)
+
+    g.map_dataframe(sns.barplot, x='prompt', y='pbpm_f1_score', palette='viridis')
+
+    g.add_legend()  # Fügt eine Legende hinzu
+    g.set_axis_labels("Strategy", "f1-Score")
+
+    # Funktion, um Linien und Beschriftungen zu jedem Facet hinzuzufügen
+    print(g.col_names)
+    for ax, col_name in zip(g.axes.flat, g.col_names):
+        # Zeichne eine rote gestrichelte Linie bei y=0.5 und füge Beschriftung hinzu
+        ax.axhline(y=base_scores[col_name], color='red', ls='--', lw=2)
+        ax.text(0.90, base_scores[col_name]+ 0.05, 'base {:.2f}'.format(base_scores[col_name]), transform=ax.get_yaxis_transform(), ha='right', va='center', color='red')
+
+        # Zeichne eine blaue gestrichelte Linie bei y=0.3 und füge Beschriftung hinzu
+        ax.axhline(y=scarce_scores[col_name], color='blue', ls='--', lw=2)
+        ax.text(0.90, scarce_scores[col_name] + 0.05, 'scarce {:.2f}'.format(scarce_scores[col_name]), transform=ax.get_yaxis_transform(), ha='right', va='center', color='blue')
+
+    plt.subplots_adjust(top=0.9)
+    g.fig.suptitle('Order to Cash Process')
+    plt.tight_layout()
+    plt.show()
+
 
 df_1 = evaluate(OUTPUT_DIR, PROMPTS, APPROACHES)
 df_2 = evaluate_scarce_and_base(OUTPUT_DIR, APPROACHES)
@@ -181,7 +237,7 @@ pd.set_option('display.max_columns', None)
 
 #plot_per_approach(df_1)
 
-print(df_c)
+#print(df_c)
 dfc = df_c[df_c['event_log'] == 'Order_to_Cash_Process']
-print(dfc)
-plot_pbpm_evaluation(dfc)
+#print(dfc)
+plot_pbpm_evaluation_v2(dfc)

@@ -17,8 +17,8 @@ SEED = 42
 
 if __name__ == '__main__':
 
-    input_dir = r'D:\LLM_Experiments\validation\input'
-    output_dir = r'D:\LLM_Experiments\validation\output'
+    input_dir = r'D:\LLM_Experiments\cot\input'
+    output_dir = r'D:\LLM_Experiments\cot\output'
 
     event_logs = [
    #     'Form_Process']

@@ -45,7 +45,8 @@ class MetricValidationPipeline:
     def run(self):
         all_prompts = [prompt_dir for prompt_dir in os.listdir(self._input_dir)
                        if os.path.isdir(os.path.join(self._input_dir, prompt_dir))]
-        print(all_prompts)
+        #all_prompts.remove('cot')
+        #print(all_prompts)
 
         # Prepare output directory
         os.makedirs(self._output_dir, exist_ok=True)

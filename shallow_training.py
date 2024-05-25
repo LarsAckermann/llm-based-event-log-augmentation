@@ -137,7 +137,7 @@ if __name__ == '__main__':
 
     event_logs = ['Order_to_Cash_Process']
     approaches_to_exclude = ['Tax', 'Theis', 'Buksh', 'Pasquadibisceglie', 'DecisionTree',
-                                          'GaussianNB', 'KNeighbors', 'LogisticRegression', 'RandomForest', 'SVM', 'XGBoost']
+                            'GaussianNB', 'KNeighbors', 'LogisticRegression', 'RandomForest', 'SVM', 'XGBoost']
 
     approaches_dir = LOCAL_APPROACHES_WORKSPACE
     with open(PBPM_APPROACHES_CONFIG_PATH, 'r') as f:
