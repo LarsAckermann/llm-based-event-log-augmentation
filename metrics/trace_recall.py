@@ -26,6 +26,7 @@ class TraceRecall(BaseDataMetric):
         else:
             return 2 * ((precision * recall) / (precision + recall))
 
+    # TODO: augmented event log sollte optional sein
     @staticmethod
     def calculate(full_event_log: pd.DataFrame,
                   scarce_event_log: pd.DataFrame,

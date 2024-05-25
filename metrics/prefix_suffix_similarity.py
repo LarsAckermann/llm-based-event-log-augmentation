@@ -6,34 +6,42 @@ from metrics.data_metric import BaseDataMetric
 
 
 class PrefixSuffixMetric(BaseDataMetric):
+    @staticmethod
+    def _recall(n_valid_variants: int, n_total_valid_variants: int) -> float:
+        if n_total_valid_variants > 0:
+            return n_valid_variants / n_total_valid_variants
+        return 0.0
 
     @staticmethod
-    def _remove_duplicates(variants: typing.List[typing.List[str]]) -> typing.List[typing.List[str]]:
-        seen = set()
-        unique_list_of_lists = []
+    def _precision(n_valid_variants: int, n_total_variants: int) -> float:
 
-        for sublist in variants:
-            sublist_tuple = tuple(sublist)
-            if sublist_tuple not in seen:
-                seen.add(sublist_tuple)
-                unique_list_of_lists.append(sublist)
+        if n_total_variants > 0:
+            return n_valid_variants / n_total_variants
+        return 0.0
 
-        return unique_list_of_lists
+    @staticmethod
+    def _calculate_f1_score(precision: float, recall: float) -> float:
+        if precision == 0 and recall == 0:
+            return 0.0
+        else:
+            return 2 * ((precision * recall) / (precision + recall))
 
     @staticmethod
     def _get_all_prefixes_and_suffixes_of_trace(trace: typing.List[str]) -> typing.Tuple[
-        typing.List[typing.List[str]], typing.List[typing.List[str]]]:
+        typing.Set[typing.Tuple[str]], typing.Set[typing.Tuple[str]]]:
         def get_prefixes(string):
             return [string[:i] for i in range(1, len(string))]
 
         def get_suffixes(string):
             return [string[i:] for i in range(1, len(string))]
 
-        return get_prefixes(trace), get_suffixes(trace)
+        unique_prefixes = set(tuple(event) for event in get_prefixes(trace))
+        unique_suffixes = set(tuple(event) for event in get_suffixes(trace))
+        return unique_prefixes, unique_suffixes
 
     @staticmethod
     def _get_all_prefixes_and_suffixes_of_log(event_log: pd.DataFrame) -> typing.Tuple[
-        typing.List[typing.List[str]], typing.List[typing.List[str]]]:
+        typing.Set[typing.Tuple[str]], typing.Set[typing.Tuple[str]]]:
         all_prefixes = []
         all_suffixes = []
         for case_id, trace in event_log.groupby('case:concept:name'):
@@ -42,63 +50,96 @@ class PrefixSuffixMetric(BaseDataMetric):
             all_prefixes.extend(prefixes)
             all_suffixes.extend(suffixes)
 
-        return PrefixSuffixMetric._remove_duplicates(all_prefixes), PrefixSuffixMetric._remove_duplicates(all_suffixes)
-
-    @staticmethod
-    def _calculate_score(event_log: pd.DataFrame, all_prefixes: typing.List[typing.List[str]],
-                        all_suffixes: typing.List[typing.List[str]]):
-
-        trace_prefix_scores = []
-        trace_suffix_scores = []
-        for case_id, trace in event_log.groupby('case:concept:name'):
-            trace_as_list = [event['concept:name'] for _, event in trace.iterrows()]
-            prefixes_trace, suffixes_trace = PrefixSuffixMetric._get_all_prefixes_and_suffixes_of_trace(trace_as_list)
-
-            prefix_scores = []
-            for prefix in prefixes_trace:
-                if prefix in all_prefixes:
-                    prefix_scores.append(1)
-                else:
-                    prefix_scores.append(0)
-
-            suffix_scores = []
-            for suffix in suffixes_trace:
-                if suffix not in all_suffixes:
-                    suffix_scores.append(0)
-                else:
-                    suffix_scores.append(1)
-
-            trace_prefix_scores.append(np.sum(prefix_scores) / len(prefix_scores))
-            trace_suffix_scores.append(np.sum(suffix_scores) / len(suffix_scores))
-
-        return np.mean(trace_prefix_scores), np.mean(trace_suffix_scores)
+        return set(all_prefixes), set(all_suffixes)
 
     @staticmethod
     def calculate(full_event_log: pd.DataFrame,
                   scarce_event_log: pd.DataFrame,
                   augmented_event_log: pd.DataFrame) -> typing.Dict[str, typing.Any]:
+        # All known and valid prefixes and suffixes
         prefixes_full_event_log, suffixes_full_event_log = PrefixSuffixMetric._get_all_prefixes_and_suffixes_of_log(full_event_log)
 
-        prefix_score_scarce, suffix_score_scarce = PrefixSuffixMetric._calculate_score(
-            event_log=scarce_event_log,
-            all_prefixes=prefixes_full_event_log,
-            all_suffixes=suffixes_full_event_log)
+        # Extract prefixes and suffixes contained in the scarce log
+        prefixes_scarce_event_log, suffixes_scarce_event_log = PrefixSuffixMetric._get_all_prefixes_and_suffixes_of_log(scarce_event_log)
+        prefixes_scarce_event_log_valid = prefixes_scarce_event_log.intersection(prefixes_full_event_log)
+        suffixes_scarce_event_log_valid = suffixes_scarce_event_log.intersection(suffixes_full_event_log)
 
-        prefix_score_augmented, suffix_score_augmented = PrefixSuffixMetric._calculate_score(
-            event_log=augmented_event_log,
-            all_prefixes=prefixes_full_event_log,
-            all_suffixes=suffixes_full_event_log)
+        # Extract prefixes and suffixes contained in the augmented log
+        prefixes_augmented_event_log, suffixes_augmented_event_log = PrefixSuffixMetric._get_all_prefixes_and_suffixes_of_log(augmented_event_log)
+
+        # Extract prefixes and suffixes that are novel, i.e., not already contained in the scarce log, regardless of
+        # their validity
+        prefixes_augmented_event_log_novel = prefixes_augmented_event_log.difference(prefixes_scarce_event_log)
+        suffixes_augmented_event_log_novel = suffixes_augmented_event_log.difference(suffixes_scarce_event_log)
+
+        prefixes_augmented_event_log_valid = prefixes_augmented_event_log.intersection(prefixes_full_event_log)
+        suffixes_augmented_event_log_valid = suffixes_augmented_event_log.intersection(suffixes_full_event_log)
+
+        prefixes_augmented_event_log_novel_and_valid = prefixes_augmented_event_log_novel.intersection(prefixes_full_event_log)
+        suffixes_augmented_event_log_novel_and_valid = suffixes_augmented_event_log_novel.intersection(suffixes_full_event_log)
+
+        prefixes_augmented_event_log_invalid = prefixes_augmented_event_log.difference(prefixes_full_event_log)
+        suffixes_augmented_event_log_invalid = suffixes_augmented_event_log.difference(suffixes_full_event_log)
+
+        # Prefix and Suffix of Scarce
+        prefix_recall_scarce = PrefixSuffixMetric._recall(
+            n_valid_variants=len(prefixes_scarce_event_log_valid),
+            n_total_valid_variants=len(prefixes_full_event_log))
+
+        suffix_recall_scarce = PrefixSuffixMetric._recall(
+            n_valid_variants=len(suffixes_scarce_event_log_valid),
+            n_total_valid_variants=len(suffixes_full_event_log))
+
+        prefix_precision_scarce = PrefixSuffixMetric._precision(
+            n_valid_variants=len(prefixes_scarce_event_log_valid),
+            n_total_variants=len(prefixes_scarce_event_log))
+
+        suffix_precision_scarce = PrefixSuffixMetric._precision(
+            n_valid_variants=len(suffixes_scarce_event_log_valid),
+            n_total_variants=len(suffixes_scarce_event_log))
+
+        prefix_f1_scarce = PrefixSuffixMetric._calculate_f1_score(precision=prefix_precision_scarce,
+                                                                  recall=prefix_recall_scarce)
+        suffix_f1_scarce = PrefixSuffixMetric._calculate_f1_score(precision=suffix_precision_scarce,
+                                                                  recall=suffix_recall_scarce)
+        # Prefix and Suffix of Augmented
+        prefix_recall_augmented = PrefixSuffixMetric._recall(
+            n_valid_variants=len(prefixes_augmented_event_log_valid),
+            n_total_valid_variants=len(prefixes_full_event_log))
+
+        suffix_recall_augmented = PrefixSuffixMetric._recall(
+            n_valid_variants=len(suffixes_augmented_event_log_valid),
+            n_total_valid_variants=len(suffixes_full_event_log))
+
+        prefix_precision_augmented = PrefixSuffixMetric._precision(
+            n_valid_variants=len(prefixes_augmented_event_log_valid),
+            n_total_variants=len(prefixes_augmented_event_log))
+
+        suffix_precision_augmented = PrefixSuffixMetric._precision(
+            n_valid_variants=len(suffixes_augmented_event_log_valid),
+            n_total_variants=len(suffixes_augmented_event_log))
+
+        prefix_f1_augmented = PrefixSuffixMetric._calculate_f1_score(precision=prefix_precision_augmented,
+                                                                     recall=prefix_recall_augmented)
+        suffix_f1_augmented = PrefixSuffixMetric._calculate_f1_score(precision=suffix_precision_augmented,
+                                                                     recall=suffix_recall_augmented)
 
         return {
             'scarce': {
-                'prefix_accuracy': prefix_score_scarce,
-                'suffix_accuracy': suffix_score_scarce
-
+                'prefix_recall': prefix_recall_scarce,
+                'prefix_precision': prefix_precision_scarce,
+                'prefix_f1_score': prefix_f1_scarce,
+                'suffix_recall': suffix_recall_scarce,
+                'suffix_precision': suffix_precision_scarce,
+                'suffix_f1_score': suffix_f1_scarce
             },
             'augmented': {
-                'prefix_accuracy': prefix_score_augmented,
-                'suffix_accuracy': suffix_score_augmented
-
+                'prefix_recall': prefix_recall_augmented,
+                'prefix_precision': prefix_precision_augmented,
+                'prefix_f1_score': prefix_f1_augmented,
+                'suffix_recall': suffix_recall_augmented,
+                'suffix_precision': suffix_precision_augmented,
+                'suffix_f1_score': suffix_f1_augmented
             }
         }
 
