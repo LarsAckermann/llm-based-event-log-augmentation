@@ -1,7 +1,7 @@
 import pandas as pd
 import typing
 
-from metrics.data_metric import BaseDataMetric
+from metrics.data.data_metric import BaseDataMetric
 from utils import event_log_utils
 
 

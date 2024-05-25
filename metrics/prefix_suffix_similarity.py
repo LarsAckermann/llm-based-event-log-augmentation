@@ -1,8 +1,7 @@
 import typing
 import pandas as pd
-import numpy as np
 
-from metrics.data_metric import BaseDataMetric
+from metrics.data.data_metric import BaseDataMetric
 
 
 class PrefixSuffixMetric(BaseDataMetric):

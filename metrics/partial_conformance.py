@@ -3,7 +3,7 @@ import pandas as pd
 import numpy as np
 import pm4py
 
-from metrics.data_metric import BaseDataMetric
+from metrics.data.data_metric import BaseDataMetric
 
 
 class DfgDataMetric(BaseDataMetric):

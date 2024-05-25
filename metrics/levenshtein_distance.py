@@ -3,7 +3,7 @@ import numpy as np
 import pandas as pd
 
 from utils import event_log_utils
-from metrics.data_metric import BaseDataMetric
+from metrics.data.data_metric import BaseDataMetric
 
 
 class StringList:
