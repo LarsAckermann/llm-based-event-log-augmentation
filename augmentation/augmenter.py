@@ -11,8 +11,8 @@ from langchain import memory as lc_memory
 from langchain import prompts as lc_prompts
 from langchain import schema as lc_schema
 from langchain.schema import runnable as lc_runnable
-from langchain_community.callbacks import get_openai_callback
-from langchain_community.chat_models import ChatOpenAI
+from langchain_community.callbacks.manager import get_openai_callback
+from langchain_openai.chat_models import ChatOpenAI
 from langchain_core.runnables import RunnableSerializable
 from pandas import DataFrame
 from tqdm import tqdm
@@ -85,7 +85,7 @@ class Augmentation(abc.ABC):
             if generation_partitioning.rest > 0:
                 iterations = range(0, generation_partitioning.number_of_iterations + 1)
             else:
-                iterations = range(0, generation_partitioning.number_of_iterations + 1)
+                iterations = range(0, generation_partitioning.number_of_iterations)
 
             last_iteration_index = max(iterations)
 
@@ -99,7 +99,7 @@ class Augmentation(abc.ABC):
                         self._invoke_chat(chat=chat))
 
                 # Regular iterations with equal number of traces
-                elif i < last_iteration_index | generation_partitioning.rest == 0:
+                elif i < last_iteration_index or generation_partitioning.rest == 0:
                     prompt = self._get_input_message(input_trace=trace_to_augment,
                                                      number_of_output_traces=generation_partitioning.number_of_traces_per_iteration)
 
