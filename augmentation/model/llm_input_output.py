@@ -4,7 +4,7 @@ import typing
 import langchain.prompts as lc_prompts
 import langchain_core.messages as lc_c_messages
 import pandas as pd
-from langchain_community.chat_models import ChatOpenAI
+from langchain_openai.chat_models import ChatOpenAI
 import langchain.memory as lc_memory
 
 from augmentation.experiment.ll_models import ModelInformation

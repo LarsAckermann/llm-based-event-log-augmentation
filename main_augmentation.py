@@ -4,7 +4,6 @@ import os
 
 import pandas as pd
 from langchain import globals as lc_globals
-from pythonjsonlogger import jsonlogger
 
 import openapi_key
 # from utils import toy_examples, event_log_utils
@@ -25,16 +24,6 @@ from splitting.splitter.configuration import SplitterConfiguration
 from splitting.splitter.time_splitter import TimeSortingOption
 
 
-def setup_logging() -> logging.Logger:
-    logger = logging.getLogger()
-
-    log_handler = logging.StreamHandler()
-    formatter = jsonlogger.JsonFormatter()
-    log_handler.setFormatter(formatter)
-    logger.addHandler(log_handler)
-    return logger
-
-
 def run_augmentation_pipeline():
     lc_globals.set_debug(True)
     lc_globals.set_verbose(False)
@@ -49,14 +38,14 @@ def run_augmentation_pipeline():
     # assert training_size > scarce_training_size, 'Scarce version of the training data cannot be as big as the full training split!'
 
     augmentation_factor = 1.5
-    prompt = 'prompts/champions/helpdesk/prompt_lars_tmp_0_8_top_p_-1_0_23_05_2024.txt'
+    prompt = 'prompts/champions/form_process/prompt_lars_tmp_0_8_top_p_-1_0_22_05_2024.txt'
     output_format_spec_path = 'formatting/compact_event_chain_cot_light.txt'
-    input_folder = 'data/logs/reallife/Helpdesk'
-    input_file = f'{input_folder}/preprocessed.xes'
+    input_folder = 'data/logs/artificial/Form_Process'
+    input_file = f'{input_folder}/form_processNew.xes'
     temperature = 0.8
     top_p = -1.0
     number_of_runs = 1
-    number_of_retries_per_run = 1
+    number_of_retries_per_run = 0
 
     # PARAMETERS/FUNCTION CALLS YOU SHOULD NOT CHANGE
     for run_idx in range(number_of_runs):
@@ -64,7 +53,7 @@ def run_augmentation_pipeline():
         for attempt in range(number_of_retries_per_run + 1):
             try:
                 date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-                output_folder = f'{input_folder}/{date_formatted}_train_{training_size}_aug_{augmentation_factor}_refactored_5_runs'
+                output_folder = f'{input_folder}/{date_formatted}_train_{training_size}_aug_{augmentation_factor}_oldest'
                 if attempt > 0:
                     output_folder = f'{output_folder}_retry_{attempt}'
                 os.makedirs(output_folder)
@@ -109,7 +98,7 @@ def run_augmentation_pipeline():
                                         task_instructions=load_prompt.load(prompt_path=prompt)),
                                     parser=output_parser.CompactEventChainOutputParser(
                                         formatting_instructions=format_instructions),
-                                    model_information=Models.GPT_4.value,
+                                    model_information=Models.GPT_4_0125.value,
                                     augmentation_factor=augmentation_factor,
                                     temperature=temperature,
                                     top_p=top_p,
