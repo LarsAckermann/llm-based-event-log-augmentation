@@ -16,3 +16,4 @@ class Models(Enum):
     GPT_4_1106 = ModelInformation(model_name='gpt-4-1106-preview', max_tokens=4096, max_context_size=128000)
     GPT_4_turbo_2024_04_09 = ModelInformation(model_name='gpt-4-turbo-2024-04-09', max_tokens=4096, max_context_size=128000)
     GPT_4o_2024_05_13 = ModelInformation(model_name='gpt-4o-2024-05-13', max_tokens=4096, max_context_size=128000)
+    CLAUDE_3_OPUS_20240229 = ModelInformation(model_name='claude-3-opus-20240229', max_tokens=4096, max_context_size=200000)

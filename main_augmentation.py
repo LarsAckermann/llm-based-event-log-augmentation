@@ -5,7 +5,7 @@ import os
 import pandas as pd
 from langchain import globals as lc_globals
 
-import openapi_key
+import api_key
 # from utils import toy_examples, event_log_utils
 from augmentation.augmenter import Augmenter, ZeroShotLLMAugmentation, AugmentationConfig
 from augmentation.experiment.ll_models import Models
@@ -43,7 +43,6 @@ def run_augmentation_pipeline():
     input_folder = 'data/logs/artificial/Form_Process'
     input_file = f'{input_folder}/form_processNew.xes'
     temperature = 0.8
-    top_p = -1.0
     number_of_runs = 1
     number_of_retries_per_run = 0
 
@@ -101,7 +100,6 @@ def run_augmentation_pipeline():
                                     model_information=Models.GPT_4_0125.value,
                                     augmentation_factor=augmentation_factor,
                                     temperature=temperature,
-                                    top_p=top_p,
                                     raw_results_log_file_path=raw_result_log_file_path
                                 )
                             ],
@@ -133,5 +131,5 @@ def format_train_file_name(file_basename: str, aug_factor: float):
 
 if __name__ == '__main__':
     # augmentation
-    openapi_key.set_open_api_key()
+    openapi_key.set_llm_api_key()
     run_augmentation_pipeline()

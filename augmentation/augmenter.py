@@ -1,6 +1,5 @@
 import abc
 import dataclasses
-import json
 import typing
 from operator import itemgetter
 from typing import Any
@@ -11,9 +10,11 @@ from langchain import memory as lc_memory
 from langchain import prompts as lc_prompts
 from langchain import schema as lc_schema
 from langchain.schema import runnable as lc_runnable
+from langchain_anthropic import ChatAnthropic
 from langchain_community.callbacks.manager import get_openai_callback
-from langchain_openai.chat_models import ChatOpenAI
 from langchain_core.runnables import RunnableSerializable
+from langchain_openai.chat_models import ChatOpenAI
+from langchain_openai.chat_models.base import BaseChatModel
 from pandas import DataFrame
 from tqdm import tqdm
 
@@ -22,7 +23,7 @@ from augmentation.model import llm_input_output
 from augmentation.model.llm_input_output import TaskDescription
 from augmentation.utils import input_formatter
 from augmentation.utils.callbacks import GetRawResultCallback
-from augmentation.utils.log_partitioner import OutputPartitioner, InputPartitioner
+from augmentation.utils.log_partitioner import OutputPartitioner
 from pipelines.augmentation import AbstractPipelineContext
 from pipelines.augmentation.step import BasePipelineStep
 from utils import event_log_utils
@@ -36,7 +37,7 @@ class Augmentation(abc.ABC):
     def __init__(self, activities: typing.Set[str], resources: typing.Set[str], event_log: pd.DataFrame,
                  task_description: TaskDescription, parser: lc_schema.BaseOutputParser[pd.DataFrame],
                  model_information: ModelInformation, augmentation_factor: float,
-                 dry_run: bool, temperature: float, top_p: float, raw_results_log_file_path: str):
+                 dry_run: bool, temperature: float, raw_results_log_file_path: str):
         self._save_history_callback = GetRawResultCallback()
         self._raw_result_file_path = raw_results_log_file_path
         self._activities = activities
@@ -45,20 +46,23 @@ class Augmentation(abc.ABC):
         self._task_description = task_description
         self._augmentation_factor = augmentation_factor
         self._model_information = model_information
-        self._model = Augmentation._configure_model(model_information.model_name, temperature, top_p)
+        self._model = Augmentation.configure_model(model_information.model_name, temperature)
         self._output_parser = parser
         self._dry_run = dry_run
 
     @staticmethod
-    def _configure_model(model_name: str, temperature: float, top_p: float) -> ChatOpenAI:
-        if temperature >= 0.0 and top_p < 0.0:
-            return ChatOpenAI(model_name=model_name, temperature=temperature)
-        elif temperature < 0.0 and top_p >= 0.0:
-            return ChatOpenAI(model_name=model_name, top_p=top_p)
-        elif temperature >= 0.0 and top_p >= 0.0:
-            return ChatOpenAI(model_name=model_name, temperature=temperature, top_p=top_p)
-        else:
+    def configure_model(model_name: str, temperature: float) -> BaseChatModel:
+        chat_model = Augmentation.init_chat_model(model_name=model_name)
+        if temperature >= 0.0:
+            chat_model.temperature = temperature
+        return chat_model
+
+    @staticmethod
+    def init_chat_model(model_name) -> BaseChatModel:
+        if 'gpt' in model_name:
             return ChatOpenAI(model_name=model_name)
+        elif 'claude' in model_name:
+            return ChatAnthropic(model=model_name)
 
     def _add_to_history(self, human_message: str, ai_message: str):
         self._memory.save_context({'command': human_message},
@@ -195,7 +199,6 @@ class AugmentationConfig:
     model_information: ModelInformation
     augmentation_factor: float
     temperature: float
-    top_p: float
     raw_results_log_file_path: str
 
 
@@ -216,7 +219,7 @@ class Augmenter(BasePipelineStep):
                                          task_description=aug.task_description, parser=aug.parser,
                                          model_information=aug.model_information,
                                          augmentation_factor=aug.augmentation_factor, dry_run=dry_run,
-                                         temperature=aug.temperature, top_p=aug.top_p,
+                                         temperature=aug.temperature,
                                          raw_results_log_file_path=aug.raw_results_log_file_path)
             # TODO: This is a first trial with a prefix equal to an existing trace. Change this by composing trace prefixes.
             # all_augmentations.append(augmenter.augment(
