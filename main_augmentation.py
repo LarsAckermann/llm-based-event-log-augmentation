@@ -42,9 +42,13 @@ def run_augmentation_pipeline():
     output_format_spec_path = 'formatting/compact_event_chain_cot_light.txt'
     input_folder = 'data/logs/artificial/Form_Process'
     input_file = f'{input_folder}/form_processNew.xes'
+    model_information = Models.GPT_4_0125.value
     temperature = 0.8
     number_of_runs = 1
     number_of_retries_per_run = 0
+
+    # SET API KEY
+    api_key.set_llm_api_key(model=model_information.model_name)
 
     # PARAMETERS/FUNCTION CALLS YOU SHOULD NOT CHANGE
     for run_idx in range(number_of_runs):
@@ -52,7 +56,7 @@ def run_augmentation_pipeline():
         for attempt in range(number_of_retries_per_run + 1):
             try:
                 date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-                output_folder = f'{input_folder}/{date_formatted}_train_{training_size}_aug_{augmentation_factor}_oldest'
+                output_folder = f'{input_folder}/{date_formatted}_train_{training_size}_aug_{augmentation_factor}_claude'
                 if attempt > 0:
                     output_folder = f'{output_folder}_retry_{attempt}'
                 os.makedirs(output_folder)
@@ -97,7 +101,7 @@ def run_augmentation_pipeline():
                                         task_instructions=load_prompt.load(prompt_path=prompt)),
                                     parser=output_parser.CompactEventChainOutputParser(
                                         formatting_instructions=format_instructions),
-                                    model_information=Models.GPT_4_0125.value,
+                                    model_information=model_information,
                                     augmentation_factor=augmentation_factor,
                                     temperature=temperature,
                                     raw_results_log_file_path=raw_result_log_file_path
@@ -131,5 +135,4 @@ def format_train_file_name(file_basename: str, aug_factor: float):
 
 if __name__ == '__main__':
     # augmentation
-    openapi_key.set_llm_api_key()
     run_augmentation_pipeline()

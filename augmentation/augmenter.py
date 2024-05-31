@@ -46,26 +46,26 @@ class Augmentation(abc.ABC):
         self._task_description = task_description
         self._augmentation_factor = augmentation_factor
         self._model_information = model_information
-        self._model = Augmentation.configure_model(model_information.model_name, temperature)
+        self._model = Augmentation.configure_model(model_information=model_information, temperature=temperature)
         self._output_parser = parser
         self._dry_run = dry_run
 
     @staticmethod
-    def configure_model(model_name: str, temperature: float) -> BaseChatModel:
-        chat_model = Augmentation.init_chat_model(model_name=model_name)
+    def configure_model(model_information: ModelInformation, temperature: float) -> BaseChatModel:
+        chat_model = Augmentation.init_chat_model(model_information=model_information)
         if temperature >= 0.0:
             chat_model.temperature = temperature
         return chat_model
 
     @staticmethod
-    def init_chat_model(model_name) -> BaseChatModel:
-        if 'gpt' in model_name:
-            return ChatOpenAI(model_name=model_name)
-        elif 'claude' in model_name:
-            return ChatAnthropic(model=model_name)
+    def init_chat_model(model_information: ModelInformation) -> BaseChatModel:
+        if 'gpt' in model_information.model_name:
+            return ChatOpenAI(model_name=model_information.model_name)
+        elif 'claude' in model_information.model_name:
+            return ChatAnthropic(model=model_information.model_name, max_tokens=model_information.max_tokens)
 
     def _add_to_history(self, human_message: str, ai_message: str):
-        self._memory.save_context({'command': human_message},
+        self._memory.save_context({'input': human_message},
                                   {'output': ai_message})
 
     def augment(self, trace_to_augment: pd.DataFrame) -> pd.DataFrame:
@@ -98,9 +98,15 @@ class Augmentation(abc.ABC):
                 # First augmentation step requires different prompt...
 
                 if i == 0:
+                    if 'gpt' in self._model_information.model_name:
+                        augmentation_result.append(self._invoke_chat(chat=chat))
+                    elif 'claude' in self._model_information.model_name:
+                        augmentation_result.append(self._invoke_chat(
+                            input_message=lc_c_messages.HumanMessage(content='Now start the generation'), chat=chat))
+                    else:
+                        raise ValueError(
+                            f'Model {self._model_information.model_name} currently not supported by llm-based augmenter.')
                     # The system prompt already contains all information for the first generation round; no input prompt needed
-                    augmentation_result.append(
-                        self._invoke_chat(chat=chat))
 
                 # Regular iterations with equal number of traces
                 elif i < last_iteration_index or generation_partitioning.rest == 0:
@@ -147,7 +153,10 @@ class Augmentation(abc.ABC):
         messages = [
             context_message
         ]
-        # messages.extend(self._compose_chat_start_messages())
+        if 'claude' in self._model_information.model_name:
+            # Claude requires at least one input message
+            messages.append(("human", "{input}"))
+
         conversation_prompt = lc_prompts.ChatPromptTemplate.from_messages(messages=messages)
         print(f'Format instructions: {self._output_parser.get_format_instructions()}')
         return (
@@ -168,7 +177,7 @@ class Augmentation(abc.ABC):
 
         invocation_result = chat.invoke(
             {
-                'command': input_message_content
+                'input': input_message_content
             }
             ,
             {
