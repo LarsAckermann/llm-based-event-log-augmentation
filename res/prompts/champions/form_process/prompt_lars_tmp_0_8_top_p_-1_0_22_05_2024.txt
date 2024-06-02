@@ -17,7 +17,7 @@ You could also interpret the activity names and think about which processes othe
 Also, in some parts activities can be run in parallel or in different order as observed in the given event log.
 These are only some possibilities for hallucinating novel but realistic process execution variants. So please bring in also your own ideas.
 
-Here is some more important information: The process is about selecting a form, downloading them directly afterwards and then filling this form with information after the information were searched. After finishing filling the form, you have the option to send the form either digitally or analogously. The form can be filled digital on computer or if preferred by hand (also a mixture seems possible). However, the latter requires printing the form.  The parts of the form can be filled in arbitrary order.
+Here is some more important information: The process is about selecting a form, downloading them directly afterwards and then filling this form with information after the information were searched. After finishing filling the form, you have the option to send the form either digitally or analogously. The form can be filled digital on computer or if preferred by hand (also a mixture seems possible). However, the latter requires printing the form. The parts of the form can be filled in arbitrary order.
 
 There are the following activities in the process: {activities}
 
