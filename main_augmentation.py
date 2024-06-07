@@ -39,12 +39,13 @@ def run_augmentation_pipeline():
 
     augmentation_factor = 1.5
     prompt = 'prompts/champions/form_process/prompt_lars_tmp_0_8_top_p_-1_0_22_05_2024.txt'
-    output_format_spec_path = 'formatting/compact_event_chain_cot_light.txt'
+    output_format_spec_path = 'formatting/compact_event_chain_cot_light_placeholder_acts.txt'
+    history_window_size = 2
     input_folder = 'data/logs/artificial/Form_Process'
     input_file = f'{input_folder}/form_processNew.xes'
     model_information = Models.GPT_4_0125.value
     temperature = 0.8
-    number_of_runs = 1
+    number_of_runs = 5
     number_of_retries_per_run = 0
 
     # SET API KEY
@@ -56,7 +57,7 @@ def run_augmentation_pipeline():
         for attempt in range(number_of_retries_per_run + 1):
             try:
                 date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-                output_folder = f'{input_folder}/{date_formatted}_train_{training_size}_aug_{augmentation_factor}_sliding_window'
+                output_folder = f'{input_folder}/{date_formatted}_train_{training_size}_aug_{augmentation_factor}_sliding_window_size_2'
                 if attempt > 0:
                     output_folder = f'{output_folder}_retry_{attempt}'
                 os.makedirs(output_folder)
@@ -105,7 +106,7 @@ def run_augmentation_pipeline():
                                     augmentation_factor=augmentation_factor,
                                     temperature=temperature,
                                     raw_results_log_file_path=raw_result_log_file_path,
-                                    history_window_size=1
+                                    history_window_size=history_window_size
                                 )
                             ],
                         ),
