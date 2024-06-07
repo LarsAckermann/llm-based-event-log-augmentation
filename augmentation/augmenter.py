@@ -20,6 +20,7 @@ from tqdm import tqdm
 
 from augmentation.experiment.ll_models import ModelInformation
 from augmentation.model import llm_input_output
+from augmentation.model.llm_history import SlidingWindowChatMessageHistory
 from augmentation.model.llm_input_output import TaskDescription
 from augmentation.utils import input_formatter
 from augmentation.utils.callbacks import GetRawResultCallback
@@ -32,8 +33,6 @@ HISTORY_KEY = 'chat_history'
 
 
 class Augmentation(abc.ABC):
-    _memory = lc_memory.ConversationBufferMemory(memory_key=HISTORY_KEY, return_messages=True)
-
     def __init__(self, activities: typing.Set[str], resources: typing.Set[str], event_log: pd.DataFrame,
                  task_description: TaskDescription, parser: lc_schema.BaseOutputParser[pd.DataFrame],
                  model_information: ModelInformation, augmentation_factor: float,
@@ -49,6 +48,8 @@ class Augmentation(abc.ABC):
         self._model = Augmentation.configure_model(model_information=model_information, temperature=temperature)
         self._output_parser = parser
         self._dry_run = dry_run
+        self._memory = lc_memory.ConversationBufferMemory(memory_key=HISTORY_KEY, return_messages=True)
+        self._memory.chat_memory = SlidingWindowChatMessageHistory(history_window_size=0)
 
     @staticmethod
     def configure_model(model_information: ModelInformation, temperature: float) -> BaseChatModel:
@@ -156,7 +157,6 @@ class Augmentation(abc.ABC):
         if 'claude' in self._model_information.model_name:
             # Claude requires at least one input message
             messages.append(("human", "{input}"))
-
         conversation_prompt = lc_prompts.ChatPromptTemplate.from_messages(messages=messages)
         print(f'Format instructions: {self._output_parser.get_format_instructions()}')
         return (
@@ -209,6 +209,7 @@ class AugmentationConfig:
     augmentation_factor: float
     temperature: float
     raw_results_log_file_path: str
+    history_window_size: int
 
 
 class Augmenter(BasePipelineStep):
@@ -252,7 +253,8 @@ class Augmenter(BasePipelineStep):
                 'sys_prompt': aug.task_description.task_instructions.task_prompt,
                 'sys_prompt_filename': aug.task_description.prompt_name,
                 'refresh_prompt': aug.task_description.task_instructions.refresh_prompt,
-                'formatting_prompt': aug.parser.get_format_instructions()
+                'formatting_prompt': aug.parser.get_format_instructions(),
+                'history_window_size': aug.history_window_size
             }
             aug_configs.append(aug_config_to_log)
 

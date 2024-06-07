@@ -9,7 +9,7 @@ from augmentation.experiment.ll_models import ModelInformation
 from augmentation.utils import input_formatter
 from utils import event_log_utils
 
-MAX_TOKENS_SAFETY_BUFFER_FACTOR = 1.7
+MAX_TOKENS_SAFETY_BUFFER_FACTOR = 1.5
 CONTEXT_SIZE_SAFETY_BUFFER_FACTOR = 1.1
 
 

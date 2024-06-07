@@ -56,7 +56,7 @@ def run_augmentation_pipeline():
         for attempt in range(number_of_retries_per_run + 1):
             try:
                 date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-                output_folder = f'{input_folder}/{date_formatted}_train_{training_size}_aug_{augmentation_factor}_claude'
+                output_folder = f'{input_folder}/{date_formatted}_train_{training_size}_aug_{augmentation_factor}_sliding_window'
                 if attempt > 0:
                     output_folder = f'{output_folder}_retry_{attempt}'
                 os.makedirs(output_folder)
@@ -104,7 +104,8 @@ def run_augmentation_pipeline():
                                     model_information=model_information,
                                     augmentation_factor=augmentation_factor,
                                     temperature=temperature,
-                                    raw_results_log_file_path=raw_result_log_file_path
+                                    raw_results_log_file_path=raw_result_log_file_path,
+                                    history_window_size=1
                                 )
                             ],
                         ),
