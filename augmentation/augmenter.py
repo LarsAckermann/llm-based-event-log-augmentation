@@ -36,7 +36,7 @@ class Augmentation(abc.ABC):
     def __init__(self, activities: typing.Set[str], resources: typing.Set[str], event_log: pd.DataFrame,
                  task_description: TaskDescription, parser: lc_schema.BaseOutputParser[pd.DataFrame],
                  model_information: ModelInformation, augmentation_factor: float,
-                 dry_run: bool, temperature: float, raw_results_log_file_path: str):
+                 dry_run: bool, temperature: float, raw_results_log_file_path: str, history_window_size: int):
         self._save_history_callback = GetRawResultCallback()
         self._raw_result_file_path = raw_results_log_file_path
         self._activities = activities
@@ -49,7 +49,7 @@ class Augmentation(abc.ABC):
         self._output_parser = parser
         self._dry_run = dry_run
         self._memory = lc_memory.ConversationBufferMemory(memory_key=HISTORY_KEY, return_messages=True)
-        self._memory.chat_memory = SlidingWindowChatMessageHistory(history_window_size=0)
+        self._memory.chat_memory = SlidingWindowChatMessageHistory(history_window_size=history_window_size)
 
     @staticmethod
     def configure_model(model_information: ModelInformation, temperature: float) -> BaseChatModel:
@@ -230,7 +230,8 @@ class Augmenter(BasePipelineStep):
                                          model_information=aug.model_information,
                                          augmentation_factor=aug.augmentation_factor, dry_run=dry_run,
                                          temperature=aug.temperature,
-                                         raw_results_log_file_path=aug.raw_results_log_file_path)
+                                         raw_results_log_file_path=aug.raw_results_log_file_path,
+                                         history_window_size=aug.history_window_size)
             # TODO: This is a first trial with a prefix equal to an existing trace. Change this by composing trace prefixes.
             # all_augmentations.append(augmenter.augment(
             #     event_log_utils.sample_traces(event_log=event_data, num_samples=1, strategy='rarity')[0]))
