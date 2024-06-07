@@ -1,6 +1,5 @@
 import abc
 import dataclasses
-import json
 import typing
 from operator import itemgetter
 from typing import Any
@@ -11,18 +10,21 @@ from langchain import memory as lc_memory
 from langchain import prompts as lc_prompts
 from langchain import schema as lc_schema
 from langchain.schema import runnable as lc_runnable
+from langchain_anthropic import ChatAnthropic
 from langchain_community.callbacks.manager import get_openai_callback
-from langchain_openai.chat_models import ChatOpenAI
 from langchain_core.runnables import RunnableSerializable
+from langchain_openai.chat_models import ChatOpenAI
+from langchain_openai.chat_models.base import BaseChatModel
 from pandas import DataFrame
 from tqdm import tqdm
 
 from augmentation.experiment.ll_models import ModelInformation
 from augmentation.model import llm_input_output
+from augmentation.model.llm_history import SlidingWindowChatMessageHistory
 from augmentation.model.llm_input_output import TaskDescription
 from augmentation.utils import input_formatter
 from augmentation.utils.callbacks import GetRawResultCallback
-from augmentation.utils.log_partitioner import OutputPartitioner, InputPartitioner
+from augmentation.utils.log_partitioner import OutputPartitioner
 from pipelines.augmentation import AbstractPipelineContext
 from pipelines.augmentation.step import BasePipelineStep
 from utils import event_log_utils
@@ -31,12 +33,10 @@ HISTORY_KEY = 'chat_history'
 
 
 class Augmentation(abc.ABC):
-    _memory = lc_memory.ConversationBufferMemory(memory_key=HISTORY_KEY, return_messages=True)
-
     def __init__(self, activities: typing.Set[str], resources: typing.Set[str], event_log: pd.DataFrame,
                  task_description: TaskDescription, parser: lc_schema.BaseOutputParser[pd.DataFrame],
                  model_information: ModelInformation, augmentation_factor: float,
-                 dry_run: bool, temperature: float, top_p: float, raw_results_log_file_path: str):
+                 dry_run: bool, temperature: float, raw_results_log_file_path: str, history_window_size: int):
         self._save_history_callback = GetRawResultCallback()
         self._raw_result_file_path = raw_results_log_file_path
         self._activities = activities
@@ -45,23 +45,28 @@ class Augmentation(abc.ABC):
         self._task_description = task_description
         self._augmentation_factor = augmentation_factor
         self._model_information = model_information
-        self._model = Augmentation._configure_model(model_information.model_name, temperature, top_p)
+        self._model = Augmentation.configure_model(model_information=model_information, temperature=temperature)
         self._output_parser = parser
         self._dry_run = dry_run
+        self._memory = lc_memory.ConversationBufferMemory(memory_key=HISTORY_KEY, return_messages=True)
+        self._memory.chat_memory = SlidingWindowChatMessageHistory(history_window_size=history_window_size)
 
     @staticmethod
-    def _configure_model(model_name: str, temperature: float, top_p: float) -> ChatOpenAI:
-        if temperature >= 0.0 and top_p < 0.0:
-            return ChatOpenAI(model_name=model_name, temperature=temperature)
-        elif temperature < 0.0 and top_p >= 0.0:
-            return ChatOpenAI(model_name=model_name, top_p=top_p)
-        elif temperature >= 0.0 and top_p >= 0.0:
-            return ChatOpenAI(model_name=model_name, temperature=temperature, top_p=top_p)
-        else:
-            return ChatOpenAI(model_name=model_name)
+    def configure_model(model_information: ModelInformation, temperature: float) -> BaseChatModel:
+        chat_model = Augmentation.init_chat_model(model_information=model_information)
+        if temperature >= 0.0:
+            chat_model.temperature = temperature
+        return chat_model
+
+    @staticmethod
+    def init_chat_model(model_information: ModelInformation) -> BaseChatModel:
+        if 'gpt' in model_information.model_name:
+            return ChatOpenAI(model_name=model_information.model_name)
+        elif 'claude' in model_information.model_name:
+            return ChatAnthropic(model=model_information.model_name, max_tokens=model_information.max_tokens)
 
     def _add_to_history(self, human_message: str, ai_message: str):
-        self._memory.save_context({'command': human_message},
+        self._memory.save_context({'input': human_message},
                                   {'output': ai_message})
 
     def augment(self, trace_to_augment: pd.DataFrame) -> pd.DataFrame:
@@ -94,9 +99,15 @@ class Augmentation(abc.ABC):
                 # First augmentation step requires different prompt...
 
                 if i == 0:
+                    if 'gpt' in self._model_information.model_name:
+                        augmentation_result.append(self._invoke_chat(chat=chat))
+                    elif 'claude' in self._model_information.model_name:
+                        augmentation_result.append(self._invoke_chat(
+                            input_message=lc_c_messages.HumanMessage(content='Now start the generation'), chat=chat))
+                    else:
+                        raise ValueError(
+                            f'Model {self._model_information.model_name} currently not supported by llm-based augmenter.')
                     # The system prompt already contains all information for the first generation round; no input prompt needed
-                    augmentation_result.append(
-                        self._invoke_chat(chat=chat))
 
                 # Regular iterations with equal number of traces
                 elif i < last_iteration_index or generation_partitioning.rest == 0:
@@ -143,7 +154,9 @@ class Augmentation(abc.ABC):
         messages = [
             context_message
         ]
-        # messages.extend(self._compose_chat_start_messages())
+        if 'claude' in self._model_information.model_name:
+            # Claude requires at least one input message
+            messages.append(("human", "{input}"))
         conversation_prompt = lc_prompts.ChatPromptTemplate.from_messages(messages=messages)
         print(f'Format instructions: {self._output_parser.get_format_instructions()}')
         return (
@@ -164,7 +177,7 @@ class Augmentation(abc.ABC):
 
         invocation_result = chat.invoke(
             {
-                'command': input_message_content
+                'input': input_message_content
             }
             ,
             {
@@ -195,8 +208,8 @@ class AugmentationConfig:
     model_information: ModelInformation
     augmentation_factor: float
     temperature: float
-    top_p: float
     raw_results_log_file_path: str
+    history_window_size: int
 
 
 class Augmenter(BasePipelineStep):
@@ -216,8 +229,9 @@ class Augmenter(BasePipelineStep):
                                          task_description=aug.task_description, parser=aug.parser,
                                          model_information=aug.model_information,
                                          augmentation_factor=aug.augmentation_factor, dry_run=dry_run,
-                                         temperature=aug.temperature, top_p=aug.top_p,
-                                         raw_results_log_file_path=aug.raw_results_log_file_path)
+                                         temperature=aug.temperature,
+                                         raw_results_log_file_path=aug.raw_results_log_file_path,
+                                         history_window_size=aug.history_window_size)
             # TODO: This is a first trial with a prefix equal to an existing trace. Change this by composing trace prefixes.
             # all_augmentations.append(augmenter.augment(
             #     event_log_utils.sample_traces(event_log=event_data, num_samples=1, strategy='rarity')[0]))
@@ -240,7 +254,8 @@ class Augmenter(BasePipelineStep):
                 'sys_prompt': aug.task_description.task_instructions.task_prompt,
                 'sys_prompt_filename': aug.task_description.prompt_name,
                 'refresh_prompt': aug.task_description.task_instructions.refresh_prompt,
-                'formatting_prompt': aug.parser.get_format_instructions()
+                'formatting_prompt': aug.parser.get_format_instructions(),
+                'history_window_size': aug.history_window_size
             }
             aug_configs.append(aug_config_to_log)
 

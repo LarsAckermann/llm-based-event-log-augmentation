@@ -4,8 +4,7 @@ import typing
 import langchain.prompts as lc_prompts
 import langchain_core.messages as lc_c_messages
 import pandas as pd
-from langchain_openai.chat_models import ChatOpenAI
-import langchain.memory as lc_memory
+from langchain_core.language_models import BaseChatModel
 
 from augmentation.experiment.ll_models import ModelInformation
 from augmentation.experiment.prompts import TaskInitAndRefreshPrompt
@@ -33,7 +32,7 @@ class TaskDescription:
         # assert '{resources}' in sys_prompt, 'Placeholder "resources" missing!'
 
 
-def encode_event_log(event_log: pd.DataFrame, model: ChatOpenAI, model_information: ModelInformation) -> str:
+def encode_event_log(event_log: pd.DataFrame, model: BaseChatModel, model_information: ModelInformation) -> str:
     if event_log.empty:
         return ''
 
@@ -59,7 +58,7 @@ def encode_event_log(event_log: pd.DataFrame, model: ChatOpenAI, model_informati
 
 
 def create_system_message(task_description: TaskDescription, format_instructions: str, activities: typing.Set[str],
-                          event_log, model: ChatOpenAI, number_of_traces_to_generate_in_first_iteration: int,
+                          event_log, model: BaseChatModel, number_of_traces_to_generate_in_first_iteration: int,
                           model_information: ModelInformation) -> lc_c_messages.BaseMessage:
     system_message_prompt_template = lc_prompts.SystemMessagePromptTemplate.from_template(
         template=task_description.task_instructions.task_prompt,
@@ -78,7 +77,7 @@ def create_system_message(task_description: TaskDescription, format_instructions
     return system_message
 
 
-def create_event_log_message_content(event_log: pd.DataFrame, model: ChatOpenAI,
+def create_event_log_message_content(event_log: pd.DataFrame, model: BaseChatModel,
                                      model_information: ModelInformation) -> str:
     return InputPartitioner.early_failing_log_reading(model_information=model_information, event_data=event_log,
                                                       model=model)

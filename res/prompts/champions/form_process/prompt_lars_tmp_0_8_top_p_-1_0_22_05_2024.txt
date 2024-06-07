@@ -44,4 +44,4 @@ NOTE, THAT YOU MAY ONLY GENERATE THE SAME TRACE VARIANT ONCE! A TRACE VARIANT IS
 Given event log:
 {traces}
 
-Now generate exactly {amount} traces not yet seen in the event log.
+Generate exactly {amount} traces not yet seen in the event log.
