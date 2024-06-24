@@ -4,6 +4,7 @@ import typing
 from operator import itemgetter
 from typing import Any
 
+import langchain_core.callbacks as lc_callbacks
 import langchain_core.messages as lc_c_messages
 import pandas as pd
 from langchain import memory as lc_memory
@@ -23,7 +24,7 @@ from augmentation.model import llm_input_output
 from augmentation.model.llm_history import SlidingWindowChatMessageHistory
 from augmentation.model.llm_input_output import TaskDescription
 from augmentation.utils import input_formatter
-from augmentation.utils.callbacks import GetRawResultCallback
+from augmentation.utils.callbacks import GetRawResultCallback, LogInputMessages
 from augmentation.utils.log_partitioner import OutputPartitioner
 from pipelines.augmentation import AbstractPipelineContext
 from pipelines.augmentation.step import BasePipelineStep
@@ -36,34 +37,41 @@ class Augmentation(abc.ABC):
     def __init__(self, activities: typing.Set[str], resources: typing.Set[str], event_log: pd.DataFrame,
                  task_description: TaskDescription, parser: lc_schema.BaseOutputParser[pd.DataFrame],
                  model_information: ModelInformation, augmentation_factor: float,
-                 dry_run: bool, temperature: float, raw_results_log_file_path: str, history_window_size: int):
+                 dry_run: bool, temperature: float, raw_results_log_file_path: str, messages_log_file_path: str,
+                 history_window_size: int):
         self._save_history_callback = GetRawResultCallback()
         self._raw_result_file_path = raw_results_log_file_path
+        self._messages_log_file_path = messages_log_file_path
         self._activities = activities
         self._resources = resources
         self._event_log = event_log
         self._task_description = task_description
         self._augmentation_factor = augmentation_factor
         self._model_information = model_information
-        self._model = Augmentation.configure_model(model_information=model_information, temperature=temperature)
+        self._model = Augmentation.configure_model(model_information=model_information, temperature=temperature,
+                                                   messages_log_file_path=messages_log_file_path)
         self._output_parser = parser
         self._dry_run = dry_run
         self._memory = lc_memory.ConversationBufferMemory(memory_key=HISTORY_KEY, return_messages=True)
         self._memory.chat_memory = SlidingWindowChatMessageHistory(history_window_size=history_window_size)
 
     @staticmethod
-    def configure_model(model_information: ModelInformation, temperature: float) -> BaseChatModel:
-        chat_model = Augmentation.init_chat_model(model_information=model_information)
+    def configure_model(model_information: ModelInformation, temperature: float,
+                        messages_log_file_path: str) -> BaseChatModel:
+        callbacks = [LogInputMessages(messages_log_file_path)]
+        chat_model = Augmentation.init_chat_model(model_information=model_information, callbacks=callbacks)
         if temperature >= 0.0:
             chat_model.temperature = temperature
         return chat_model
 
     @staticmethod
-    def init_chat_model(model_information: ModelInformation) -> BaseChatModel:
+    def init_chat_model(model_information: ModelInformation,
+                        callbacks: typing.List[lc_callbacks.BaseCallbackHandler]) -> BaseChatModel:
         if 'gpt' in model_information.model_name:
-            return ChatOpenAI(model_name=model_information.model_name)
+            return ChatOpenAI(model_name=model_information.model_name, callbacks=callbacks)
         elif 'claude' in model_information.model_name:
-            return ChatAnthropic(model=model_information.model_name, max_tokens=model_information.max_tokens)
+            return ChatAnthropic(model=model_information.model_name, max_tokens=model_information.max_tokens,
+                                 callbacks=callbacks)
 
     def _add_to_history(self, human_message: str, ai_message: str):
         self._memory.save_context({'input': human_message},
@@ -209,6 +217,7 @@ class AugmentationConfig:
     augmentation_factor: float
     temperature: float
     raw_results_log_file_path: str
+    messages_log_file_path: str
     history_window_size: int
 
 
@@ -231,6 +240,7 @@ class Augmenter(BasePipelineStep):
                                          augmentation_factor=aug.augmentation_factor, dry_run=dry_run,
                                          temperature=aug.temperature,
                                          raw_results_log_file_path=aug.raw_results_log_file_path,
+                                         messages_log_file_path=aug.messages_log_file_path,
                                          history_window_size=aug.history_window_size)
             # TODO: This is a first trial with a prefix equal to an existing trace. Change this by composing trace prefixes.
             # all_augmentations.append(augmenter.augment(
