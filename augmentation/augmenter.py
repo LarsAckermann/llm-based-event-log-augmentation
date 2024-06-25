@@ -10,6 +10,8 @@ import pandas as pd
 from langchain import memory as lc_memory
 from langchain import prompts as lc_prompts
 from langchain import schema as lc_schema
+from langchain_core.runnables import history as lc_history
+from langchain_core import chat_history as lc_chat_history
 from langchain.schema import runnable as lc_runnable
 from langchain_anthropic import ChatAnthropic
 from langchain_community.callbacks.manager import get_openai_callback
@@ -24,13 +26,36 @@ from augmentation.model import llm_input_output
 from augmentation.model.llm_history import SlidingWindowChatMessageHistory
 from augmentation.model.llm_input_output import TaskDescription
 from augmentation.utils import input_formatter
-from augmentation.utils.callbacks import GetRawResultCallback, LogInputMessages
+from augmentation.utils.callbacks import GetAIResponseMessageCallback, LogInputMessages
 from augmentation.utils.log_partitioner import OutputPartitioner
 from pipelines.augmentation import AbstractPipelineContext
 from pipelines.augmentation.step import BasePipelineStep
 from utils import event_log_utils
 
-HISTORY_KEY = 'chat_history'
+HISTORY_KEY = 'message_history'
+INPUT_KEY = 'input'
+HARD_CODED_SESSION_ID = '1'
+
+
+class RunnableWrapper:
+    """
+    Wraps a runnable (or any other class) and prints all function calls. Wrapping an LLM thus reports all calls as close
+    to the actual request as possible.
+    """
+    def __init__(self, wrapped_class):
+        self.wrapped_class = wrapped_class
+
+    def __getattr__(self, attr):
+        original_func = getattr(self.wrapped_class, attr)
+
+        def wrapper(*args, **kwargs):
+            print(f"Calling function: {attr}")
+            print(f"Arguments: {args}, {kwargs}")
+            result = original_func(*args, **kwargs)
+            print(f"Response: {result}")
+            return result
+
+        return wrapper
 
 
 class Augmentation(abc.ABC):
@@ -39,7 +64,7 @@ class Augmentation(abc.ABC):
                  model_information: ModelInformation, augmentation_factor: float,
                  dry_run: bool, temperature: float, raw_results_log_file_path: str, messages_log_file_path: str,
                  history_window_size: int):
-        self._save_history_callback = GetRawResultCallback()
+        self._ai_response_access_callback = GetAIResponseMessageCallback()
         self._raw_result_file_path = raw_results_log_file_path
         self._messages_log_file_path = messages_log_file_path
         self._activities = activities
@@ -52,8 +77,12 @@ class Augmentation(abc.ABC):
                                                    messages_log_file_path=messages_log_file_path)
         self._output_parser = parser
         self._dry_run = dry_run
-        self._memory = lc_memory.ConversationBufferMemory(memory_key=HISTORY_KEY, return_messages=True)
-        self._memory.chat_memory = SlidingWindowChatMessageHistory(history_window_size=history_window_size)
+        self._history_window_size = history_window_size
+        # self._memory = lc_memory.ConversationBufferMemory(memory_key=HISTORY_KEY, return_messages=True)
+        # self._memory.chat_memory = SlidingWindowChatMessageHistory(history_window_size=history_window_size)
+        self._history_store = {}
+        # TODO: If multiple sessions per run are required, the following constant needs to be a parameter!
+        self._session_id = 1
 
     @staticmethod
     def configure_model(model_information: ModelInformation, temperature: float,
@@ -67,15 +96,26 @@ class Augmentation(abc.ABC):
     @staticmethod
     def init_chat_model(model_information: ModelInformation,
                         callbacks: typing.List[lc_callbacks.BaseCallbackHandler]) -> BaseChatModel:
-        if 'gpt' in model_information.model_name:
-            return ChatOpenAI(model_name=model_information.model_name, callbacks=callbacks)
-        elif 'claude' in model_information.model_name:
-            return ChatAnthropic(model=model_information.model_name, max_tokens=model_information.max_tokens,
-                                 callbacks=callbacks)
 
-    def _add_to_history(self, human_message: str, ai_message: str):
-        self._memory.save_context({'input': human_message},
-                                  {'output': ai_message})
+        if 'gpt' in model_information.model_name:
+            chat_model = ChatOpenAI(model_name=model_information.model_name, callbacks=callbacks)
+        elif 'claude' in model_information.model_name:
+            chat_model = ChatAnthropic(model=model_information.model_name, max_tokens=model_information.max_tokens,
+                                 callbacks=callbacks)
+        else:
+            raise ValueError(f'Model type currently not supported! Model was: {model_information.model_name}')
+        chat_model.client = RunnableWrapper(chat_model.client)
+        return chat_model
+
+    def get_session_history(self, session_id: str) -> lc_history.BaseChatMessageHistory:
+        if session_id not in self._history_store:
+            self._history_store[session_id] = SlidingWindowChatMessageHistory(
+                history_window_size=self._history_window_size)
+        return self._history_store[session_id]
+
+    # def _add_to_history(self, human_message: str, ai_message: str):
+    #     self._memory.save_context({'input': human_message},
+    #                               {'output': ai_message})
 
     def augment(self, trace_to_augment: pd.DataFrame) -> pd.DataFrame:
 
@@ -108,7 +148,11 @@ class Augmentation(abc.ABC):
 
                 if i == 0:
                     if 'gpt' in self._model_information.model_name:
-                        augmentation_result.append(self._invoke_chat(chat=chat))
+                        # Strange but GPT performs better when starting with an empty input message.
+                        augmentation_result.append(
+                            self._invoke_chat(
+                                input_message=lc_c_messages.HumanMessage(content=''),
+                                chat=chat))
                     elif 'claude' in self._model_information.model_name:
                         augmentation_result.append(self._invoke_chat(
                             input_message=lc_c_messages.HumanMessage(content='Now start the generation'), chat=chat))
@@ -160,52 +204,52 @@ class Augmentation(abc.ABC):
             f'System message\'s number of tokens: {self._model.get_num_tokens_from_messages([context_message])}')
 
         messages = [
-            context_message
+            context_message,
+            lc_prompts.MessagesPlaceholder(variable_name=HISTORY_KEY)
         ]
         if 'claude' in self._model_information.model_name:
             # Claude requires at least one input message
             messages.append(("human", "{input}"))
         conversation_prompt = lc_prompts.ChatPromptTemplate.from_messages(messages=messages)
         print(f'Format instructions: {self._output_parser.get_format_instructions()}')
-        return (
-                lc_runnable.RunnablePassthrough.assign(
-                    chat_history=lc_runnable.RunnableLambda(self._memory.load_memory_variables) | itemgetter(
-                        HISTORY_KEY)
-                )
-                | conversation_prompt
+        runnable = (
+                conversation_prompt
                 | self._model
                 | self._output_parser
         )
+        return lc_history.RunnableWithMessageHistory(
+            runnable,
+            self.get_session_history,
+            input_messages_key=INPUT_KEY,
+            history_messages_key=HISTORY_KEY
+        )
 
-    def _invoke_chat(self, chat, input_message: lc_c_messages.BaseMessage = None) -> pd.DataFrame:
-        if input_message:
-            input_message_content = input_message.content
-        else:
-            input_message_content = ''
-
+    def _invoke_chat(self, chat, input_message: lc_c_messages.BaseMessage) -> pd.DataFrame:
+        assert input_message, 'Parameter input_message must not be none! Pass empty message in case you do not have any input!'
         invocation_result = chat.invoke(
-            {
-                'input': input_message_content
+            input={
+                'input': input_message.content
             }
             ,
-            {
-                'callbacks': [self._save_history_callback]
+            config={
+                'callbacks': [self._ai_response_access_callback],
+                'configurable': {'session_id': HARD_CODED_SESSION_ID}
             }
         )
-        raw_result = self._save_history_callback.get_raw_result_text()
-        self._add_to_history(input_message_content, raw_result)
-        self._log_input_and_raw_results()
-        print(self._memory.load_memory_variables({}))
+        self.get_session_history(HARD_CODED_SESSION_ID).add_message(input_message)
+        ai_response = self._ai_response_access_callback.get_ai_response()
+        self.get_session_history(HARD_CODED_SESSION_ID).add_message(ai_response)
+        # raw_result = self._save_history_callback.get_raw_result_text()
         return invocation_result
 
-    def _log_input_and_raw_results(self):
-        with open(self._raw_result_file_path, 'w') as f:
-            for message in self._memory.chat_memory.messages:
-                f.write(f'({message.type}):\n{message}')
-                f.write('\n')
-                f.write('-' * 20)
-                f.write('\n')
-        pass
+    # def _log_input_and_raw_results(self):
+    #     with open(self._raw_result_file_path, 'w') as f:
+    #         for message in self._memory.chat_memory.messages:
+    #             f.write(f'({message.type}):\n{message}')
+    #             f.write('\n')
+    #             f.write('-' * 20)
+    #             f.write('\n')
+    #     pass
 
 
 @dataclasses.dataclass
