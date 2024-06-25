@@ -6,7 +6,6 @@ from langchain_core.messages import BaseMessage
 
 
 class SlidingWindowChatMessageHistory(BaseChatMessageHistory):
-
     _messages = []
 
     def __init__(self, history_window_size: int):
@@ -24,6 +23,9 @@ class SlidingWindowChatMessageHistory(BaseChatMessageHistory):
     def add_messages(self, messages: Sequence[BaseMessage]) -> None:
         self._messages.extend(messages)
 
+    async def aadd_messages(self, messages: Sequence[BaseMessage]) -> None:
+        self.add_messages(messages)
+
     @property
     def messages(self) -> typing.List[BaseMessage]:
         """Retrieve the last '_history_window_size' messages from the local file."""
@@ -33,5 +35,11 @@ class SlidingWindowChatMessageHistory(BaseChatMessageHistory):
             return super().messages
         return self._messages[-self._history_window_size:]
 
+    async def aget_messages(self) -> typing.List[BaseMessage]:
+        return self.messages
+
     def clear(self) -> None:
         self._messages.clear()
+
+    async def aclear(self) -> None:
+        self.clear()

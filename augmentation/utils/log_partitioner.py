@@ -25,6 +25,10 @@ class Partitioning:
     # Number of iterations after which the task needs to be refreshed (cf. context window size of the model used)
     refresh_after_iterations: int
 
+    @property
+    def overall_number_of_traces(self):
+        return self.number_of_iterations * self.number_of_traces_per_iteration + self.rest
+
 
 class Partitioner(abc.ABC):
     @staticmethod
