@@ -75,6 +75,7 @@ def get_activity_resources(df: pd.DataFrame) -> typing.Dict[str, typing.List[str
     # Convert the sets to lists
     return {activity: list(resources) for activity, resources in activities_resources.items()}
 
+
 ####
 # Legacy Code
 ######
@@ -136,7 +137,6 @@ def average_case_duration(event_log):
 #####
 
 
-
 def get_case_ids(event_log: EventLog | pd.DataFrame) -> typing.Set:
     if isinstance(event_log, EventLog):
         return set([trace.attributes['concept:name'] for trace in event_log])
@@ -160,7 +160,7 @@ def get_traces(event_log: pd.DataFrame) -> pd_groupby.DataFrameGroupBy:
 
 
 def sample_traces(event_log: pd.DataFrame, num_samples: int, strategy: str) -> typing.List[pd.DataFrame]:
-    assert strategy in ['uniform', 'rarity']
+    assert strategy in ['uniform', 'rarity', 'first_n']
 
     cases = event_log['case:concept:name'].unique()
     if len(cases.tolist()) < num_samples:
@@ -169,11 +169,17 @@ def sample_traces(event_log: pd.DataFrame, num_samples: int, strategy: str) -> t
     else:
         if strategy == 'uniform':
             cases = _sample_cases_uniformly(event_log, num_samples, cases)
+        elif strategy == 'first_n':
+            cases = _first_n(num_samples, cases)
         else:
             cases = _sample_cases_by_rarity(event_log, num_samples, cases)
     return [
         event_log[event_log['case:concept:name'] == c] for c in cases
     ]
+
+
+def _first_n(num_samples: int, cases: typing.List[str]):
+    return cases[:num_samples]
 
 
 def _sample_cases_uniformly(_: pd.DataFrame, num_samples: int, cases: str) -> typing.Iterable[str]:
@@ -251,4 +257,3 @@ def filter_by_cases(event_log: pd.DataFrame, case_ids: typing.List[str]):
 
 def only_control_flow(trace) -> str:
     return ' '.join([event['concept:name'] + "|" for event in trace])
-

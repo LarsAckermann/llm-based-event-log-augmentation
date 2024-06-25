@@ -37,7 +37,7 @@ def run_augmentation_pipeline():
     #
     # assert training_size > scarce_training_size, 'Scarce version of the training data cannot be as big as the full training split!'
 
-    augmentation_factor = 1.5
+    augmentation_factor = 1.7
     prompt = 'prompts/champions/form_process/prompt_lars_tmp_0_8_top_p_-1_0_22_05_2024.txt'
     output_format_spec_path = 'formatting/compact_event_chain_cot_light_placeholder_acts.txt'
     history_window_size = 0

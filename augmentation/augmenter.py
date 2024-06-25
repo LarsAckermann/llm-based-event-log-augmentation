@@ -27,7 +27,7 @@ from augmentation.model.llm_history import SlidingWindowChatMessageHistory
 from augmentation.model.llm_input_output import TaskDescription
 from augmentation.utils import input_formatter
 from augmentation.utils.callbacks import GetAIResponseMessageCallback, LogInputMessages
-from augmentation.utils.log_partitioner import OutputPartitioner
+from augmentation.utils.log_partitioner import OutputPartitioner, Partitioning
 from pipelines.augmentation import AbstractPipelineContext
 from pipelines.augmentation.step import BasePipelineStep
 from utils import event_log_utils
@@ -42,6 +42,7 @@ class RunnableWrapper:
     Wraps a runnable (or any other class) and prints all function calls. Wrapping an LLM thus reports all calls as close
     to the actual request as possible.
     """
+
     def __init__(self, wrapped_class):
         self.wrapped_class = wrapped_class
 
@@ -101,7 +102,7 @@ class Augmentation(abc.ABC):
             chat_model = ChatOpenAI(model_name=model_information.model_name, callbacks=callbacks)
         elif 'claude' in model_information.model_name:
             chat_model = ChatAnthropic(model=model_information.model_name, max_tokens=model_information.max_tokens,
-                                 callbacks=callbacks)
+                                       callbacks=callbacks)
         else:
             raise ValueError(f'Model type currently not supported! Model was: {model_information.model_name}')
         chat_model.client = RunnableWrapper(chat_model.client)
@@ -124,8 +125,8 @@ class Augmentation(abc.ABC):
             augmentation_factor=self._augmentation_factor, event_data=self._event_log,
             model_information=self._model_information, model=self._model)
 
-        chat = self._init_chat(task_description=self._task_description,
-                               number_of_traces_to_generate_in_first_iteration=generation_partitioning.number_of_traces_per_iteration)
+        chain = self._init_llm_chain(task_description=self._task_description,
+                                     number_of_traces_to_generate_in_first_iteration=generation_partitioning.number_of_traces_per_iteration)
 
         # Starting the augmentation procedure
         if self._dry_run:
@@ -135,52 +136,12 @@ class Augmentation(abc.ABC):
 
         with get_openai_callback() as cb:
             # Determining the number of iterations; adding one to also iterate for the augmentation step according to 'rest'
-            if generation_partitioning.rest > 0:
-                iterations = range(0, generation_partitioning.number_of_iterations + 1)
-            else:
-                iterations = range(0, generation_partitioning.number_of_iterations)
+            preliminary_aug_result = self._generate(chain=chain, trace_to_augment=trace_to_augment,
+                                                    gen_partitioning=generation_partitioning)
+            preliminary_aug_result = self._prune(preliminary_aug_results=preliminary_aug_result,
+                                                 gen_partitioning=generation_partitioning)
+            augmentation_result.append(preliminary_aug_result)
 
-            last_iteration_index = max(iterations)
-
-            # Starting the generation task
-            for i in tqdm(iterations, desc='Executing augmentation steps'):
-                # First augmentation step requires different prompt...
-
-                if i == 0:
-                    if 'gpt' in self._model_information.model_name:
-                        # Strange but GPT performs better when starting with an empty input message.
-                        augmentation_result.append(
-                            self._invoke_chat(
-                                input_message=lc_c_messages.HumanMessage(content=''),
-                                chat=chat))
-                    elif 'claude' in self._model_information.model_name:
-                        augmentation_result.append(self._invoke_chat(
-                            input_message=lc_c_messages.HumanMessage(content='Now start the generation'), chat=chat))
-                    else:
-                        raise ValueError(
-                            f'Model {self._model_information.model_name} currently not supported by llm-based augmenter.')
-                    # The system prompt already contains all information for the first generation round; no input prompt needed
-
-                # Regular iterations with equal number of traces
-                elif i < last_iteration_index or generation_partitioning.rest == 0:
-                    prompt = self._get_input_message(input_trace=trace_to_augment,
-                                                     number_of_output_traces=generation_partitioning.number_of_traces_per_iteration)
-
-                    # Now iterate until enough traces are generated
-                    augmentation_result.append(
-                        self._invoke_chat(input_message=prompt, chat=chat))
-
-                # The rest of the traces to generate (i.e., no "full iteration")
-                elif generation_partitioning.rest != 0:
-                    prompt = self._get_input_message(input_trace=trace_to_augment,
-                                                     number_of_output_traces=generation_partitioning.rest)
-                    augmentation_result.append(
-                        self._invoke_chat(input_message=prompt, chat=chat))
-                else:
-                    # There is nothing to do anymore!
-                    pass
-
-        # augmented_log = self._model(self._history.messages).content
         print(cb)
         return pd.concat(augmentation_result, ignore_index=True)
 
@@ -191,7 +152,8 @@ class Augmentation(abc.ABC):
             input_trace=input_trace_for_llm,
             number_of_traces_to_generate=number_of_output_traces)
 
-    def _init_chat(self, task_description: TaskDescription, number_of_traces_to_generate_in_first_iteration: int) -> \
+    def _init_llm_chain(self, task_description: TaskDescription,
+                        number_of_traces_to_generate_in_first_iteration: int) -> \
             RunnableSerializable[dict[str, Any], DataFrame]:
         context_message = llm_input_output.create_system_message(task_description=task_description,
                                                                  format_instructions=self._output_parser.get_format_instructions(),
@@ -242,14 +204,109 @@ class Augmentation(abc.ABC):
         # raw_result = self._save_history_callback.get_raw_result_text()
         return invocation_result
 
-    # def _log_input_and_raw_results(self):
-    #     with open(self._raw_result_file_path, 'w') as f:
-    #         for message in self._memory.chat_memory.messages:
-    #             f.write(f'({message.type}):\n{message}')
-    #             f.write('\n')
-    #             f.write('-' * 20)
-    #             f.write('\n')
-    #     pass
+    def _generate(self, chain: RunnableSerializable[dict[str, Any], DataFrame],
+                  trace_to_augment: pd.DataFrame, gen_partitioning: Partitioning) -> pd.DataFrame:
+        """
+        Generates at least the number of traces specified by gen_partitioning.overall_number_of_traces.
+        Args:
+            chain: The LLM embedded in its tool chain.
+            trace_to_augment: A trace that is passed as the basis for augmentation.
+            gen_partitioning: Specifies the number of traces to generate overall and per iteration.
+
+        Returns: Generated traces
+
+        """
+
+        if 'gpt' not in self._model_information.model_name and 'claude' not in self._model_information.model_name:
+            raise ValueError(
+                f'Model {self._model_information.model_name} currently not supported by llm-based augmenter.')
+
+        augmentation_result = []
+
+        with tqdm(total=gen_partitioning.overall_number_of_traces, desc='Generating traces') as progress:
+            recursion_count = 1
+            trace_count = 0
+            # Generation start differs from model to model
+            if 'gpt' in self._model_information.model_name:
+                # Strange but GPT performs better when starting with an empty input message.
+                result = self._invoke_chat(
+                    input_message=lc_c_messages.HumanMessage(content=''),
+                    chat=chain)
+            elif 'claude' in self._model_information.model_name:
+                result = self._invoke_chat(input_message=lc_c_messages.HumanMessage(content='Now start the generation'),
+                                           chat=chain)
+
+            augmentation_result.append(result)
+            trace_count += event_log_utils.get_num_traces(result)
+            progress.update(trace_count)
+
+            # Now recurrently generate traces
+            while trace_count < gen_partitioning.overall_number_of_traces:
+                # The following is a second termination criterion to avoid costly endless recursions
+                if recursion_count > (gen_partitioning.number_of_iterations + 3):
+                    raise RuntimeError(
+                        f'Was not able to terminate after specified number of recursions: {(gen_partitioning.number_of_iterations + 3)}. This even includes 3 more iterations than calculated for ensuring enough traces. Stopping for safety reasons!')
+                no_of_traces_for_this_round = min(gen_partitioning.number_of_traces_per_iteration,
+                                                  gen_partitioning.overall_number_of_traces - trace_count)
+                prompt = self._get_input_message(input_trace=trace_to_augment,
+                                                 number_of_output_traces=no_of_traces_for_this_round)
+
+                # Now iterate until enough traces are generated
+                result = self._invoke_chat(input_message=prompt, chat=chain)
+                augmentation_result.append(result)
+                trace_count += event_log_utils.get_num_traces(result)
+                progress.update(trace_count)
+        return pd.concat(augmentation_result, ignore_index=True)
+
+    # def _generate_traces(self, iterations, last_iteration_index, chat: RunnableSerializable[dict[str, Any], DataFrame],
+    #                      trace_to_augment: pd.DataFrame, generation_partitioning: Partitioning):
+    #     # Starting the generation task
+    #     augmentation_result = []
+    #     for i in tqdm(iterations, desc='Executing augmentation steps'):
+    #         # First augmentation step requires different prompt...
+    #
+    #         if i == 0:
+    #             if 'gpt' in self._model_information.model_name:
+    #                 # Strange but GPT performs better when starting with an empty input message.
+    #                 augmentation_result.append(
+    #                     self._invoke_chat(
+    #                         input_message=lc_c_messages.HumanMessage(content=''),
+    #                         chat=chat))
+    #             elif 'claude' in self._model_information.model_name:
+    #                 augmentation_result.append(self._invoke_chat(
+    #                     input_message=lc_c_messages.HumanMessage(content='Now start the generation'), chat=chat))
+    #             else:
+    #                 raise ValueError(
+    #                     f'Model {self._model_information.model_name} currently not supported by llm-based augmenter.')
+    #             # The system prompt already contains all information for the first generation round; no input prompt needed
+    #
+    #         # Regular iterations with equal number of traces
+    #         elif i < last_iteration_index or generation_partitioning.rest == 0:
+    #             prompt = self._get_input_message(input_trace=trace_to_augment,
+    #                                              number_of_output_traces=generation_partitioning.number_of_traces_per_iteration)
+    #
+    #             # Now iterate until enough traces are generated
+    #             augmentation_result.append(
+    #                 self._invoke_chat(input_message=prompt, chat=chat))
+    #
+    #         # The rest of the traces to generate (i.e., no "full iteration")
+    #         elif generation_partitioning.rest != 0:
+    #             prompt = self._get_input_message(input_trace=trace_to_augment,
+    #                                              number_of_output_traces=generation_partitioning.rest)
+    #             augmentation_result.append(
+    #                 self._invoke_chat(input_message=prompt, chat=chat))
+    #         else:
+    #             # There is nothing to do anymore!
+    #             pass
+
+    def _prune(self, preliminary_aug_results: pd.DataFrame, gen_partitioning: Partitioning):
+        if event_log_utils.get_num_traces(preliminary_aug_results) == gen_partitioning.overall_number_of_traces:
+            return preliminary_aug_results
+        else:
+            less_traces = event_log_utils.sample_traces(event_log=preliminary_aug_results,
+                                                        num_samples=gen_partitioning.overall_number_of_traces,
+                                                        strategy='first_n')
+            return pd.concat(less_traces, ignore_index=True)
 
 
 @dataclasses.dataclass
