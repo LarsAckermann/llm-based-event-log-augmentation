@@ -26,7 +26,7 @@ from augmentation.model import llm_input_output
 from augmentation.model.llm_history import SlidingWindowChatMessageHistory
 from augmentation.model.llm_input_output import TaskDescription
 from augmentation.utils import input_formatter
-from augmentation.utils.callbacks import GetAIResponseMessageCallback, LogInputMessages
+from augmentation.utils.callbacks import GetAIResponseMessageCallback, LogInputAndOutputMessages
 from augmentation.utils.log_partitioner import OutputPartitioner, Partitioning
 from pipelines.augmentation import AbstractPipelineContext
 from pipelines.augmentation.step import BasePipelineStep
@@ -88,7 +88,7 @@ class Augmentation(abc.ABC):
     @staticmethod
     def configure_model(model_information: ModelInformation, temperature: float,
                         messages_log_file_path: str) -> BaseChatModel:
-        callbacks = [LogInputMessages(messages_log_file_path)]
+        callbacks = [LogInputAndOutputMessages(messages_log_file_path)]
         chat_model = Augmentation.init_chat_model(model_information=model_information, callbacks=callbacks)
         if temperature >= 0.0:
             chat_model.temperature = temperature
