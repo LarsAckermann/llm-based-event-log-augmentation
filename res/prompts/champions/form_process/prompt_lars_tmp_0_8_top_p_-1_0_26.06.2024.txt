@@ -11,12 +11,6 @@ When creating traces consider the following general information on event logs:
 - An event is a tuple of attributes.
 - The attributes of an event are activity, timestamp, and one or more data attributes.
 
-To find new process execution variants, you can do the following, for example:
-Generalize and reinforce patterns that you discover in the small event log accordingly. These could be loops, for example, or combining different patterns.
-You could also interpret the activity names and think about which processes other than those contained in the small event log could make sense.
-Also, in some parts activities can be run in parallel or in different order as observed in the given event log.
-These are only some possibilities for hallucinating novel but realistic process execution variants. So please bring in also your own ideas.
-
 Here is some more important information:
 The process is about selecting a form, downloading it directly afterward, and then filling this form with information after the information was searched.
 After finishing filling out the form, you have the option to send the form either digitally or analogously.
@@ -29,8 +23,12 @@ In principle, after downloading the form, you can always print the form as long 
 
 There are the following activities in the process: {activities}
 
+To find new process execution variants, you can do the following, for example:
+Generalize and reinforce patterns that you discover in the small event log accordingly. These could be loops, for example, or combining different patterns.
+You could also interpret the activity names and think about which processes other than those contained in the small event log could make sense.
+Also, in some parts activities can be run in parallel or in different order as observed in the given event log.
+These are only some possibilities for hallucinating novel but realistic process execution variants. So please bring in also your own ideas.
 The process can take place at each time, seven days a week. The duration observed in the event log is more or less representative.
-
 Please note that not all activities are included in the small event log. Therefore, we also need process executions that explicitly use activities that have not yet been used. However, these must be used in a meaningful place.
 
 Now let's solve the task stepwise:
