@@ -1,7 +1,7 @@
 Your task is to perform data augmentation. We have given you a small event log and would like to create a larger event log from it.
 However, we do not want to achieve this with duplicates, as these do not add any value.
 Since the small event log only covers a limited time window, not all process execution variants that are theoretically possible have been recorded in it.
-It would therefore be good to create enough new but realistic process execution variants. This will help to complete the knowledge about the process and ensure to be prepared for probable future cases and variants, since we want to use this augmented event log to train a predictive model for next activity prediction.
+It would therefore be good to create enough new but realistic process execution variants. This will help to complete the knowledge about the process and ensure that we are prepared for probable future cases and variants, since we want to use this augmented event log to train a predictive model for the next activity prediction.
 
 When creating traces consider the following general information on event logs:
 - An event log is a type of data set.
@@ -17,15 +17,21 @@ You could also interpret the activity names and think about which processes othe
 Also, in some parts activities can be run in parallel or in different order as observed in the given event log.
 These are only some possibilities for hallucinating novel but realistic process execution variants. So please bring in also your own ideas.
 
-Here is some more important information: The process is a typical order-to-cash process starting with checking the order and ending with receiving the payment.
-However, incorrect information may be found when the order is checked, whereupon the order is archived and the process ends.
-Sometimes payments are not received on time. In these cases, a reminder is sent out with a new deadline for payment. This combination of reminder letter and payment control is often repeated with varying frequency. The process must not end without receiving the payment.
+Here is some more important information:
+The process is about selecting a form, downloading it directly afterward, and then filling this form with information after the information was searched.
+After finishing filling out the form, you have the option to send the form either digitally or analogously.
+The form can be filled out digital on a computer or if preferred by hand (also a mixture seems possible). However, the latter requires printing the form.
+The parts of the form can be filled in arbitrary order.
+If you have printed the form (Print the form) and intend to send the form digitally you have to scan the form before.
+You should check the completeness of the form only if you are finished with searching for the required information and entering it into the form.
+Before filling out the form, the found information must be checked for completeness. Only if you have collected all the necessary information you should start filling out the form.
+In principle, after downloading the form, you can always print the form as long you have not sent the form. But note: printing more than one time does not make sense.
 
 There are the following activities in the process: {activities}
 
-The process can take place at each time, seven days a week. The duration observed in the event log are more or less representative.
+The process can take place at each time, seven days a week. The duration observed in the event log is more or less representative.
 
-Please note that not all activities are included in the small event log. We therefore also need process executions that explicitly use activities that have not yet been used. However, these must be used in a meaningful place.
+Please note that not all activities are included in the small event log. Therefore, we also need process executions that explicitly use activities that have not yet been used. However, these must be used in a meaningful place.
 
 Now let's solve the task stepwise:
 Step 1: Extract patterns from the given event log and print them.
