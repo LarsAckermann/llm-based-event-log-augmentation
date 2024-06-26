@@ -23,28 +23,35 @@ class GetAIResponseMessageCallback(BaseCallbackHandler):
         return self._ai_response
 
 
-class LogInputMessages(BaseCallbackHandler):
+class LogInputAndOutputMessages(BaseCallbackHandler):
 
     def __init__(self, logging_path: str):
         super().__init__()
         self._logging_folder_path = logging_path
         self._no_of_chat_model_starts = 0
-
-    def on_chain_start(self, serialized: Dict[str, Any], inputs: Dict[str, Any], *, run_id: UUID,
-                       parent_run_id: Optional[UUID] = None, tags: Optional[List[str]] = None,
-                       metadata: Optional[Dict[str, Any]] = None, **kwargs: Any) -> Any:
-        return super().on_chain_start(serialized, inputs, run_id=run_id, parent_run_id=parent_run_id, tags=tags,
-                                      metadata=metadata, **kwargs)
+        self._no_of_chat_model_completions = 0
 
     def on_chat_model_start(self, serialized: Dict[str, Any], messages: List[List[lc_messages.BaseMessage]], *,
                             run_id: UUID,
                             parent_run_id: Optional[UUID] = None, tags: Optional[List[str]] = None,
                             metadata: Optional[Dict[str, Any]] = None, **kwargs: Any) -> Any:
-        log_file_path = os.path.join(self._logging_folder_path, f'{self._no_of_chat_model_starts}_{run_id}.json')
+
+        log_file_path = os.path.join(self._logging_folder_path, f'{self._no_of_chat_model_starts}_input_{run_id}.json')
         os.makedirs(os.path.dirname(log_file_path), exist_ok=True)
         with open(log_file_path, 'w') as f:
             to_log = {}
             for group_index, message_group in enumerate(messages):
                 to_log[f'{group_index}'] = [message.__dict__ for message in message_group]
                 json.dump(to_log, f)
-        self._no_of_chat_model_starts = self._no_of_chat_model_starts + 1
+        self._no_of_chat_model_starts += 1
+
+    def on_llm_end(self, response: LLMResult, *, run_id: UUID, parent_run_id: Optional[UUID] = None,
+                   **kwargs: Any) -> Any:
+        log_file_path = os.path.join(self._logging_folder_path, f'{self._no_of_chat_model_completions}_output_{run_id}.json')
+        os.makedirs(os.path.dirname(log_file_path), exist_ok=True)
+        with open(log_file_path, 'w') as f:
+            to_log = {}
+            for gen_index, generations_list in enumerate(response.generations):
+                to_log[f'{gen_index}'] = [generation.__dict__ for generation in generations_list]
+                json.dump(to_log, f)
+        self._no_of_chat_model_completions += 1
