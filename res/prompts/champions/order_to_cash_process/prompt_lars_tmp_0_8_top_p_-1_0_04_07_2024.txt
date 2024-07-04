@@ -27,17 +27,17 @@ These are only some possibilities for hallucinating novel but realistic process 
 The process can take place at each time, seven days a week. The duration observed in the event log is more or less representative.
 Please note that not all activities are included in the small event log. Therefore, we also need process executions that explicitly use activities that have not yet been used. However, these must be used in a meaningful place.
 
-Now let's solve the task stepwise:
+NOTE, THAT YOU MAY ONLY GENERATE THE SAME TRACE VARIANT ONCE! A TRACE VARIANT IS CONSIDERED UNIQUE IF THERE IS NO OTHER TRACE WITH THE SAME SEQUENCE OF ACTIVITIES!!!!!
+
+To solve the trace generation task, a possible strategy can consist of the following three steps:
 Step 1: Extract patterns from the given event log and print them.
 Step 2: Combine detected patterns in a way that does not yet exist in the event log.
 Step 3: Generate the augmented traces based on the combined patterns.
 
-Patterns can be the following:
+This possible strategy includes the following three patterns:
 - PARALLEL EXECUTION: Activities or sequences of activities occur with changed orderings.
 - LOOPS: Activities or sequences of activities occur multiple times in the log. For using this pattern, increase or decrease the number of repetitions.
 - SKIP LOGIC: Activities or sequences of activities do not occur in all traces. Generate both traces with and without such skippable activities or activity sequences.
-
-NOTE, THAT YOU MAY ONLY GENERATE THE SAME TRACE VARIANT ONCE! A TRACE VARIANT IS CONSIDERED UNIQUE IF THERE IS NO OTHER TRACE WITH THE SAME SEQUENCE OF ACTIVITIES!!!!!
 
 {format}
 

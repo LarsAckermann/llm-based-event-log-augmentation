@@ -37,9 +37,9 @@ def run_augmentation_pipeline():
     #
     # assert training_size > scarce_training_size, 'Scarce version of the training data cannot be as big as the full training split!'
 
-    augmentation_factor = 1.4
-    prompt = 'prompts/champions/form_process/prompt_lars_tmp_0_8_top_p_-1_0_26.06.2024.txt'
-    output_format_spec_path = 'formatting/compat_event_chain_cot_light_placeholder_acts_26_06_2024.txt'
+    augmentation_factor = 1.7
+    prompt = 'prompts/champions/form_process/prompt_lars_tmp_0_8_top_p_-1_0_04.07.2024.txt'
+    output_format_spec_path = 'formatting/compat_event_chain_cot_light_placeholder_acts_04_07_2024.txt'
     history_window_size = 0
     input_folder = 'data/logs/artificial/Form_Process'
     input_file = f'{input_folder}/form_processNew.xes'
