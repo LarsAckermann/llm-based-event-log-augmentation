@@ -16,6 +16,7 @@ The process is a typical order-to-cash process starting with checking the order 
 However, incorrect information may be found when the order is checked, whereupon the order is archived and the process ends.
 Sometimes payments are not received on time. In these cases, a reminder is sent out with a new deadline for payment. This combination of the reminder letter and the payment control is often repeated with varying frequency.
 The process must not end without receiving the payment.
+The process can take place at each time, seven days a week. The duration observed in the event log is more or less representative.
 
 There are the following activities in the process: {activities}
 
@@ -24,7 +25,6 @@ Generalize and reinforce patterns that you discover in the small event log accor
 You could also interpret the activity names and think about which processes other than those contained in the small event log could make sense.
 Also, in some parts activities can be run in parallel or in different order as observed in the given event log.
 These are only some possibilities for hallucinating novel but realistic process execution variants. So please bring in also your own ideas.
-The process can take place at each time, seven days a week. The duration observed in the event log is more or less representative.
 Please note that not all activities are included in the small event log. Therefore, we also need process executions that explicitly use activities that have not yet been used. However, these must be used in a meaningful place.
 
 NOTE, THAT YOU MAY ONLY GENERATE THE SAME TRACE VARIANT ONCE! A TRACE VARIANT IS CONSIDERED UNIQUE IF THERE IS NO OTHER TRACE WITH THE SAME SEQUENCE OF ACTIVITIES!!!!!

@@ -23,6 +23,7 @@ A scheduled intervention, a required upgrade, or a software anomaly creation is 
 You cannot assign seriousness after the ticket is resolved or the ticket is taken in charge.
 Before a software anomaly is resolved, the software anomaly must be created.
 The process ends when the ticket is closed.
+The process can take place at each time, seven days a week. The duration observed in the event log is more or less representative.
 
 There are the following activities in the process: {activities}
 
@@ -31,7 +32,6 @@ Generalize and reinforce patterns that you discover in the small event log accor
 You could also interpret the activity names and think about which processes other than those contained in the small event log could make sense.
 Also, in some parts activities can be run in parallel or in different order as observed in the given event log.
 These are only some possibilities for hallucinating novel but realistic process execution variants. So please bring in also your own ideas.
-The process can take place at each time, seven days a week. The duration observed in the event log is more or less representative.
 Please note that not all activities are included in the small event log. Therefore, we also need process executions that explicitly use activities that have not yet been used. However, these must be used in a meaningful place.
 
 NOTE, THAT YOU MAY ONLY GENERATE THE SAME TRACE VARIANT ONCE! A TRACE VARIANT IS CONSIDERED UNIQUE IF THERE IS NO OTHER TRACE WITH THE SAME SEQUENCE OF ACTIVITIES!!!!!
