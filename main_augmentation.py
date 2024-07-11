@@ -44,11 +44,11 @@ def run_augmentation_pipeline():
         input_folder=input_folder,
         training_size=training_size,
         output_format_spec_path=output_format_spec_path,
+        model_information=model_information
     ).run(
         augmentation_factor=augmentation_factor,
         history_window_size=history_window_size,
-        temperature=temperature,
-        model_information=model_information
+        temperature=temperature
     )
 
 

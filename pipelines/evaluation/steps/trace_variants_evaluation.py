@@ -7,6 +7,8 @@ from utils import event_log_utils
 from utils.viz import PlotExporter
 
 
+OVERALL_RESULT_METRIC = 'F1 Score (Bestandsdaten + aug)'
+
 class TraceVariantsEvaluation(BaseEvaluationPipelineStep):
 
     def __init__(self,
@@ -102,7 +104,7 @@ class TraceVariantsEvaluation(BaseEvaluationPipelineStep):
                     precision=len(variants_scarce_log_valid) / len(variants_scarce_log),
                     recall=len(variants_scarce_log_valid) / len(variants_full_event_log)
                     ),
-                'F1 Score (Bestandsdaten + aug)': self.calculate_f1_score(
+                OVERALL_RESULT_METRIC: self.calculate_f1_score(
                     precision=len(variants_augmented_log_valid) / len(variants_augmented_log),
                     recall=len(variants_augmented_log_valid) / len(variants_full_event_log)
                     ),
@@ -154,6 +156,10 @@ class TraceVariantsEvaluation(BaseEvaluationPipelineStep):
 
         with open(os.path.join(result_dir, 'trace_variants_evaluation_metrics.json'), 'w', encoding='utf8') as f:
             json.dump(self.trace_variants_metrics, f)
+
+    @staticmethod
+    def get_overall_result_metric_name() -> str:
+        return OVERALL_RESULT_METRIC
 
     @staticmethod
     def get_name() -> str:

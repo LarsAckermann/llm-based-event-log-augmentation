@@ -19,7 +19,8 @@ from splitting.splitter.time_splitter import TimeSortingOption
 
 class ParameterizedDefaultAugPipeline:
 
-    def __init__(self, prompt: str, number_of_runs: int, number_of_retries_per_run: int, training_size: float,
+    def __init__(self, prompt: str, model_information: ModelInformation, number_of_runs: int,
+                 number_of_retries_per_run: int, training_size: float,
                  input_folder: str, input_file: str, output_format_spec_path: str):
         super().__init__()
         self._prompt = prompt
@@ -29,9 +30,9 @@ class ParameterizedDefaultAugPipeline:
         self._number_of_retries_per_run = number_of_retries_per_run
         self._output_format_spec_path = output_format_spec_path
         self._number_of_runs = number_of_runs
+        self._model_information = model_information
 
-    def run(self, augmentation_factor: float, temperature: float, model_information: ModelInformation,
-            history_window_size: int):
+    def run(self, augmentation_factor: float, temperature: float, history_window_size: int) -> AugmentationPipeline:
         for run_idx in range(self._number_of_runs):
             # The following uses number of retries + 1 because the first iteration is no retry but the first attempt.
             for attempt in range(self._number_of_retries_per_run + 1):
@@ -83,7 +84,7 @@ class ParameterizedDefaultAugPipeline:
                                             task_instructions=load_prompt.load(prompt_path=self._prompt)),
                                         parser=output_parser.CompactEventChainOutputParser(
                                             formatting_instructions=format_instructions),
-                                        model_information=model_information,
+                                        model_information=self._model_information,
                                         augmentation_factor=augmentation_factor,
                                         temperature=temperature,
                                         raw_results_log_file_path=raw_result_log_file_path,
@@ -103,15 +104,20 @@ class ParameterizedDefaultAugPipeline:
                         logger=ConfigLogger(storage=logging_path)
                     )
                     augmentation_pipeline.run()
-                    # Important: Do not remove the break if you keep the retry mechanism!
-                    break
+                    # Important: Do not remove the return statement if you keep the retry mechanism!
+                    return augmentation_pipeline
                 except Exception as e:
-                    # If retries are > 0 then
+                    # If retries are > 0 then another attempt is about to start
                     print('ERROR during augmentation run!')
                     print(e)
                     continue
+        raise UnexpectedPipelineTerminationError('Should not be reached and mostly means that a parsing error occurred.')
 
 
 def format_train_file_name(file_basename: str, aug_factor: float):
     aug_factor_part = '{:.1f}'.format(aug_factor).replace('.', '')
     return f'{file_basename}_{aug_factor_part}'
+
+
+class UnexpectedPipelineTerminationError(Exception):
+    pass
