@@ -1,6 +1,7 @@
 import datetime
 import logging
 import os
+import uuid
 
 from augmentation.augmenter import Augmenter, AugmentationConfig, ZeroShotLLMAugmentation
 from augmentation.experiment.ll_models import ModelInformation
@@ -20,7 +21,7 @@ from splitting.splitter.time_splitter import TimeSortingOption
 class ParameterizedDefaultAugPipeline:
 
     def __init__(self, prompt: str, model_information: ModelInformation, number_of_runs: int,
-                 number_of_retries_per_run: int, training_size: float,
+                 number_of_retries_per_run: int, training_size: float, pipeline_id: uuid.UUID,
                  input_folder: str, input_file: str, output_format_spec_path: str):
         super().__init__()
         self._prompt = prompt
@@ -31,6 +32,7 @@ class ParameterizedDefaultAugPipeline:
         self._output_format_spec_path = output_format_spec_path
         self._number_of_runs = number_of_runs
         self._model_information = model_information
+        self._pipeline_id = pipeline_id
 
     def run(self, augmentation_factor: float, temperature: float, history_window_size: int) -> AugmentationPipeline:
         for run_idx in range(self._number_of_runs):
@@ -38,7 +40,7 @@ class ParameterizedDefaultAugPipeline:
             for attempt in range(self._number_of_retries_per_run + 1):
                 try:
                     date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-                    output_folder = f'{self._input_folder}/{date_formatted}_train_{self._training_size}_aug_{augmentation_factor}_full_history'
+                    output_folder = f'{self._input_folder}/{self._pipeline_id}_{date_formatted}_train_{self._training_size}_aug_{augmentation_factor}_full_history'
                     if attempt > 0:
                         output_folder = f'{output_folder}_retry_{attempt}'
                     os.makedirs(output_folder)

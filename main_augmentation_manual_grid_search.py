@@ -1,4 +1,8 @@
+import datetime
+import json
+import os
 import typing
+import uuid
 
 import optuna
 import pandas as pd
@@ -38,6 +42,7 @@ def run_augmentation_pipeline():
 
     # SET API KEY
     api_key.set_llm_api_key(model=model_information.model_name)
+    pipeline_id = uuid.uuid4()
 
     pipeline = ParameterizedDefaultAugPipeline(
         prompt=prompt,
@@ -47,12 +52,24 @@ def run_augmentation_pipeline():
         input_folder=input_folder,
         training_size=training_size,
         output_format_spec_path=output_format_spec_path,
-        model_information=model_information
+        model_information=model_information,
+        pipeline_id=pipeline_id
     )
     study = optuna.create_study(direction='maximize')
-    study.optimize(lambda trial: objective(trial, pipeline), n_trials=3)
+    study.optimize(lambda trial: objective(trial, pipeline), n_trials=2)
+    date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    optuna_result_file = f'{input_folder}/{pipeline_id}_{date_formatted}_optuna.json'
+    # os.makedirs(optuna_result_file)
+    with open(optuna_result_file, 'w') as f:
+        json.dump({
+            'best_params': study.best_params,
+            'best_value': study.best_value
+        }, f)
+
+    print('OPTUNA: Best params')
     print(study.best_params)
-    print(study.best_trial)
+    print('OPTUNA: Best value')
+    print(study.best_value)
 
 
 def get_measure_to_optimize(pipeline: AugmentationPipeline, aug_factor: float) -> typing.Union[float, int]:
