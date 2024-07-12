@@ -32,7 +32,7 @@ class SlidingWindowChatMessageHistory(BaseChatMessageHistory):
         if self._history_window_size == 0:
             return []
         elif self._history_window_size == -1:
-            return super().messages
+            return self._messages
         return self._messages[-self._history_window_size:]
 
     async def aget_messages(self) -> typing.List[BaseMessage]:
