@@ -40,7 +40,7 @@ class ParameterizedDefaultAugPipeline:
             for attempt in range(self._number_of_retries_per_run + 1):
                 try:
                     date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-                    output_folder = f'{self._input_folder}/{self._pipeline_id}_{date_formatted}_train_{self._training_size}_aug_{augmentation_factor}_full_history'
+                    output_folder = f'{self._input_folder}/{self._pipeline_id}_{date_formatted}_train_{self._training_size}_aug_{augmentation_factor}'
                     if attempt > 0:
                         output_folder = f'{output_folder}_retry_{attempt}'
                     os.makedirs(output_folder)

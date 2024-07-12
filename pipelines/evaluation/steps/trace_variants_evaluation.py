@@ -104,7 +104,7 @@ class TraceVariantsEvaluation(BaseEvaluationPipelineStep):
                     precision=len(variants_scarce_log_valid) / len(variants_scarce_log),
                     recall=len(variants_scarce_log_valid) / len(variants_full_event_log)
                     ),
-                OVERALL_RESULT_METRIC: self.calculate_f1_score(
+                'F1 Score (Bestandsdaten + aug)': self.calculate_f1_score(
                     precision=len(variants_augmented_log_valid) / len(variants_augmented_log),
                     recall=len(variants_augmented_log_valid) / len(variants_full_event_log)
                     ),
