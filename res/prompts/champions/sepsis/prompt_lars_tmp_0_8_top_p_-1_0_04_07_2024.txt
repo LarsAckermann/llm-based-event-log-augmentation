@@ -12,9 +12,19 @@ When creating traces consider the following general information on event logs:
 - The attributes of an event are activity, timestamp, and one or more data attributes.
 
 Here is some more important information:
-...
-
+The process contains events of sepsis cases from a hospital. Sepsis is a life threating condition typically caused by an infection.
+A process execution starts when a patient registers at the emergency room of a hospital (ER registration).
+After ER registration, first the general document (ER triage) is filled out by a patient, followed by the triage document with suspicion for a sepsis (ER sepsis).
+After the triage document for sepsis is filled out, CRP (C-reactive protein) values, leucocytes values, IV (intravenous fluids) liquid values, or lactic acid are measured.
+CRP and leucocytes values can be measured more than once for a patient. Leucocytes values can be measured after CRP values and vince versa.
+IV liquid is measured after lactic acid, followed by administering antibiotics (IV antibiotics).
+After administering antibiotics (IV antibiotics), a patient can be transfered to normal care or intensive care.
+Patients in normal care are transfered to release A, or CRP values or leucocytes values are measured.
+Lactic acid is measured for patients after they are transfered to intensive care.
+Patients at release A can directly leave the hospital, or they are returned to the emergency room, before leaving the hospital.
 The process can take place at each time, seven days a week. The duration observed in the event log is more or less representative.
+ER sepsis triage and IV antibiotics should take less than 1 hour. ER sepsis triage and lactic acid should take less than 3 hours.
+The process ends when patients are returned to the emergency room or transfered to release A, B, or E.
 
 There are the following activities in the process: {activities}
 
