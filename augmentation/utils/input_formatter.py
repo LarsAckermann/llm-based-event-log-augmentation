@@ -35,7 +35,7 @@ def format_event(event: pd.Series, masking_probability=.0) -> str:
     # resource = format_event_data(event, 'org:resource', masking_probability)
     timestamp = format_event_data(event, 'time:timestamp', masking_probability)
     # return f'{activity}|{resource}|{timestamp}'
-    return f'{activity}|{timestamp}'
+    return f'"{activity}"|"{timestamp}"'
 
 
 def format_event_data(event: pd.Series, key: str, masking_probability=.0) -> str:
