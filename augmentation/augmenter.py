@@ -256,6 +256,7 @@ class Augmentation(abc.ABC):
                 augmentation_result.append(result)
                 trace_count += event_log_utils.get_num_traces(result)
                 progress.update(trace_count)
+                recursion_count += 1
         return pd.concat(augmentation_result, ignore_index=True)
 
     # def _generate_traces(self, iterations, last_iteration_index, chat: RunnableSerializable[dict[str, Any], DataFrame],

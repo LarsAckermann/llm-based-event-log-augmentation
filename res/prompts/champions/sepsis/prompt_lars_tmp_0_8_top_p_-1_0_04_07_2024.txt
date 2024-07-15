@@ -19,12 +19,12 @@ After the triage document for sepsis is filled out, CRP (C-reactive protein) val
 CRP and leucocytes values can be measured more than once for a patient. Leucocytes values can be measured after CRP values and vince versa.
 IV liquid is measured after lactic acid, followed by administering antibiotics (IV antibiotics).
 After administering antibiotics (IV antibiotics), a patient can be transfered to normal care or intensive care.
-Patients in normal care are transfered to release A, or CRP values or leucocytes values are measured.
-Lactic acid is measured for patients after they are transfered to intensive care.
+Patients in normal care are transferred to release A, or CRP values or leucocytes values are measured.
+Lactic acid is measured for patients after they are transferred to intensive care.
 Patients at release A can directly leave the hospital, or they are returned to the emergency room, before leaving the hospital.
 The process can take place at each time, seven days a week. The duration observed in the event log is more or less representative.
 ER sepsis triage and IV antibiotics should take less than 1 hour. ER sepsis triage and lactic acid should take less than 3 hours.
-The process ends when patients are returned to the emergency room or transfered to release A, B, or E.
+The process ends when patients are returned to the emergency room or transferred to release A, B, or E.
 
 There are the following activities in the process: {activities}
 
@@ -46,6 +46,7 @@ This possible strategy includes the following three patterns:
 - PARALLEL EXECUTION: Activities or sequences of activities occur with changed orderings.
 - LOOPS: Activities or sequences of activities occur multiple times in the log. For using this pattern, increase or decrease the number of repetitions.
 - SKIP LOGIC: Activities or sequences of activities do not occur in all traces. Generate both traces with and without such skippable activities or activity sequences.
+- INSERT LOGIC: Activities or sequences of activities are inserted in between other sequences of activities.
 
 {format}
 
