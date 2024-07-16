@@ -237,8 +237,9 @@ class Augmentation(abc.ABC):
                                            chat=chain)
 
             augmentation_result.append(result)
-            trace_count += event_log_utils.get_num_traces(result)
-            progress.update(trace_count)
+            increment = event_log_utils.get_num_traces(result)
+            Augmentation._update_progress_bar(progress, gen_partitioning.overall_number_of_traces, trace_count, increment)
+            trace_count += increment
 
             # Now recurrently generate traces
             while trace_count < gen_partitioning.overall_number_of_traces:
@@ -254,10 +255,18 @@ class Augmentation(abc.ABC):
                 # Now iterate until enough traces are generated
                 result = self._invoke_chat(input_message=prompt, chat=chain)
                 augmentation_result.append(result)
-                trace_count += event_log_utils.get_num_traces(result)
-                progress.update(trace_count)
+                increment = event_log_utils.get_num_traces(result)
+                Augmentation._update_progress_bar(progress, gen_partitioning.overall_number_of_traces, trace_count, increment)
+                trace_count += increment
                 recursion_count += 1
         return pd.concat(augmentation_result, ignore_index=True)
+
+    @staticmethod
+    def _update_progress_bar(progress: tqdm, maximum: int, current_state: int, increment: int):
+        if current_state + increment > maximum:
+            progress.update(maximum - current_state)
+        else:
+            progress.update(increment)
 
     # def _generate_traces(self, iterations, last_iteration_index, chat: RunnableSerializable[dict[str, Any], DataFrame],
     #                      trace_to_augment: pd.DataFrame, generation_partitioning: Partitioning):

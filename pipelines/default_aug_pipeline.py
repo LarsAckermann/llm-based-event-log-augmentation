@@ -21,8 +21,8 @@ from splitting.splitter.time_splitter import TimeSortingOption
 class ParameterizedDefaultAugPipeline:
 
     def __init__(self, prompt: str, model_information: ModelInformation, number_of_runs: int,
-                 number_of_retries_per_run: int, training_size: float, pipeline_id: uuid.UUID,
-                 input_folder: str, input_file: str, output_format_spec_path: str):
+                 number_of_retries_per_run: int, training_size: float, input_folder: str, input_file: str,
+                 output_format_spec_path: str, output_folder_prefix: str = ''):
         super().__init__()
         self._prompt = prompt
         self._input_file = input_file
@@ -32,15 +32,14 @@ class ParameterizedDefaultAugPipeline:
         self._output_format_spec_path = output_format_spec_path
         self._number_of_runs = number_of_runs
         self._model_information = model_information
-        self._pipeline_id = pipeline_id
+        self._output_folder_base = output_folder_prefix
 
     def run(self, augmentation_factor: float, temperature: float, history_window_size: int) -> AugmentationPipeline:
         for run_idx in range(self._number_of_runs):
             # The following uses number of retries + 1 because the first iteration is no retry but the first attempt.
             for attempt in range(self._number_of_retries_per_run + 1):
                 try:
-                    date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-                    output_folder = f'{self._input_folder}/{self._pipeline_id}_{date_formatted}_train_{self._training_size}_aug_{augmentation_factor}'
+                    output_folder = f'{self._input_folder}/{self._output_folder_base}/train_{self._training_size}_aug_{augmentation_factor}_temp_{temperature}'
                     if attempt > 0:
                         output_folder = f'{output_folder}_retry_{attempt}'
                     os.makedirs(output_folder)
@@ -113,7 +112,8 @@ class ParameterizedDefaultAugPipeline:
                     print('ERROR during augmentation run!')
                     print(e)
                     continue
-        raise UnexpectedPipelineTerminationError('Should not be reached and mostly means that a parsing error occurred.')
+        raise UnexpectedPipelineTerminationError(
+            'Should not be reached and mostly means that a parsing error occurred.')
 
 
 def format_train_file_name(file_basename: str, aug_factor: float):

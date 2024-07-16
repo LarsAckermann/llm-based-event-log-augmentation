@@ -6,7 +6,8 @@ from uuid import UUID
 
 from langchain_core import messages as lc_messages
 from langchain_core.callbacks import BaseCallbackHandler
-from langchain_core.outputs import LLMResult
+from langchain_core.messages import BaseMessage
+from langchain_core.outputs import LLMResult, ChatGeneration
 
 
 class GetAIResponseMessageCallback(BaseCallbackHandler):
@@ -52,6 +53,9 @@ class LogInputAndOutputMessages(BaseCallbackHandler):
         with open(log_file_path, 'w') as f:
             to_log = {}
             for gen_index, generations_list in enumerate(response.generations):
-                to_log[f'{gen_index}'] = [generation.__dict__ for generation in generations_list]
+                to_log[f'{gen_index}'] = [generation.message.__dict__ for generation in generations_list]
                 json.dump(to_log, f)
         self._no_of_chat_model_completions += 1
+
+def message_to_dict(message: lc_messages.BaseMessage):
+    pass
