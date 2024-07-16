@@ -12,19 +12,15 @@ When creating traces consider the following general information on event logs:
 - The attributes of an event are activity, timestamp, and one or more data attributes.
 
 Here is some more important information:
-The process contains events of sepsis cases from a hospital. Sepsis is a life threating condition typically caused by an infection.
-A process execution starts when a patient registers at the emergency room of a hospital (ER registration).
-After ER registration, first the general document (ER triage) is filled out by a patient, followed by the triage document with suspicion for a sepsis (ER sepsis).
-After the triage document for sepsis is filled out, CRP (C-reactive protein) values, leucocytes values, IV (intravenous fluids) liquid values, or lactic acid are measured.
-CRP and leucocytes values can be measured more than once for a patient. Leucocytes values can be measured after CRP values and vince versa.
-IV liquid is measured after lactic acid, followed by administering antibiotics (IV antibiotics).
-After administering antibiotics (IV antibiotics), a patient can be transfered to normal care or intensive care.
-Patients in normal care are transferred to release A, or CRP values or leucocytes values are measured.
-Lactic acid is measured for patients after they are transferred to intensive care.
-Patients at release A can directly leave the hospital, or they are returned to the emergency room, before leaving the hospital.
+The process contains events of sepsis cases from a Dutch hospital. Sepsis cases are trajectories of patients with symptoms of a sepsis condition. Sepsis is a life-threatening condition typically caused by an infection.
+A process execution starts when a patient registers at the emergency room (ER registration).
+The choice regarding the admission of patients is made after filling in the general triage document (ER Triage), the triage document for patients with suspicion for a sepsis (ER Sepsis Triage), and, possibly, giving infusions of antibiotics (IV Antibiotics) and liquid (IV Liquid).
+Patients can leave the emergency ward without admission to the hospital, or with admission to the normal care ward (Admission NC) or the intensive care ward (Admission IC).
+Patients can also be first admitted to the normal care ward (Admission NC) and, directly afterwards, admitted to the intensive care ward (Admission IC). The latter group of patients is of interest since their condition got worse. Therefore, it would be beneficial to avoid patients following this trajectory.
+C-reactive protein (CRP) and leucocytes can be measured more than once for a patient. Leucocytes can be measured after CRP and vice versa.
+Filling out the sepsis triage document (ER Sepsis Triage) and administering antibiotics (IV Antibiotics) should take less than 1 hour. This rule can be considered very strict as not all patients show symptoms of a serve sepsis. Filling out the sepsis triage document (ER Sepsis Triage) and measuring lactic acid should take less than 3 hours.
 The process can take place at each time, seven days a week. The duration observed in the event log is more or less representative.
-ER sepsis triage and IV antibiotics should take less than 1 hour. ER sepsis triage and lactic acid should take less than 3 hours.
-The process ends when patients are returned to the emergency room or transferred to release A, B, or E.
+The process ends with some variant of patient discharge (Release A-E), and some patients return to the emergency room (ER Return) after leaving the hospital.
 
 There are the following activities in the process: {activities}
 
