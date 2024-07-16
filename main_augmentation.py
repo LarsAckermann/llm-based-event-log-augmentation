@@ -31,8 +31,8 @@ def run_augmentation_pipeline():
     history_window_size = 0
     input_folder = 'data/logs/artificial/Form_Process'
     input_file = f'{input_folder}/form_processNew.xes'
-    model_information = Models.GPT_4o_2024_05_13.value
-    temperature = 0.8
+    model_information = Models.QWEN1_5_72B_CHAT.value
+    temperature = 0.2
     number_of_runs = 1
     number_of_retries_per_run = 0
 

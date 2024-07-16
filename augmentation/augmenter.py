@@ -16,6 +16,7 @@ from langchain.schema import runnable as lc_runnable
 from langchain_anthropic import ChatAnthropic
 from langchain_community.callbacks.manager import get_openai_callback
 from langchain_core.runnables import RunnableSerializable
+from langchain_mistralai import ChatMistralAI
 from langchain_openai.chat_models import ChatOpenAI
 from langchain_openai.chat_models.base import BaseChatModel
 from pandas import DataFrame
@@ -98,11 +99,18 @@ class Augmentation(abc.ABC):
     def init_chat_model(model_information: ModelInformation,
                         callbacks: typing.List[lc_callbacks.BaseCallbackHandler]) -> BaseChatModel:
 
-        if 'gpt' in model_information.model_name:
-            chat_model = ChatOpenAI(model_name=model_information.model_name, callbacks=callbacks)
-        elif 'claude' in model_information.model_name:
+        if model_information.model_name.startswith('gpt'):
+            chat_model = ChatOpenAI(model_name=model_information.model_name, callbacks=callbacks, top_p=0.0,
+                                    max_tokens=model_information.max_tokens)
+        elif model_information.model_name.startswith('claude'):
             chat_model = ChatAnthropic(model=model_information.model_name, max_tokens=model_information.max_tokens,
-                                       callbacks=callbacks)
+                                       callbacks=callbacks, top_p=0.0)
+        elif model_information.model_name.startswith('mistral'):
+            chat_model = ChatMistralAI(model_name=model_information.model_name, max_tokens=model_information.max_tokens,
+                                       top_p=0.000001, timeout=3600)
+        elif model_information.model_name.startswith('Qwen/'):
+            chat_model = ChatOpenAI(model_name=model_information.model_name, openai_api_base="https://api.aimlapi.com/",
+                                    top_p=0.0, max_tokens=model_information.max_tokens)
         else:
             raise ValueError(f'Model type currently not supported! Model was: {model_information.model_name}')
         chat_model.client = RunnableWrapper(chat_model.client)
@@ -162,8 +170,8 @@ class Augmentation(abc.ABC):
                                                                  model=self._model,
                                                                  model_information=self._model_information,
                                                                  number_of_traces_to_generate_in_first_iteration=number_of_traces_to_generate_in_first_iteration)
-        print(
-            f'System message\'s number of tokens: {self._model.get_num_tokens_from_messages([context_message])}')
+        # print(
+        #     f'System message\'s number of tokens: {self._model.get_num_tokens_from_messages([context_message])}')
 
         messages = [
             context_message,
@@ -216,11 +224,6 @@ class Augmentation(abc.ABC):
         Returns: Generated traces
 
         """
-
-        if 'gpt' not in self._model_information.model_name and 'claude' not in self._model_information.model_name:
-            raise ValueError(
-                f'Model {self._model_information.model_name} currently not supported by llm-based augmenter.')
-
         augmentation_result = []
 
         with tqdm(total=gen_partitioning.overall_number_of_traces, desc='Generating traces') as progress:
@@ -235,10 +238,22 @@ class Augmentation(abc.ABC):
             elif 'claude' in self._model_information.model_name:
                 result = self._invoke_chat(input_message=lc_c_messages.HumanMessage(content='Now start the generation'),
                                            chat=chain)
+            elif 'mistral' in self._model_information.model_name:
+                result = self._invoke_chat(
+                    input_message=lc_c_messages.HumanMessage(content=''),
+                    chat=chain)
+            elif 'Qwen/' in self._model_information.model_name:
+                result = self._invoke_chat(
+                    input_message=lc_c_messages.HumanMessage(content=''),
+                    chat=chain)
+            else:
+                raise NotImplementedError(
+                    f'Not yet implemented invoking the chat for model {self._model_information.model_name}')
 
             augmentation_result.append(result)
             increment = event_log_utils.get_num_traces(result)
-            Augmentation._update_progress_bar(progress, gen_partitioning.overall_number_of_traces, trace_count, increment)
+            Augmentation._update_progress_bar(progress, gen_partitioning.overall_number_of_traces, trace_count,
+                                              increment)
             trace_count += increment
 
             # Now recurrently generate traces
@@ -256,7 +271,8 @@ class Augmentation(abc.ABC):
                 result = self._invoke_chat(input_message=prompt, chat=chain)
                 augmentation_result.append(result)
                 increment = event_log_utils.get_num_traces(result)
-                Augmentation._update_progress_bar(progress, gen_partitioning.overall_number_of_traces, trace_count, increment)
+                Augmentation._update_progress_bar(progress, gen_partitioning.overall_number_of_traces, trace_count,
+                                                  increment)
                 trace_count += increment
                 recursion_count += 1
         return pd.concat(augmentation_result, ignore_index=True)
