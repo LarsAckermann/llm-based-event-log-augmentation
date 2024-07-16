@@ -1,3 +1,4 @@
+import datetime
 import uuid
 
 import pandas as pd
@@ -30,13 +31,14 @@ def run_augmentation_pipeline():
     history_window_size = 0
     input_folder = 'data/logs/artificial/Form_Process'
     input_file = f'{input_folder}/form_processNew.xes'
-    model_information = Models.GPT_4_0125.value
+    model_information = Models.GPT_4o_2024_05_13.value
     temperature = 0.8
     number_of_runs = 1
     number_of_retries_per_run = 0
 
     # SET API KEY
     api_key.set_llm_api_key(model=model_information.model_name)
+    date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 
     ParameterizedDefaultAugPipeline(
         prompt=prompt,
@@ -47,7 +49,7 @@ def run_augmentation_pipeline():
         training_size=training_size,
         output_format_spec_path=output_format_spec_path,
         model_information=model_information,
-        pipeline_id=uuid.uuid4()
+        output_folder_prefix=date_formatted
     ).run(
         augmentation_factor=augmentation_factor,
         history_window_size=history_window_size,

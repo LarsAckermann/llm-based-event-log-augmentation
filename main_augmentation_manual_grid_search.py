@@ -42,7 +42,7 @@ def run_augmentation_pipeline():
 
     # SET API KEY
     api_key.set_llm_api_key(model=model_information.model_name)
-    pipeline_id = uuid.uuid4()
+    date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 
     pipeline = ParameterizedDefaultAugPipeline(
         prompt=prompt,
@@ -53,13 +53,15 @@ def run_augmentation_pipeline():
         training_size=training_size,
         output_format_spec_path=output_format_spec_path,
         model_information=model_information,
-        pipeline_id=pipeline_id
+        output_folder_prefix=date_formatted
     )
     study = optuna.create_study(direction='maximize')
     study.optimize(lambda trial: objective(trial, pipeline), n_trials=2)
     date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    optuna_result_file = f'{input_folder}/{pipeline_id}_{date_formatted}_optuna.json'
-    # os.makedirs(optuna_result_file)
+    optuna_result_folder = f'{input_folder}/{date_formatted}/'
+    os.makedirs(optuna_result_folder)
+    optuna_result_file = os.path.join(optuna_result_folder, 'optuna.json')
+
     with open(optuna_result_file, 'w') as f:
         json.dump({
             'best_params': study.best_params,
