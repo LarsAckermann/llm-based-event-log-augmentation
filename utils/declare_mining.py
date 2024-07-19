@@ -59,41 +59,41 @@ def get_differences(full_log_constraints, scarce_log_constraints):
     pass
 
 
-full_event_log_path = r'D:\Shallow_Test\decl\Helpdesk.xes'
-scarce_event_log_path = r'D:\Shallow_Test\decl\train_scarce.xes'
+full_event_log_path = r'D:\Data\Real_Life_Event_Logs\Sepsis.xes'
+#scarce_event_log_path = r'D:\Shallow_Test\decl\train_scarce.xes'
 
 
 full_event_log = pm4py.read_xes(full_event_log_path)
-scarce_event_log = pm4py.read_xes(scarce_event_log_path)
+#scarce_event_log = pm4py.read_xes(scarce_event_log_path)
 
 print('FULL EVENT LOG:')
 full_constraints = mine_declare_constraints(full_event_log)
 exit(-1)
 print('SCARCE EVENT LOG:')
-scarce_constraints = mine_declare_constraints(scarce_event_log)
+#scarce_constraints = mine_declare_constraints(scarce_event_log)
 
 
 UNARY = ['existence', 'exactly_one', 'init', 'absence']
 BINARY = ['coexistence', 'chainsuccession', 'altsuccession', 'succession', 'chainprecedence', 'altprecedence', 'chainresponse', 'altresponse', 'precedence', 'response', 'responded_existence']
 
 print("############ ANALSYE")
-for b in BINARY:
-    both, full_only, scarce_only = compare_binary_constraint(full_constraints, scarce_constraints, b)
+#for b in BINARY:
+#    both, full_only, scarce_only = compare_binary_constraint(full_constraints, scarce_constraints, b)
     #print('BOTH')
     #print(both)
     #print('FULL')
-    print(b)
-    print(full_only)
+#    print(b)
+#    print(full_only)
     #print('SCARCE')
     #print(scarce_only)
 
-for u in UNARY:
-    both, full_only, scarce_only = compare_unary_constraint(full_constraints, scarce_constraints, u)
+#for u in UNARY:
+#    both, full_only, scarce_only = compare_unary_constraint(full_constraints, scarce_constraints, u)
     #print('BOTH')
     #print(both)
     #print('FULL')
-    print(u)
-    print(full_only)
+#    print(u)
+#    print(full_only)
     #print('SCARCE')
     #print(scarce_only)
 

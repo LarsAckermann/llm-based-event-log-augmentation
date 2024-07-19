@@ -46,16 +46,16 @@ tax:
     patience: 10
     prediction_size: 3
 
-taymouri:
-  name: Taymouri
-  env_name: GanPredictiveMonitoring
-  dir: pbpm-gan/main.py
-  hyperparameter:
-    task: next_activity_time
-    epochs: 25
-    batch_size: 5
-    learning_rate: 0.0002
-    gpu: 0
+#taymouri:
+#  name: Taymouri
+#  env_name: GanPredictiveMonitoring
+#  dir: pbpm-gan/main.py
+#  hyperparameter:
+#    task: next_activity_time
+#    epochs: 25
+#    batch_size: 5
+#    learning_rate: 0.0002
+#    gpu: 0
 
 random-forest:
   name: RandomForest
@@ -115,6 +115,7 @@ xgboost:
 #  env_name: camargo
 #  dir: camargo/main.py
 #  hyperparameter:
+#    prediction_task: ACT_TIME
 #    n_gram_size: 5
 #    model_type: shared_categorical
 #    l_size: 100

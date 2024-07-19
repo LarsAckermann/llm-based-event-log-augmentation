@@ -1,7 +1,7 @@
 from executor.job_executor import JobExecutor
 
 if __name__ == '__main__':
-    JOB_DIR = r'D:\LLM_Experiments\validation\output\Form_Process\.jobs'
+    JOB_DIR = r'D:\LLM_Experiments\helpdesk\output\Helpdesk\.jobs'
 
     executor = JobExecutor(JOB_DIR)
     print(executor._jobs_done)

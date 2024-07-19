@@ -52,8 +52,8 @@ def run_augmentation_pipeline():
     augmentation_factor = 1.5
     prompt = 'prompts/best_performer_only_unique_traces.txt'
     output_format_spec_path = 'formatting/compact_event_chain.txt'
-    input_folder = 'data/logs/artificial/Form_Process'
-    input_file = f'{input_folder}/form_process.xes'
+    input_folder = 'data/logs/reallife/'
+    input_file = f'{input_folder}/Sepsis.xes'
     temperature = 0.8
     top_p = -1.0
 
@@ -113,7 +113,7 @@ def run_augmentation_pipeline():
                        process_model=None),
             XesWriter(target_dir=output_folder,
                       file_name=format_train_file_name('train_aug', augmentation_factor))],
-        dry_run=False,
+        dry_run=True,
         logger=ConfigLogger(storage=logging_path)
     )
     augmentation_pipeline.run()

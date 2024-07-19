@@ -17,12 +17,12 @@ SEED = 42
 
 if __name__ == '__main__':
 
-    input_dir = r'D:\LLM_Experiments\cot\input'
-    output_dir = r'D:\LLM_Experiments\cot\output'
+    input_dir = r'D:\LLM_Experiments\ablation_studies\augmentation_factor\input'
+    output_dir = r'D:\LLM_Experiments\ablation_studies\augmentation_factor\output'
 
     event_logs = [
-   #     'Form_Process']
-     'Order_to_Cash_Process']
+        'Form_Process']
+  #   'Helpdesk']
 
     approaches_dir = LOCAL_APPROACHES_WORKSPACE
     with open(PBPM_APPROACHES_CONFIG_PATH, 'r') as f:

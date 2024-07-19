@@ -9,13 +9,14 @@ from scipy.stats import pearsonr
 
 from evaluation import evaluation
 
-#OUTPUT_DIR = r'D:\LLM_Experiments\validation\output'
-#PROMPTS = ['meta', 'lars', 'sven', 'eda']
+OUTPUT_DIR = r'D:\LLM_Experiments\cot\output'
+PROMPTS = ['cot', 'eda']
 #APPROACHES = ['Tax', 'Theis', 'Buksh', 'Pasquadibisceglie']
 
-OUTPUT_DIR = r'D:\LLM_Experiments\cot\output'
-PROMPTS = ['meta', 'lars', 'eda', 'cot']
-APPROACHES = ['Tax', 'Theis', 'Buksh', 'Pasquadibisceglie', 'DecisionTree', 'GaussianNB', 'KNeighbors', 'LogisticRegression', 'RandomForest', 'SVM', 'XGBoost' ]
+#OUTPUT_DIR = r'D:\LLM_Experiments\helpdesk\output'
+#PROMPTS = ['eda', 'declare_prompt']
+APPROACHES = ['Tax', 'Theis', 'Buksh', 'Pasquadibisceglie',
+              'DecisionTree', 'GaussianNB', 'KNeighbors', 'LogisticRegression', 'RandomForest', 'SVM', 'XGBoost' ]
 
 
 def get_aug_factor_from_run_name(run_name: str) -> float:
@@ -27,7 +28,7 @@ def get_aug_type_from_file_name(file_name: str) -> str:
 
 
 def evaluate_scarce_and_base(output_dir: str, approaches: typing.List[str]):
-    #event_logs = os.listdir(output_dir)
+    event_logs = os.listdir(output_dir)
     event_logs = ['Order_to_Cash_Process']
     lines = []
     for event_log in event_logs:
@@ -72,7 +73,7 @@ def evaluate_scarce_and_base(output_dir: str, approaches: typing.List[str]):
 
 def evaluate(output_dir: str, prompts: typing.List[str], approaches: typing.List[str]):
     # Get event logs
-    #event_logs = os.listdir(output_dir)
+    event_logs = os.listdir(output_dir)
     event_logs = ['Order_to_Cash_Process']
 
     lines = []
@@ -119,14 +120,14 @@ def plot_per_approach(plot_df: pd.DataFrame):
     # Berechnet die Pearson-Korrelation und fügt sie als Text zu jedem Plot hinzu
     def annotate_plot(data, **kwargs):
         x = data['data_f1_score']
-        y = data['pbpm_accuracy']
+        y = data['pbpm_f1_score']
         r, _ = pearsonr(x, y)  # Berechnet den Pearson-Koeffizienten
         ax = plt.gca()  # Holt den aktuellen Axes-Instanz
         ax.text(0.05, 0.95, f'Pearson r={r:.2f}', transform=ax.transAxes, va='top')
 
 
     g = sns.relplot(
-        data=plot_df, x="data_f1_score", y="pbpm_accuracy",
+        data=plot_df, x="data_f1_score", y="pbpm_f1_score",
         col="approach", hue="prompt",
         kind="scatter",
         col_wrap=4
@@ -210,7 +211,7 @@ def plot_pbpm_evaluation_v2(plot_df: pd.DataFrame):
     g.map_dataframe(sns.barplot, x='prompt', y='pbpm_f1_score', palette='viridis')
 
     g.add_legend()  # Fügt eine Legende hinzu
-    g.set_axis_labels("Strategy", "f1-Score")
+    g.set_axis_labels("Strategy", "F1 Score")
 
     # Funktion, um Linien und Beschriftungen zu jedem Facet hinzuzufügen
     print(g.col_names)
@@ -226,6 +227,7 @@ def plot_pbpm_evaluation_v2(plot_df: pd.DataFrame):
     plt.subplots_adjust(top=0.9)
     g.fig.suptitle('Order to Cash Process')
     plt.tight_layout()
+    plt.savefig(r'D:\order_to_cash_simple.svg', format='svg', bbox_inches='tight')
     plt.show()
 
 
