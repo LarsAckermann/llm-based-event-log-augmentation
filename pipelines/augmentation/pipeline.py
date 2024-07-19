@@ -16,9 +16,13 @@ class BasePipeline(ABC):
     def run(self):
         raise NotImplementedError()
 
+    def get_steps(self) -> typing.List[BasePipelineStep]:
+        return self._steps
+
     @staticmethod
     def get_name() -> str:
         raise NotImplementedError()
+
 
 
 class AugmentationPipeline(BasePipeline):

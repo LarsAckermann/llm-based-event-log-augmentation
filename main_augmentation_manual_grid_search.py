@@ -1,0 +1,121 @@
+import datetime
+import json
+import os
+import typing
+import uuid
+
+import optuna
+import pandas as pd
+from langchain import globals as lc_globals
+
+import api_key
+# from utils import toy_examples, event_log_utils
+from augmentation.experiment.ll_models import Models
+from pipelines.augmentation.evaluation_step import Evaluation
+from pipelines.augmentation.pipeline import AugmentationPipeline
+# from augmentation import generators
+# import openapi_key
+from pipelines.default_aug_pipeline import ParameterizedDefaultAugPipeline, UnexpectedPipelineTerminationError
+from pipelines.evaluation.steps.trace_variants_evaluation import TraceVariantsEvaluation
+
+
+def run_augmentation_pipeline():
+    lc_globals.set_debug(False)
+    lc_globals.set_verbose(False)
+
+    pd.set_option('display.max_columns', None)
+    pd.set_option('display.max_rows', None)
+
+    # CONFIGURABLE PARAMETERS
+    training_size = 0.01
+    # scarce_training_size = 0.2
+    #
+    # assert training_size > scarce_training_size, 'Scarce version of the training data cannot be as big as the full training split!'
+
+    prompt = 'prompts/champions/form_process/prompt_lars_tmp_0_8_top_p_-1_0_04.07.2024.txt'
+    output_format_spec_path = 'formatting/compat_event_chain_cot_light_placeholder_acts_04_07_2024.txt'
+    input_folder = 'data/logs/artificial/Form_Process'
+    input_file = f'{input_folder}/form_processNew.xes'
+    number_of_runs = 1
+    number_of_retries_per_run = 0
+    model_information = Models.GPT_4_0125.value
+
+    # SET API KEY
+    api_key.set_llm_api_key(model=model_information.model_name)
+    date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+
+    pipeline = ParameterizedDefaultAugPipeline(
+        prompt=prompt,
+        number_of_runs=number_of_runs,
+        number_of_retries_per_run=number_of_retries_per_run,
+        input_file=input_file,
+        input_folder=input_folder,
+        training_size=training_size,
+        output_format_spec_path=output_format_spec_path,
+        model_information=model_information,
+        output_folder_prefix=date_formatted
+    )
+    study = optuna.create_study(direction='maximize')
+    study.optimize(lambda trial: objective(trial, pipeline), n_trials=2)
+    date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    optuna_result_folder = f'{input_folder}/{date_formatted}/'
+    os.makedirs(optuna_result_folder)
+    optuna_result_file = os.path.join(optuna_result_folder, 'optuna.json')
+
+    with open(optuna_result_file, 'w') as f:
+        json.dump({
+            'best_params': study.best_params,
+            'best_value': study.best_value
+        }, f)
+
+    print('OPTUNA: Best params')
+    print(study.best_params)
+    print('OPTUNA: Best value')
+    print(study.best_value)
+
+
+def get_measure_to_optimize(pipeline: AugmentationPipeline, aug_factor: float) -> typing.Union[float, int]:
+    steps = pipeline.get_steps()
+    trace_variants_eval = None
+    for step in steps:
+        if Evaluation.get_name() == step.get_name():
+            assert isinstance(step, Evaluation)
+            for measurement in step.get_steps():
+                if TraceVariantsEvaluation.get_name() == measurement.get_name():
+                    trace_variants_eval = measurement
+    if trace_variants_eval is None:
+        raise ValueError('Pipeline has to contain an Evaluation step for using hp search!')
+    assert isinstance(trace_variants_eval, TraceVariantsEvaluation)
+    all_trace_variants_metrics = trace_variants_eval.trace_variants_metrics[f'{aug_factor}']
+    if TraceVariantsEvaluation.get_overall_result_metric_name() not in all_trace_variants_metrics:
+        raise ValueError(
+            f'Evaluation step needs to measure the following overall results metric: {TraceVariantsEvaluation.get_overall_result_metric_name()}')
+    return all_trace_variants_metrics[TraceVariantsEvaluation.get_overall_result_metric_name()]
+
+
+def objective(trial: optuna.Trial, default_pipeline: ParameterizedDefaultAugPipeline):
+    # CHANGE the following parameters if you want to change the hp search space
+    augmentation_factor = trial.suggest_float(name='augmentation_factor', low=1.2, high=1.7, step=0.05)
+    # history currently only varies between on (aka -1) and off (aka 0). If it is on, the whole history is taken. However, this might cause "token overflow issues" as all results are appended to the message history.
+    history_window_size = trial.suggest_categorical(name='history', choices=[0, -1])
+    temperature = trial.suggest_float(name='temperature', low=0.001, high=0.9, step=0.1)
+
+    print(f'TRIAL \n'
+          f'\taugmentation_factor:\t {augmentation_factor}\n'
+          f'\ttemperature:\t {temperature}\n'
+          f'\thistory:\t {history_window_size}')
+    try:
+        pipeline = default_pipeline.run(
+            augmentation_factor=augmentation_factor,
+            history_window_size=history_window_size,
+            temperature=temperature,
+        )
+        return get_measure_to_optimize(pipeline=pipeline, aug_factor=augmentation_factor)
+    except UnexpectedPipelineTerminationError as e:
+        print('Error during trial! Skipping this trial.')
+        return 0.0
+
+
+if __name__ == '__main__':
+    # augmentation
+    run_augmentation_pipeline()

@@ -1,5 +1,5 @@
 # custom files and folders to ignore
-openapi_key.py
+api_key.py
 data/logs/reallife
 data/logs/trial
 # Ignore everything in logs/artificial except the zipped log file(s) by ...

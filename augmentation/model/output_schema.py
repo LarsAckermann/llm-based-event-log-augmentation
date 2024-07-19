@@ -4,13 +4,13 @@ import typing
 import uuid
 
 import langchain.output_parsers.pydantic as lc_pydantic
-import langchain.pydantic_v1 as lc_pydantic_v1
+import langchain_core.pydantic_v1 as lc_pydantic_v1
 import pandas as pd
 
 attributes = ['concept:name', 'org:resource', 'time:timestamp', 'case:concept:name']
 
 
-class EventOutputSchema(lc_pydantic.BaseModel):
+class EventOutputSchema(lc_pydantic_v1.BaseModel):
     event_data: typing.List[typing.Union[str, datetime.datetime]] = lc_pydantic_v1.Field(
         description='Array of event details in the form [<activity>, <resource>, <timestamp>]')
 
@@ -27,7 +27,7 @@ class EventOutputSchema(lc_pydantic.BaseModel):
         return event
 
 
-class TraceOutputSchema(lc_pydantic.BaseModel):
+class TraceOutputSchema(lc_pydantic_v1.BaseModel):
     events: typing.List[EventOutputSchema] = lc_pydantic_v1.Field(
         description='Sequence of events forming a record of one process execution')
 
@@ -41,7 +41,7 @@ class TraceOutputSchema(lc_pydantic.BaseModel):
         return pd.concat(events)
 
 
-class EventLogOutputSchema(lc_pydantic.BaseModel):
+class EventLogOutputSchema(lc_pydantic_v1.BaseModel):
     traces: typing.List[TraceOutputSchema] = lc_pydantic_v1.Field(
         description='Collection of traces forming a set of process executions')
 
