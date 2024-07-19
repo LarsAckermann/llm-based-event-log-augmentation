@@ -110,7 +110,7 @@ class Augmentation(abc.ABC):
                                        top_p=0.000001, timeout=3600)
         elif model_information.model_name.startswith('Qwen/'):
             chat_model = ChatOpenAI(model_name=model_information.model_name, openai_api_base="https://api.aimlapi.com/",
-                                    top_p=0.0, max_tokens=model_information.max_tokens)
+                                    top_p=0.0, max_tokens=model_information.max_tokens, timeout=3600)
         else:
             raise ValueError(f'Model type currently not supported! Model was: {model_information.model_name}')
         chat_model.client = RunnableWrapper(chat_model.client)
@@ -279,6 +279,7 @@ class Augmentation(abc.ABC):
 
     @staticmethod
     def _update_progress_bar(progress: tqdm, maximum: int, current_state: int, increment: int):
+        print(f'Generated {increment} traces (and previously {current_state} traces)!')
         if current_state + increment > maximum:
             progress.update(maximum - current_state)
         else:

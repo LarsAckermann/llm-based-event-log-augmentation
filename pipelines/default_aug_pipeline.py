@@ -38,8 +38,8 @@ class ParameterizedDefaultAugPipeline:
         for run_idx in range(self._number_of_runs):
             # The following uses number of retries + 1 because the first iteration is no retry but the first attempt.
             for attempt in range(self._number_of_retries_per_run + 1):
-                # try:
-                    output_folder = f'{self._input_folder}/{self._output_folder_base}/train_{self._training_size}_aug_{augmentation_factor}_temp_{temperature}'
+                try:
+                    output_folder = f'{self._input_folder}/{self._output_folder_base}/train_{self._training_size}_aug_{augmentation_factor}_temp_{temperature}_hist_{"yes" if history_window_size else "no"}'
                     if attempt > 0:
                         output_folder = f'{output_folder}_retry_{attempt}'
                     os.makedirs(output_folder)
@@ -107,13 +107,13 @@ class ParameterizedDefaultAugPipeline:
                     augmentation_pipeline.run()
                     # Important: Do not remove the return statement if you keep the retry mechanism!
                     return augmentation_pipeline
-                # except Exception as e:
-                #     # If retries are > 0 then another attempt is about to start
-                #     print('ERROR during augmentation run!')
-                #     print(e)
-                #     continue
-        # raise UnexpectedPipelineTerminationError(
-        #     'Should not be reached and mostly means that a parsing error occurred.')
+                except Exception as e:
+                    # If retries are > 0 then another attempt is about to start
+                    print('ERROR during augmentation run!')
+                    print(e)
+                    continue
+        raise UnexpectedPipelineTerminationError(
+            'Should not be reached and mostly means that a parsing error occurred.')
 
 
 def format_train_file_name(file_basename: str, aug_factor: float):
