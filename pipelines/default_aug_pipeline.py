@@ -7,11 +7,13 @@ from augmentation.augmenter import Augmenter, AugmentationConfig, ZeroShotLLMAug
 from augmentation.experiment.ll_models import ModelInformation
 from augmentation.model.llm_input_output import TaskDescription
 from augmentation.utils import load_prompt, output_parser
+from metrics.data.trace_variant_metrics.trace_variant_f1_score import TraceVariantF1Score
 from persistence.loader import Loader
 from persistence.xes_writer import XesWriter
 from pipelines.augmentation.evaluation_step import Evaluation
 from pipelines.augmentation.logger import ConfigLogger
 from pipelines.augmentation.pipeline import AugmentationPipeline
+from pipelines.evaluation.steps.generic_evaluation import GenericEvaluation
 from preprocessing.preprocessor import Preprocessor
 from splitting.split import Splitter
 from splitting.splitter.configuration import SplitterConfiguration
@@ -97,6 +99,7 @@ class ParameterizedDefaultAugPipeline:
                             Evaluation(evaluations_dir=output_folder,
                                        augmentation_factors=[augmentation_factor],
                                        evaluation_steps=Evaluation.get_available_evaluations(),
+                                       metric=TraceVariantF1Score(),
                                        console_only=False,
                                        process_model=None),
                             XesWriter(target_dir=output_folder,

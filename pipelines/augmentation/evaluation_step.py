@@ -2,6 +2,8 @@ import typing
 import pandas as pd
 
 from tqdm import tqdm
+
+from metrics.data.data_metric import AbstractDataMetric
 from pipelines.augmentation import AbstractPipelineContext
 from pipelines.augmentation.step import BasePipelineStep
 from pipelines.evaluation.steps.conformance_evaluation import ConformanceEvaluation
@@ -9,6 +11,7 @@ from pipelines.evaluation.steps.directly_follow_duration_evaluation import Direc
 from pipelines.evaluation.steps.duration_evaluation import DurationEvaluation
 from pipelines.evaluation.steps.evaluation_step import BaseEvaluationPipelineStep
 from pipelines.evaluation.steps.event_log_evaluation import EventLogCharacteristicEvaluation
+from pipelines.evaluation.steps.generic_evaluation import GenericEvaluation
 from pipelines.evaluation.steps.syntactical_evaluation import SyntacticalEvaluation
 from pipelines.evaluation.steps.trace_variants_evaluation import TraceVariantsEvaluation
 from utils.viz import PlotExporter
@@ -17,13 +20,14 @@ from pm4py.objects.bpmn.obj import BPMN
 
 class Evaluation(BasePipelineStep):
     def __init__(self, evaluations_dir: str, augmentation_factors: typing.List[float],
-                 evaluation_steps: typing.List[str], console_only=True, process_model: BPMN=None):
+                 evaluation_steps: typing.List[str], metric: AbstractDataMetric, console_only=True, process_model: BPMN=None):
         self._evaluations_dir = evaluations_dir
         self._augmentation_factors = [str(aug_factor) for aug_factor in augmentation_factors]
         self._evaluation_steps = evaluation_steps
         self._console_only = console_only
         self._process_model = process_model
         self._steps = []
+        self._metric = metric
 
     def run(self, train_aug: typing.Union[typing.List[pd.DataFrame], pd.DataFrame], context: AbstractPipelineContext,
             dry_run: bool = False) -> typing.Union[typing.List[pd.DataFrame], pd.DataFrame]:
@@ -64,6 +68,12 @@ class Evaluation(BasePipelineStep):
                                                  context.get_unaugmented_scarce_data(),
                                                  train_aug,
                                                  self._augmentation_factors))
+        if 'GenericEvaluation' in self._evaluation_steps:
+            self._steps.append(GenericEvaluation(context.get_full_event_log(),
+                                                 context.get_unaugmented_scarce_data(),
+                                                 train_aug,
+                                                 self._augmentation_factors,
+                                                 self._metric))
 
         plot_exporter = PlotExporter()
 
@@ -91,7 +101,8 @@ class Evaluation(BasePipelineStep):
                 'DirectlyFollowDurationEvaluation',
                 'TimeFeatureEvaluation',
                 'EventLogCharacteristicEvaluation',
-                'TraceVariantsEvaluation']
+                'TraceVariantsEvaluation',
+                'GenericEvaluation']
 
     @staticmethod
     def get_name() -> str:
