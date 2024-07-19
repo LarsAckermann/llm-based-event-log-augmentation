@@ -2,7 +2,6 @@ import datetime
 import json
 import os
 import typing
-import uuid
 
 import optuna
 import pandas as pd
@@ -11,12 +10,22 @@ from langchain import globals as lc_globals
 import api_key
 # from utils import toy_examples, event_log_utils
 from augmentation.experiment.ll_models import Models
+from errors.pipeline_errors import UnexpectedAugmentationStepError
 from pipelines.augmentation.evaluation_step import Evaluation
 from pipelines.augmentation.pipeline import AugmentationPipeline
 # from augmentation import generators
 # import openapi_key
-from pipelines.default_aug_pipeline import ParameterizedDefaultAugPipeline, UnexpectedPipelineTerminationError
-from pipelines.evaluation.steps.trace_variants_evaluation import TraceVariantsEvaluation
+from pipelines.default_aug_pipeline import ParameterizedDefaultAugPipeline
+from pipelines.evaluation.steps.generic_evaluation import GenericEvaluation
+
+# Minimum aug factor step size to have at least one trace more or less with each trial.
+# For Helpdesk: derived based on a training_size of 0.01
+# For FormProcess:
+# For Order-to-Cash:
+# For Sepsis:
+aug_factor_step_sizes = {
+    'data/logs/reallife/Helpdesk/Helpdesk.xes': 0.021739130
+}
 
 
 def run_augmentation_pipeline():
@@ -27,17 +36,17 @@ def run_augmentation_pipeline():
     pd.set_option('display.max_rows', None)
 
     # CONFIGURABLE PARAMETERS
-    training_size = 0.05
+    training_size = 0.01
     # scarce_training_size = 0.2
     #
     # assert training_size > scarce_training_size, 'Scarce version of the training data cannot be as big as the full training split!'
 
-    prompt = 'prompts/champions/form_process/prompt_lars_tmp_0_8_top_p_-1_0_04.07.2024.txt'
+    prompt = 'prompts/champions/helpdesk/prompt_lars_tmp_0_0_0_1_top_p_-1_0_04_07_2024.txt'
     output_format_spec_path = 'formatting/compat_event_chain_cot_light_placeholder_acts_04_07_2024.txt'
-    input_folder = 'data/logs/artificial/Form_Process'
-    input_file = f'{input_folder}/form_processNew.xes'
+    input_folder = 'data/logs/reallife/Helpdesk'
+    input_file = f'{input_folder}/Helpdesk.xes'
     number_of_runs = 1
-    number_of_retries_per_run = 0
+    number_of_retries_per_run = 2
     model_information = Models.GPT_4o_2024_05_13.value
 
     # SET API KEY
@@ -56,7 +65,7 @@ def run_augmentation_pipeline():
         output_folder_prefix=f'hp_test_{date_formatted}'
     )
     study = optuna.create_study(direction='maximize')
-    study.optimize(lambda trial: objective(trial, pipeline), n_trials=10)
+    study.optimize(lambda trial: objective(trial, pipeline, aug_factor_step_sizes[input_file]), n_trials=10)
     date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
     optuna_result_folder = f'{input_folder}/hp_test_{date_formatted}/'
     os.makedirs(optuna_result_folder)
@@ -76,29 +85,26 @@ def run_augmentation_pipeline():
 
 def get_measure_to_optimize(pipeline: AugmentationPipeline, aug_factor: float) -> typing.Union[float, int]:
     steps = pipeline.get_steps()
-    trace_variants_eval = None
+    generic_measurement = None
     for step in steps:
         if Evaluation.get_name() == step.get_name():
             assert isinstance(step, Evaluation)
             for measurement in step.get_steps():
-                if TraceVariantsEvaluation.get_name() == measurement.get_name():
-                    trace_variants_eval = measurement
-    if trace_variants_eval is None:
+                if GenericEvaluation.get_name() == measurement.get_name():
+                    generic_measurement = measurement
+    if generic_measurement is None:
         raise ValueError('Pipeline has to contain an Evaluation step for using hp search!')
-    assert isinstance(trace_variants_eval, TraceVariantsEvaluation)
-    all_trace_variants_metrics = trace_variants_eval.trace_variants_metrics[f'{aug_factor}']
-    if TraceVariantsEvaluation.get_overall_result_metric_name() not in all_trace_variants_metrics:
-        raise ValueError(
-            f'Evaluation step needs to measure the following overall results metric: {TraceVariantsEvaluation.get_overall_result_metric_name()}')
-    return all_trace_variants_metrics[TraceVariantsEvaluation.get_overall_result_metric_name()]
+    assert isinstance(generic_measurement, GenericEvaluation)
+    return generic_measurement.result[f'{aug_factor}'][generic_measurement.metric.get_name()]
 
 
-def objective(trial: optuna.Trial, default_pipeline: ParameterizedDefaultAugPipeline):
+def objective(trial: optuna.Trial, default_pipeline: ParameterizedDefaultAugPipeline, aug_factor_step_size: float):
     # CHANGE the following parameters if you want to change the hp search space
-    augmentation_factor = trial.suggest_float(name='augmentation_factor', low=1.1, high=2.5)
+    augmentation_factor = trial.suggest_float(name='augmentation_factor', low=1.0 + aug_factor_step_size, high=2.0,
+                                              step=aug_factor_step_size)
     # history currently only varies between on (aka -1) and off (aka 0). If it is on, the whole history is taken. However, this might cause "token overflow issues" as all results are appended to the message history.
     history_window_size = trial.suggest_categorical(name='history', choices=[0, -1])
-    temperature = trial.suggest_float(name='temperature', low=0.0, high=1.2)
+    temperature = trial.suggest_float(name='temperature', low=0.0, high=2.0)
 
     print(f'TRIAL \n'
           f'\taugmentation_factor:\t {augmentation_factor}\n'
@@ -111,7 +117,7 @@ def objective(trial: optuna.Trial, default_pipeline: ParameterizedDefaultAugPipe
             temperature=temperature,
         )
         return get_measure_to_optimize(pipeline=pipeline, aug_factor=augmentation_factor)
-    except UnexpectedPipelineTerminationError as e:
+    except UnexpectedAugmentationStepError as e:
         print('Error during trial! Skipping this trial.')
         return 0.0
 

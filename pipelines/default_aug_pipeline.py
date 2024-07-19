@@ -7,6 +7,7 @@ from augmentation.augmenter import Augmenter, AugmentationConfig, ZeroShotLLMAug
 from augmentation.experiment.ll_models import ModelInformation
 from augmentation.model.llm_input_output import TaskDescription
 from augmentation.utils import load_prompt, output_parser
+from metrics.data.prefix_suffix_metrics.suffix_metrics import SuffixF1Score
 from metrics.data.trace_variant_metrics.trace_variant_f1_score import TraceVariantF1Score
 from persistence.loader import Loader
 from persistence.xes_writer import XesWriter
@@ -95,7 +96,7 @@ class ParameterizedDefaultAugPipeline:
                     Evaluation(evaluations_dir=output_folder,
                                augmentation_factors=[augmentation_factor],
                                evaluation_steps=Evaluation.get_available_evaluations(),
-                               metric=TraceVariantF1Score(),
+                               metric=SuffixF1Score(),
                                console_only=False,
                                process_model=None),
                     XesWriter(target_dir=output_folder,

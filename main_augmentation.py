@@ -31,10 +31,10 @@ def run_augmentation_pipeline():
     history_window_size = -1
     input_folder = 'data/logs/artificial/Form_Process'
     input_file = f'{input_folder}/form_processNew.xes'
-    model_information = Models.YI_LARGE.value
-    temperature = 1.0
+    model_information = Models.GPT_4o_2024_05_13.value
+    temperature = 2.0
     number_of_runs = 1
-    number_of_retries_per_run = 0
+    number_of_retries_per_run = 1
 
     # SET API KEY
     api_key.set_llm_api_key(model=model_information.model_name)

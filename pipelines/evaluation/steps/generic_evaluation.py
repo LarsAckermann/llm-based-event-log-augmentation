@@ -28,12 +28,12 @@ class GenericEvaluation(BaseEvaluationPipelineStep):
 
     def run(self):
         base_value = self.metric.calculate(full_event_log=self.event_log_full, event_log=self.train_scarcity)
-        self.result['base'] = {self.metric.get_name(): base_value}
+        self.result['1.0'] = {self.metric.get_name(): base_value}
 
         for aug_event_log, aug_factor in zip(self.train_aug, self.augmentation_factors):
             aug_value = self.metric.calculate(full_event_log=self.event_log_full, event_log=aug_event_log)
 
-            self.result['aug_event_log'] = {self.metric.get_name(): aug_value}
+            self.result[f'{aug_factor}'] = {self.metric.get_name(): aug_value}
 
         return self.result
 

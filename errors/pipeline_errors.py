@@ -1,0 +1,2 @@
+class UnexpectedAugmentationStepError(Exception):
+    pass

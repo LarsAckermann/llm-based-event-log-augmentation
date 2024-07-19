@@ -1,18 +1,14 @@
 import abc
 import dataclasses
 import typing
-from operator import itemgetter
 from typing import Any
 
 import langchain_core.callbacks as lc_callbacks
 import langchain_core.messages as lc_c_messages
 import pandas as pd
-from langchain import memory as lc_memory
 from langchain import prompts as lc_prompts
 from langchain import schema as lc_schema
 from langchain_core.runnables import history as lc_history
-from langchain_core import chat_history as lc_chat_history
-from langchain.schema import runnable as lc_runnable
 from langchain_anthropic import ChatAnthropic
 from langchain_community.callbacks.manager import get_openai_callback
 from langchain_core.runnables import RunnableSerializable
@@ -22,7 +18,8 @@ from langchain_openai.chat_models.base import BaseChatModel
 from pandas import DataFrame
 from tqdm import tqdm
 
-from augmentation.experiment.ll_models import ModelInformation, Models
+from errors.pipeline_errors import UnexpectedAugmentationStepError
+from augmentation.experiment.ll_models import ModelInformation
 from augmentation.model import llm_input_output
 from augmentation.model.llm_history import SlidingWindowChatMessageHistory
 from augmentation.model.llm_input_output import TaskDescription
@@ -309,47 +306,6 @@ class Augmentation(abc.ABC):
         else:
             progress.update(increment)
 
-    # def _generate_traces(self, iterations, last_iteration_index, chat: RunnableSerializable[dict[str, Any], DataFrame],
-    #                      trace_to_augment: pd.DataFrame, generation_partitioning: Partitioning):
-    #     # Starting the generation task
-    #     augmentation_result = []
-    #     for i in tqdm(iterations, desc='Executing augmentation steps'):
-    #         # First augmentation step requires different prompt...
-    #
-    #         if i == 0:
-    #             if 'gpt' in self._model_information.model_name:
-    #                 # Strange but GPT performs better when starting with an empty input message.
-    #                 augmentation_result.append(
-    #                     self._invoke_chat(
-    #                         input_message=lc_c_messages.HumanMessage(content=''),
-    #                         chat=chat))
-    #             elif 'claude' in self._model_information.model_name:
-    #                 augmentation_result.append(self._invoke_chat(
-    #                     input_message=lc_c_messages.HumanMessage(content='Now start the generation'), chat=chat))
-    #             else:
-    #                 raise ValueError(
-    #                     f'Model {self._model_information.model_name} currently not supported by llm-based augmenter.')
-    #             # The system prompt already contains all information for the first generation round; no input prompt needed
-    #
-    #         # Regular iterations with equal number of traces
-    #         elif i < last_iteration_index or generation_partitioning.rest == 0:
-    #             prompt = self._get_input_message(input_trace=trace_to_augment,
-    #                                              number_of_output_traces=generation_partitioning.number_of_traces_per_iteration)
-    #
-    #             # Now iterate until enough traces are generated
-    #             augmentation_result.append(
-    #                 self._invoke_chat(input_message=prompt, chat=chat))
-    #
-    #         # The rest of the traces to generate (i.e., no "full iteration")
-    #         elif generation_partitioning.rest != 0:
-    #             prompt = self._get_input_message(input_trace=trace_to_augment,
-    #                                              number_of_output_traces=generation_partitioning.rest)
-    #             augmentation_result.append(
-    #                 self._invoke_chat(input_message=prompt, chat=chat))
-    #         else:
-    #             # There is nothing to do anymore!
-    #             pass
-
     def _prune(self, preliminary_aug_results: pd.DataFrame, gen_partitioning: Partitioning):
         if event_log_utils.get_num_traces(preliminary_aug_results) == gen_partitioning.overall_number_of_traces:
             return preliminary_aug_results
@@ -433,8 +389,4 @@ class Augmenter(BasePipelineStep):
 
 
 class ZeroShotLLMAugmentation(Augmentation):
-    pass
-
-
-class UnexpectedAugmentationStepError(Exception):
     pass
