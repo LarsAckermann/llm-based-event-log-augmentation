@@ -40,7 +40,7 @@ def create_formular_process_data():
                                                                                       max_loop_iterations_scarcity=2,
                                                                                       max_loop_iterations_long_term=4)
     perform_sanity_check(synthetic_log, scarce_log, long_term_log, 'data/models/formular_adapted_full_en.bpmn')
-    pm4py.write_xes(synthetic_log, f'data/logs/artificial/Form_Process/form_process.xes')
+    pm4py.write_xes(synthetic_log, f'data/logs/artificial/Form_Process/form_processNew2.xes')
 
 
 def create_order_to_cash_process_data():
@@ -68,4 +68,4 @@ def set_seeds():
 if __name__ == '__main__':
     set_seeds()
     create_formular_process_data()
-    create_order_to_cash_process_data()
+    #create_order_to_cash_process_data()

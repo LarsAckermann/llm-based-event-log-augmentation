@@ -4,8 +4,8 @@ import sys
 import subprocess
 import stat
 
-from pipelines.ppm.executor import persistence
-from pipelines.ppm.executor.job import Job
+from executor import persistence
+from executor.job import Job
 
 
 class JobExecutor:
@@ -59,7 +59,7 @@ class JobExecutor:
     def reload_execution_state(self):
         job_files = os.listdir(self._jobs_directory)
 
-        assert self.JOBS_FILE in job_files, f'Missing {self.JOBS_FILE} file'
+        #assert self.JOBS_FILE in job_files, f'Missing {self.JOBS_FILE} file'
         assert self.JOBS_DONE_FILE in job_files, f'Missing {self.JOBS_DONE_FILE} file'
         assert self.JOBS_FAILED_FILE in job_files, f'Missing {self.JOBS_FAILED_FILE} file'
         assert self.JOBS_WAITING_FILE in job_files, f'Missing {self.JOBS_WAITING_FILE} file'

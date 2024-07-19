@@ -1,9 +1,9 @@
 import os
 import typing
 
-from pipelines.ppm.approach import Approach
+from model.approach import Approach
 from creator.groundtruth_creator import PredictionTask, TimeUnit
-from pipelines.ppm.executor.job import DeterminismMode
+from executor.determinism_mode import DeterminismMode
 from pipelines.ppm.steps import LoadingStep, TestSampleCreationStep, GroundTruthCreationStep, TrainStep, \
     TrainTestSplitStep
 
