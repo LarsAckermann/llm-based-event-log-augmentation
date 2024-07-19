@@ -10,5 +10,7 @@ def set_llm_api_key(model: str) -> None:
         os.environ["MISTRAL_API_KEY"] = "<YOUR MISTRAL KEY HERE>"
     elif 'Qwen/' in model:
         os.environ["AIML_API_KEY"] = "<YOUR AIML KEY HERE>"
+    elif 'yi-large' in model:
+        os.environ["AIML_API_KEY"] = "<YOUR AIML KEY HERE>"
     else:
         raise ValueError(f'No API Key for model with name {model}')

@@ -22,7 +22,7 @@ from langchain_openai.chat_models.base import BaseChatModel
 from pandas import DataFrame
 from tqdm import tqdm
 
-from augmentation.experiment.ll_models import ModelInformation
+from augmentation.experiment.ll_models import ModelInformation, Models
 from augmentation.model import llm_input_output
 from augmentation.model.llm_history import SlidingWindowChatMessageHistory
 from augmentation.model.llm_input_output import TaskDescription
@@ -65,7 +65,7 @@ class Augmentation(abc.ABC):
                  task_description: TaskDescription, parser: lc_schema.BaseOutputParser[pd.DataFrame],
                  model_information: ModelInformation, augmentation_factor: float,
                  dry_run: bool, temperature: float, raw_results_log_file_path: str, messages_log_file_path: str,
-                 history_window_size: int):
+                 history_window_size: int, number_of_retries_per_run: int):
         self._ai_response_access_callback = GetAIResponseMessageCallback()
         self._raw_result_file_path = raw_results_log_file_path
         self._messages_log_file_path = messages_log_file_path
@@ -80,6 +80,7 @@ class Augmentation(abc.ABC):
         self._output_parser = parser
         self._dry_run = dry_run
         self._history_window_size = history_window_size
+        self._number_of_retries_per_run = number_of_retries_per_run
         # self._memory = lc_memory.ConversationBufferMemory(memory_key=HISTORY_KEY, return_messages=True)
         # self._memory.chat_memory = SlidingWindowChatMessageHistory(history_window_size=history_window_size)
         self._history_store = {}
@@ -106,11 +107,15 @@ class Augmentation(abc.ABC):
             chat_model = ChatAnthropic(model=model_information.model_name, max_tokens=model_information.max_tokens,
                                        callbacks=callbacks, top_p=0.0)
         elif model_information.model_name.startswith('mistral'):
+            # Mistral does not allow top_p to be equal to zero
             chat_model = ChatMistralAI(model_name=model_information.model_name, max_tokens=model_information.max_tokens,
                                        top_p=0.000001, timeout=3600)
         elif model_information.model_name.startswith('Qwen/'):
             chat_model = ChatOpenAI(model_name=model_information.model_name, openai_api_base="https://api.aimlapi.com/",
-                                    top_p=0.0, max_tokens=model_information.max_tokens)
+                                    top_p=0.0, max_tokens=model_information.max_tokens, timeout=3600)
+        elif model_information.model_name.startswith('yi-large'):
+            chat_model = ChatOpenAI(model_name=model_information.model_name, openai_api_base="https://api.01.ai/v1",
+                                    top_p=0.0, max_tokens=model_information.max_tokens, timeout=3600)
         else:
             raise ValueError(f'Model type currently not supported! Model was: {model_information.model_name}')
         chat_model.client = RunnableWrapper(chat_model.client)
@@ -229,33 +234,7 @@ class Augmentation(abc.ABC):
         with tqdm(total=gen_partitioning.overall_number_of_traces, desc='Generating traces') as progress:
             recursion_count = 1
             trace_count = 0
-            # Generation start differs from model to model
-            if 'gpt' in self._model_information.model_name:
-                # Strange but GPT performs better when starting with an empty input message.
-                result = self._invoke_chat(
-                    input_message=lc_c_messages.HumanMessage(content=''),
-                    chat=chain)
-            elif 'claude' in self._model_information.model_name:
-                result = self._invoke_chat(input_message=lc_c_messages.HumanMessage(content='Now start the generation'),
-                                           chat=chain)
-            elif 'mistral' in self._model_information.model_name:
-                result = self._invoke_chat(
-                    input_message=lc_c_messages.HumanMessage(content=''),
-                    chat=chain)
-            elif 'Qwen/' in self._model_information.model_name:
-                result = self._invoke_chat(
-                    input_message=lc_c_messages.HumanMessage(content=''),
-                    chat=chain)
-            else:
-                raise NotImplementedError(
-                    f'Not yet implemented invoking the chat for model {self._model_information.model_name}')
-
-            augmentation_result.append(result)
-            increment = event_log_utils.get_num_traces(result)
-            Augmentation._update_progress_bar(progress, gen_partitioning.overall_number_of_traces, trace_count,
-                                              increment)
-            trace_count += increment
-
+            is_start = True
             # Now recurrently generate traces
             while trace_count < gen_partitioning.overall_number_of_traces:
                 # The following is a second termination criterion to avoid costly endless recursions
@@ -264,21 +243,67 @@ class Augmentation(abc.ABC):
                         f'Was not able to terminate after specified number of recursions: {(gen_partitioning.number_of_iterations + 3)}. This even includes 3 more iterations than calculated for ensuring enough traces. Stopping for safety reasons!')
                 no_of_traces_for_this_round = min(gen_partitioning.number_of_traces_per_iteration,
                                                   gen_partitioning.overall_number_of_traces - trace_count)
-                prompt = self._get_input_message(input_trace=trace_to_augment,
-                                                 number_of_output_traces=no_of_traces_for_this_round)
 
                 # Now iterate until enough traces are generated
-                result = self._invoke_chat(input_message=prompt, chat=chain)
+                result = self._call_model(chain=chain, is_start=is_start, trace_to_augment=trace_to_augment,
+                                          no_of_traces_for_this_round=no_of_traces_for_this_round)
                 augmentation_result.append(result)
                 increment = event_log_utils.get_num_traces(result)
                 Augmentation._update_progress_bar(progress, gen_partitioning.overall_number_of_traces, trace_count,
                                                   increment)
                 trace_count += increment
                 recursion_count += 1
+                is_start = False
         return pd.concat(augmentation_result, ignore_index=True)
+
+    def _call_model(self, chain: RunnableSerializable[dict[str, Any], DataFrame], is_start: bool,
+                    trace_to_augment: pd.DataFrame, no_of_traces_for_this_round: int) -> pd.DataFrame:
+
+        for attempt in range(self._number_of_retries_per_run + 1):
+            try:
+                if is_start:
+                    # Generation start differs from model to model
+                    if 'gpt' in self._model_information.model_name:
+                        # Strange but GPT performs better when starting with an empty input message.
+                        result = self._invoke_chat(
+                            input_message=lc_c_messages.HumanMessage(content=''),
+                            chat=chain)
+                    elif 'claude' in self._model_information.model_name:
+                        result = self._invoke_chat(
+                            input_message=lc_c_messages.HumanMessage(content='Now start the generation'),
+                            chat=chain)
+                    elif 'mistral' in self._model_information.model_name:
+                        result = self._invoke_chat(
+                            input_message=lc_c_messages.HumanMessage(content=''),
+                            chat=chain)
+                    elif 'Qwen/' in self._model_information.model_name:
+                        result = self._invoke_chat(
+                            input_message=lc_c_messages.HumanMessage(content=''),
+                            chat=chain)
+                    elif 'yi-large' in self._model_information.model_name:
+                        result = self._invoke_chat(
+                            input_message=lc_c_messages.HumanMessage(content='Now start the generation'),
+                            chat=chain)
+                    else:
+                        raise NotImplementedError(
+                            f'Not yet implemented invoking the chat for model {self._model_information.model_name}')
+
+                else:
+                    prompt = self._get_input_message(input_trace=trace_to_augment,
+                                                     number_of_output_traces=no_of_traces_for_this_round)
+                    result = self._invoke_chat(input_message=prompt, chat=chain)
+                return result
+            except Exception as e:
+                # If retries are > 0 then another attempt is about to start
+                print('ERROR during augmentation run!')
+                print(e)
+            continue
+        raise UnexpectedAugmentationStepError(
+            'Should not be reached and mostly means that a parsing error occurred.')
 
     @staticmethod
     def _update_progress_bar(progress: tqdm, maximum: int, current_state: int, increment: int):
+        print(f'Generated {increment} traces (and previously {current_state} traces)!')
         if current_state + increment > maximum:
             progress.update(maximum - current_state)
         else:
@@ -346,6 +371,7 @@ class AugmentationConfig:
     raw_results_log_file_path: str
     messages_log_file_path: str
     history_window_size: int
+    number_of_retries_per_run: int
 
 
 class Augmenter(BasePipelineStep):
@@ -368,7 +394,8 @@ class Augmenter(BasePipelineStep):
                                          temperature=aug.temperature,
                                          raw_results_log_file_path=aug.raw_results_log_file_path,
                                          messages_log_file_path=aug.messages_log_file_path,
-                                         history_window_size=aug.history_window_size)
+                                         history_window_size=aug.history_window_size,
+                                         number_of_retries_per_run=aug.number_of_retries_per_run)
             # TODO: This is a first trial with a prefix equal to an existing trace. Change this by composing trace prefixes.
             # all_augmentations.append(augmenter.augment(
             #     event_log_utils.sample_traces(event_log=event_data, num_samples=1, strategy='rarity')[0]))
@@ -406,4 +433,8 @@ class Augmenter(BasePipelineStep):
 
 
 class ZeroShotLLMAugmentation(Augmentation):
+    pass
+
+
+class UnexpectedAugmentationStepError(Exception):
     pass

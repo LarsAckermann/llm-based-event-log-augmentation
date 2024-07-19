@@ -28,11 +28,11 @@ def run_augmentation_pipeline():
     augmentation_factor = 1.7
     prompt = 'prompts/champions/form_process/prompt_lars_tmp_0_8_top_p_-1_0_04.07.2024.txt'
     output_format_spec_path = 'formatting/compat_event_chain_cot_light_placeholder_acts_04_07_2024.txt'
-    history_window_size = 0
+    history_window_size = -1
     input_folder = 'data/logs/artificial/Form_Process'
     input_file = f'{input_folder}/form_processNew.xes'
-    model_information = Models.QWEN1_5_72B_CHAT.value
-    temperature = 0.2
+    model_information = Models.YI_LARGE.value
+    temperature = 1.0
     number_of_runs = 1
     number_of_retries_per_run = 0
 

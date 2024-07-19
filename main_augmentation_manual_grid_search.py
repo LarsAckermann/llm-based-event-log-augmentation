@@ -27,7 +27,7 @@ def run_augmentation_pipeline():
     pd.set_option('display.max_rows', None)
 
     # CONFIGURABLE PARAMETERS
-    training_size = 0.01
+    training_size = 0.05
     # scarce_training_size = 0.2
     #
     # assert training_size > scarce_training_size, 'Scarce version of the training data cannot be as big as the full training split!'
@@ -38,7 +38,7 @@ def run_augmentation_pipeline():
     input_file = f'{input_folder}/form_processNew.xes'
     number_of_runs = 1
     number_of_retries_per_run = 0
-    model_information = Models.GPT_4_0125.value
+    model_information = Models.GPT_4o_2024_05_13.value
 
     # SET API KEY
     api_key.set_llm_api_key(model=model_information.model_name)
@@ -53,12 +53,12 @@ def run_augmentation_pipeline():
         training_size=training_size,
         output_format_spec_path=output_format_spec_path,
         model_information=model_information,
-        output_folder_prefix=date_formatted
+        output_folder_prefix=f'hp_test_{date_formatted}'
     )
     study = optuna.create_study(direction='maximize')
-    study.optimize(lambda trial: objective(trial, pipeline), n_trials=2)
+    study.optimize(lambda trial: objective(trial, pipeline), n_trials=10)
     date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    optuna_result_folder = f'{input_folder}/{date_formatted}/'
+    optuna_result_folder = f'{input_folder}/hp_test_{date_formatted}/'
     os.makedirs(optuna_result_folder)
     optuna_result_file = os.path.join(optuna_result_folder, 'optuna.json')
 
@@ -95,10 +95,10 @@ def get_measure_to_optimize(pipeline: AugmentationPipeline, aug_factor: float) -
 
 def objective(trial: optuna.Trial, default_pipeline: ParameterizedDefaultAugPipeline):
     # CHANGE the following parameters if you want to change the hp search space
-    augmentation_factor = trial.suggest_float(name='augmentation_factor', low=1.2, high=1.7, step=0.05)
+    augmentation_factor = trial.suggest_float(name='augmentation_factor', low=1.1, high=2.5)
     # history currently only varies between on (aka -1) and off (aka 0). If it is on, the whole history is taken. However, this might cause "token overflow issues" as all results are appended to the message history.
     history_window_size = trial.suggest_categorical(name='history', choices=[0, -1])
-    temperature = trial.suggest_float(name='temperature', low=0.001, high=0.9, step=0.1)
+    temperature = trial.suggest_float(name='temperature', low=0.0, high=1.2)
 
     print(f'TRIAL \n'
           f'\taugmentation_factor:\t {augmentation_factor}\n'
