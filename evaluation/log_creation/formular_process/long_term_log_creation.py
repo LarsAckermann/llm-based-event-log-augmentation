@@ -76,9 +76,9 @@ def optional_print_part(case_id, previous_trace: typing.List) -> typing.Dict | N
     optional_print = random.randint(0, 1)
 
     if optional_print == 1:
-        time_span = (previous_trace[-1]['time:timestamp'] - previous_trace[2]['time:timestamp']).total_seconds() * 1.05
+        time_span = (previous_trace[-1]['time:timestamp'] - previous_trace[1]['time:timestamp']).total_seconds() * 1.05
         time_span = math.ceil(time_span)
-        execution_timestamp = previous_trace[2]['time:timestamp'] + datetime.timedelta(
+        execution_timestamp = previous_trace[1]['time:timestamp'] + datetime.timedelta(
             seconds=random.randint(1, time_span))
 
         return create_event(case_id, pf.PRINT_THE_FORM, execution_timestamp)

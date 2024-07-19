@@ -1,8 +1,8 @@
 import dataclasses
 import typing
 
-from pipelines.ppm.executor.determinism_mode import DeterminismMode
-from pipelines.ppm.pipeline import Approach
+from executor.determinism_mode import DeterminismMode
+from model.approach import Approach
 
 
 @dataclasses.dataclass

@@ -35,7 +35,7 @@ theis:
 tax:
   name: Tax
   env_name: tax
-  dir: tax/main.py'
+  dir: tax/main.py
   hyperparameter:
     prediction_task: ACT_TIME
     epochs: 500
@@ -46,11 +46,76 @@ tax:
     patience: 10
     prediction_size: 3
 
+#taymouri:
+#  name: Taymouri
+#  env_name: GanPredictiveMonitoring
+#  dir: pbpm-gan/main.py
+#  hyperparameter:
+#    task: next_activity_time
+#    epochs: 25
+#    batch_size: 5
+#    learning_rate: 0.0002
+#    gpu: 0
+
+random-forest:
+  name: RandomForest
+  env_name: pbpm-shallow-models
+  dir: pbpm-shallow-models/main.py
+  hyperparameter:
+    algorithm: rf
+
+decision-tree:
+  name: DecisionTree
+  env_name: pbpm-shallow-models
+  dir: pbpm-shallow-models/main.py
+  hyperparameter:
+    algorithm: dt
+
+kn-neighbors:
+  name: KNeighbors
+  env_name: pbpm-shallow-models
+  dir: pbpm-shallow-models/main.py
+  hyperparameter:
+    algorithm: knn
+
+support-vector-machine:
+  name: SVM
+  env_name: pbpm-shallow-models
+  dir: pbpm-shallow-models/main.py
+  hyperparameter:
+    algorithm: svm
+
+logistic-regression:
+  name: LogisticRegression
+  env_name: pbpm-shallow-models
+  dir: pbpm-shallow-models/main.py
+  hyperparameter:
+    algorithm: lr
+
+gaussian-nb:
+  name: GaussianNB
+  env_name: pbpm-shallow-models
+  dir: pbpm-shallow-models/main.py
+  hyperparameter:
+    algorithm: nb
+
+xgboost:
+  name: XGBoost
+  env_name: pbpm-shallow-models
+  dir: pbpm-shallow-models/main.py
+  hyperparameter:
+    algorithm: xgb
+
+
+
+
+
 #camargo:
 #  name: Camargo
 #  env_name: camargo
 #  dir: camargo/main.py
 #  hyperparameter:
+#    prediction_task: ACT_TIME
 #    n_gram_size: 5
 #    model_type: shared_categorical
 #    l_size: 100
@@ -63,16 +128,16 @@ tax:
 #    dense_act: None
 #    rp_sim: 0.85
 
-mauro:
-  name: Mauro
-  env_name: mauro
-  dir: mauro/main.py
-  hyperparameter:
-    iterations: 20
-    model_type: ACT
-    epochs: 200
-    validation_split: 0.2
-    patience: 20
+#mauro:
+#  name: Mauro
+#  env_name: mauro
+#  dir: mauro/main.py
+#  hyperparameter:
+#    iterations: 20
+#    model_type: ACT
+#    epochs: 200
+#    validation_split: 0.2
+#    patience: 20
 
 #khan:
 #  name: Khan

@@ -4,10 +4,10 @@ import typing
 import yaml
 
 from creator.groundtruth_creator import PredictionTask, TimeUnit
-from pipelines.ppm.approach import Approach
+from model.approach import Approach
 from pathlib import Path
 
-from pipelines.ppm.executor.determinism_mode import DeterminismMode, ReproducibilityMode
+from executor.determinism_mode import DeterminismMode, ReproducibilityMode
 from pipelines.ppm.pipeline import PpmPipeline
 
 
