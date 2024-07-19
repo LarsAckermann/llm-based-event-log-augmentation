@@ -3,6 +3,7 @@ import json
 import os
 import typing
 
+import logging
 import optuna
 import pandas as pd
 from langchain import globals as lc_globals
@@ -48,10 +49,14 @@ def run_augmentation_pipeline():
     number_of_runs = 1
     number_of_retries_per_run = 2
     model_information = Models.GPT_4o_2024_05_13.value
+    date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    output_folder_prefix = f'hp_test_{date_formatted}'
+    output_folder = f'{input_folder}/{output_folder_prefix}/'
+    os.makedirs(output_folder)
 
     # SET API KEY
     api_key.set_llm_api_key(model=model_information.model_name)
-    date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
+    logging.basicConfig(level=logging.ERROR, filename=f'{output_folder}/error.log', encoding='utf-8')
 
     pipeline = ParameterizedDefaultAugPipeline(
         prompt=prompt,
@@ -62,12 +67,11 @@ def run_augmentation_pipeline():
         training_size=training_size,
         output_format_spec_path=output_format_spec_path,
         model_information=model_information,
-        output_folder_prefix=f'hp_test_{date_formatted}'
+        output_folder_prefix=output_folder_prefix
     )
     study = optuna.create_study(direction='maximize')
-    study.optimize(lambda trial: objective(trial, pipeline, aug_factor_step_sizes[input_file]), n_trials=10)
-    date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    optuna_result_folder = f'{input_folder}/hp_test_{date_formatted}/'
+    study.optimize(lambda trial: objective(trial, pipeline, aug_factor_step_sizes[input_file]), n_trials=15)
+    optuna_result_folder = f'{input_folder}/{output_folder_prefix}/'
     os.makedirs(optuna_result_folder)
     optuna_result_file = os.path.join(optuna_result_folder, 'optuna.json')
 
@@ -117,8 +121,9 @@ def objective(trial: optuna.Trial, default_pipeline: ParameterizedDefaultAugPipe
             temperature=temperature,
         )
         return get_measure_to_optimize(pipeline=pipeline, aug_factor=augmentation_factor)
-    except UnexpectedAugmentationStepError as e:
+    except UnexpectedAugmentationStepError as Argument:
         print('Error during trial! Skipping this trial.')
+        logging.exception(f'Error during trial! Skipping this trial.')
         return 0.0
 
 
