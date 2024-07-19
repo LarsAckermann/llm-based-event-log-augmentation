@@ -77,6 +77,7 @@ class TraceVariantsEvaluation(BaseEvaluationPipelineStep):
             variants_augmented_log_novel_and_valid = variants_augmented_log_novel.intersection(variants_full_event_log)
 
             variants_augmented_log_invalid = variants_augmented_log.difference(variants_full_event_log)
+            print(variants_augmented_log_invalid)
             variants_augmented_log_novel_and_invalid = variants_augmented_log_invalid.difference(variants_scarce_log)
 
             self.trace_variants_metrics[aug_factor] = {
