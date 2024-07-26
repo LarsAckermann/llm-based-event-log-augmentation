@@ -12,21 +12,13 @@ import api_key
 # from utils import toy_examples, event_log_utils
 from augmentation.experiment.ll_models import Models
 from errors.pipeline_errors import UnexpectedAugmentationStepError
+from metrics.data.prefix_suffix_metrics.prefix_metrics import PrefixF1Score
 from pipelines.augmentation.evaluation_step import Evaluation
 from pipelines.augmentation.pipeline import AugmentationPipeline
 # from augmentation import generators
 # import openapi_key
 from pipelines.default_aug_pipeline import ParameterizedDefaultAugPipeline
 from pipelines.evaluation.steps.generic_evaluation import GenericEvaluation
-
-# Minimum aug factor step size to have at least one trace more or less with each trial.
-# For Helpdesk: derived based on a training_size of 0.01
-# For FormProcess:
-# For Order-to-Cash:
-# For Sepsis:
-aug_factor_step_sizes = {
-    'data/logs/reallife/Helpdesk/Helpdesk.xes': 0.021739130
-}
 
 
 def run_augmentation_pipeline():
@@ -48,11 +40,23 @@ def run_augmentation_pipeline():
     input_file = f'{input_folder}/Helpdesk.xes'
     number_of_runs = 1
     number_of_retries_per_run = 2
-    model_information = Models.GPT_4o_2024_05_13.value
+    model_information = Models.GPT_4_0125.value
+    eval_measure = PrefixF1Score()
     date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    output_folder_prefix = f'hp_test_{date_formatted}'
+    output_folder_prefix = f'hp_helpdesk_{date_formatted}'
     output_folder = f'{input_folder}/{output_folder_prefix}/'
     os.makedirs(output_folder)
+
+    # Minimum aug factor step size to have at least one trace more or less with each trial.
+    # For Helpdesk: derived based on a training_size of 0.01
+    # For FormProcess: derived based on a training_size of 0.05
+    # For Order-to-Cash:
+    # For Sepsis:
+    aug_factor_step_sizes = {
+        'data/logs/reallife/Helpdesk/Helpdesk.xes': 0.021739130,
+        'data/logs/artificial/Form_Process/form_processNew.xes': 0.02
+    }
+    assert aug_factor_step_sizes[input_file] is not None, 'Step size for augmentation factor required'
 
     # SET API KEY
     api_key.set_llm_api_key(model=model_information.model_name)
@@ -67,13 +71,13 @@ def run_augmentation_pipeline():
         training_size=training_size,
         output_format_spec_path=output_format_spec_path,
         model_information=model_information,
-        output_folder_prefix=output_folder_prefix
+        output_folder_prefix=output_folder_prefix,
+        evaluation_measure=eval_measure
     )
     study = optuna.create_study(direction='maximize')
     study.optimize(lambda trial: objective(trial, pipeline, aug_factor_step_sizes[input_file]), n_trials=15)
-    optuna_result_folder = f'{input_folder}/{output_folder_prefix}/'
-    os.makedirs(optuna_result_folder)
-    optuna_result_file = os.path.join(optuna_result_folder, 'optuna.json')
+    optuna_result_file = os.path.join(output_folder, 'optuna_best.json')
+    optuna_trials_file = os.path.join(output_folder, 'optuna_trials.json')
 
     with open(optuna_result_file, 'w') as f:
         json.dump({
@@ -85,6 +89,11 @@ def run_augmentation_pipeline():
     print(study.best_params)
     print('OPTUNA: Best value')
     print(study.best_value)
+
+    with open(optuna_trials_file, 'w') as f2:
+        json.dump({
+            'trials': [trial.__repr__() for trial in study.trials]
+        }, f2)
 
 
 def get_measure_to_optimize(pipeline: AugmentationPipeline, aug_factor: float) -> typing.Union[float, int]:

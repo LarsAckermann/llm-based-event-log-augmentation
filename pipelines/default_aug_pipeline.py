@@ -7,6 +7,7 @@ from augmentation.augmenter import Augmenter, AugmentationConfig, ZeroShotLLMAug
 from augmentation.experiment.ll_models import ModelInformation
 from augmentation.model.llm_input_output import TaskDescription
 from augmentation.utils import load_prompt, output_parser
+from metrics.data.data_metric import AbstractDataMetric
 from metrics.data.prefix_suffix_metrics.suffix_metrics import SuffixF1Score
 from metrics.data.trace_variant_metrics.trace_variant_f1_score import TraceVariantF1Score
 from persistence.loader import Loader
@@ -25,7 +26,7 @@ class ParameterizedDefaultAugPipeline:
 
     def __init__(self, prompt: str, model_information: ModelInformation, number_of_runs: int,
                  number_of_retries_per_run: int, training_size: float, input_folder: str, input_file: str,
-                 output_format_spec_path: str, output_folder_prefix: str = ''):
+                 output_format_spec_path: str, evaluation_measure: AbstractDataMetric, output_folder_prefix: str = ''):
         super().__init__()
         self._prompt = prompt
         self._input_file = input_file
@@ -36,6 +37,7 @@ class ParameterizedDefaultAugPipeline:
         self._number_of_runs = number_of_runs
         self._model_information = model_information
         self._output_folder_base = output_folder_prefix
+        self._eval_measure = evaluation_measure
 
     def run(self, augmentation_factor: float, temperature: float, history_window_size: int) -> AugmentationPipeline:
         for run_idx in range(self._number_of_runs):
@@ -96,7 +98,7 @@ class ParameterizedDefaultAugPipeline:
                     Evaluation(evaluations_dir=output_folder,
                                augmentation_factors=[augmentation_factor],
                                evaluation_steps=Evaluation.get_available_evaluations(),
-                               metric=SuffixF1Score(),
+                               metric=self._eval_measure,
                                console_only=False,
                                process_model=None),
                     XesWriter(target_dir=output_folder,

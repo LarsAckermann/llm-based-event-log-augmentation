@@ -7,6 +7,7 @@ from langchain import globals as lc_globals
 import api_key
 # from utils import toy_examples, event_log_utils
 from augmentation.experiment.ll_models import Models
+from metrics.data.prefix_suffix_metrics.prefix_metrics import PrefixF1Score
 # from augmentation import generators
 # import openapi_key
 from pipelines.default_aug_pipeline import ParameterizedDefaultAugPipeline
@@ -31,8 +32,8 @@ def run_augmentation_pipeline():
     history_window_size = -1
     input_folder = 'data/logs/artificial/Form_Process'
     input_file = f'{input_folder}/form_processNew.xes'
-    model_information = Models.GPT_4o_2024_05_13.value
-    temperature = 2.0
+    model_information = Models.Llama_3_1_405B.value
+    temperature = 0.8
     number_of_runs = 1
     number_of_retries_per_run = 1
 
@@ -49,7 +50,8 @@ def run_augmentation_pipeline():
         training_size=training_size,
         output_format_spec_path=output_format_spec_path,
         model_information=model_information,
-        output_folder_prefix=date_formatted
+        output_folder_prefix=date_formatted,
+        evaluation_measure=PrefixF1Score()
     ).run(
         augmentation_factor=augmentation_factor,
         history_window_size=history_window_size,

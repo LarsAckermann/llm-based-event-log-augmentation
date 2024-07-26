@@ -107,7 +107,7 @@ class Augmentation(abc.ABC):
             # Mistral does not allow top_p to be equal to zero
             chat_model = ChatMistralAI(model_name=model_information.model_name, max_tokens=model_information.max_tokens,
                                        top_p=0.000001, timeout=3600)
-        elif model_information.model_name.startswith('Qwen/'):
+        elif model_information.model_name.startswith('Qwen/') or model_information.model_name.startswith('meta-llama/'):
             chat_model = ChatOpenAI(model_name=model_information.model_name, openai_api_base="https://api.aimlapi.com/",
                                     top_p=0.0, max_tokens=model_information.max_tokens, timeout=3600)
         elif model_information.model_name.startswith('yi-large'):
@@ -235,8 +235,8 @@ class Augmentation(abc.ABC):
             # Now recurrently generate traces
             while trace_count < gen_partitioning.overall_number_of_traces:
                 # The following is a second termination criterion to avoid costly endless recursions
-                if recursion_count > (gen_partitioning.number_of_iterations + 3):
-                    raise RuntimeError(
+                if recursion_count > (gen_partitioning.number_of_iterations + 5):
+                    raise UnexpectedAugmentationStepError(
                         f'Was not able to terminate after specified number of recursions: {(gen_partitioning.number_of_iterations + 3)}. This even includes 3 more iterations than calculated for ensuring enough traces. Stopping for safety reasons!')
                 no_of_traces_for_this_round = min(gen_partitioning.number_of_traces_per_iteration,
                                                   gen_partitioning.overall_number_of_traces - trace_count)
@@ -273,7 +273,7 @@ class Augmentation(abc.ABC):
                         result = self._invoke_chat(
                             input_message=lc_c_messages.HumanMessage(content=''),
                             chat=chain)
-                    elif 'Qwen/' in self._model_information.model_name:
+                    elif 'Qwen/' in self._model_information.model_name or 'meta-llama/' in self._model_information.model_name:
                         result = self._invoke_chat(
                             input_message=lc_c_messages.HumanMessage(content=''),
                             chat=chain)

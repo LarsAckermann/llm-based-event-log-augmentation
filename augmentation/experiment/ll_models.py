@@ -21,3 +21,4 @@ class Models(Enum):
     MISTRAL_LARGE_2402 = ModelInformation(model_name='mistral-large-2402', max_tokens=4096, max_context_size=32000)
     QWEN1_5_72B_CHAT = ModelInformation(model_name='Qwen/Qwen1.5-72B-Chat', max_tokens=4096, max_context_size=32000)
     YI_LARGE = ModelInformation(model_name='yi-large', max_tokens=4096, max_context_size=32000)
+    Llama_3_1_405B = ModelInformation(model_name='meta-llama/Meta-Llama-3.1-405B-Instruct-Turbo', max_tokens=4096, max_context_size=128000)
