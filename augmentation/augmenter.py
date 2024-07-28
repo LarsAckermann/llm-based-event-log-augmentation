@@ -100,22 +100,28 @@ class Augmentation(abc.ABC):
         if model_information.model_name.startswith('gpt'):
             chat_model = ChatOpenAI(model_name=model_information.model_name, callbacks=callbacks, top_p=0.0,
                                     max_tokens=model_information.max_tokens)
+            chat_model.client = RunnableWrapper(chat_model.client)
         elif model_information.model_name.startswith('claude'):
             chat_model = ChatAnthropic(model=model_information.model_name, max_tokens=model_information.max_tokens,
                                        callbacks=callbacks, top_p=0.0)
+            # chat_model = ChatAnthropic(model=model_information.model_name, max_tokens=model_information.max_tokens,
+            #                         callbacks=callbacks, top_p=0.0, anthropic_api_url="https://api.aimlapi.com/")
+            # # chat_model.client = RunnableWrapper(chat_model.client)
         elif model_information.model_name.startswith('mistral'):
             # Mistral does not allow top_p to be equal to zero
             chat_model = ChatMistralAI(model_name=model_information.model_name, max_tokens=model_information.max_tokens,
                                        top_p=0.000001, timeout=3600)
+            chat_model.client = RunnableWrapper(chat_model.client)
         elif model_information.model_name.startswith('Qwen/') or model_information.model_name.startswith('meta-llama/'):
             chat_model = ChatOpenAI(model_name=model_information.model_name, openai_api_base="https://api.aimlapi.com/",
                                     top_p=0.0, max_tokens=model_information.max_tokens, timeout=3600)
+            chat_model.client = RunnableWrapper(chat_model.client)
         elif model_information.model_name.startswith('yi-large'):
             chat_model = ChatOpenAI(model_name=model_information.model_name, openai_api_base="https://api.01.ai/v1",
                                     top_p=0.0, max_tokens=model_information.max_tokens, timeout=3600)
+            chat_model.client = RunnableWrapper(chat_model.client)
         else:
             raise ValueError(f'Model type currently not supported! Model was: {model_information.model_name}')
-        chat_model.client = RunnableWrapper(chat_model.client)
         return chat_model
 
     def get_session_history(self, session_id: str) -> lc_history.BaseChatMessageHistory:

@@ -10,7 +10,7 @@ from langchain import globals as lc_globals
 
 import api_key
 # from utils import toy_examples, event_log_utils
-from augmentation.experiment.ll_models import Models
+from augmentation.experiment.ll_models import Models, ModelInformation
 from errors.pipeline_errors import UnexpectedAugmentationStepError
 from metrics.data.prefix_suffix_metrics.prefix_metrics import PrefixF1Score
 from pipelines.augmentation.evaluation_step import Evaluation
@@ -29,21 +29,21 @@ def run_augmentation_pipeline():
     pd.set_option('display.max_rows', None)
 
     # CONFIGURABLE PARAMETERS
-    training_size = 0.01
+    training_size = 0.05
     # scarce_training_size = 0.2
     #
     # assert training_size > scarce_training_size, 'Scarce version of the training data cannot be as big as the full training split!'
 
-    prompt = 'prompts/champions/helpdesk/prompt_lars_tmp_0_0_0_1_top_p_-1_0_04_07_2024.txt'
+    prompt = 'prompts/champions/order_to_cash_process/prompt_lars_tmp_0_8_top_p_-1_0_04_07_2024.txt'
     output_format_spec_path = 'formatting/compat_event_chain_cot_light_placeholder_acts_04_07_2024.txt'
-    input_folder = 'data/logs/reallife/Helpdesk'
-    input_file = f'{input_folder}/Helpdesk.xes'
+    input_folder = 'data/logs/artificial/Order_to_Cash_Process'
+    input_file = f'{input_folder}/order_to_cash_process.xes'
     number_of_runs = 1
     number_of_retries_per_run = 2
-    model_information = Models.GPT_4_0125.value
+    model_information = Models.CLAUDE_3_OPUS_20240229.value
     eval_measure = PrefixF1Score()
     date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    output_folder_prefix = f'hp_helpdesk_{date_formatted}'
+    output_folder_prefix = f'hp_claude_order_to_cash_process_{date_formatted}'
     output_folder = f'{input_folder}/{output_folder_prefix}/'
     os.makedirs(output_folder)
 
@@ -54,7 +54,9 @@ def run_augmentation_pipeline():
     # For Sepsis:
     aug_factor_step_sizes = {
         'data/logs/reallife/Helpdesk/Helpdesk.xes': 0.021739130,
-        'data/logs/artificial/Form_Process/form_processNew.xes': 0.02
+        'data/logs/artificial/Form_Process/form_processNew.xes': 0.02,
+        'data/logs/artificial/Order_to_Cash_Process/order_to_cash_process.xes': 0.02,
+        'data/logs/reallife/Sepsis/Sepsis.xes': 0.019230769
     }
     assert aug_factor_step_sizes[input_file] is not None, 'Step size for augmentation factor required'
 
@@ -75,7 +77,9 @@ def run_augmentation_pipeline():
         evaluation_measure=eval_measure
     )
     study = optuna.create_study(direction='maximize')
-    study.optimize(lambda trial: objective(trial, pipeline, aug_factor_step_sizes[input_file]), n_trials=15)
+    study.optimize(
+        lambda trial: objective(trial, pipeline, aug_factor_step_sizes[input_file], model_info=model_information),
+        n_trials=15)
     optuna_result_file = os.path.join(output_folder, 'optuna_best.json')
     optuna_trials_file = os.path.join(output_folder, 'optuna_trials.json')
 
@@ -111,13 +115,18 @@ def get_measure_to_optimize(pipeline: AugmentationPipeline, aug_factor: float) -
     return generic_measurement.result[f'{aug_factor}'][generic_measurement.metric.get_name()]
 
 
-def objective(trial: optuna.Trial, default_pipeline: ParameterizedDefaultAugPipeline, aug_factor_step_size: float):
+def objective(trial: optuna.Trial, default_pipeline: ParameterizedDefaultAugPipeline, aug_factor_step_size: float,
+              model_info: ModelInformation):
     # CHANGE the following parameters if you want to change the hp search space
     augmentation_factor = trial.suggest_float(name='augmentation_factor', low=1.0 + aug_factor_step_size, high=2.0,
                                               step=aug_factor_step_size)
     # history currently only varies between on (aka -1) and off (aka 0). If it is on, the whole history is taken. However, this might cause "token overflow issues" as all results are appended to the message history.
     history_window_size = trial.suggest_categorical(name='history', choices=[0, -1])
-    temperature = trial.suggest_float(name='temperature', low=0.0, high=2.0)
+    # Claude can only take temperature values between 0 and 1.
+    if model_info.model_name.startswith('claude'):
+        temperature = trial.suggest_float(name='temperature', low=0.0, high=1.0)
+    else:
+        temperature = trial.suggest_float(name='temperature', low=0.0, high=2.0)
 
     print(f'TRIAL \n'
           f'\taugmentation_factor:\t {augmentation_factor}\n'
