@@ -12,6 +12,7 @@ from langchain_core.runnables import history as lc_history
 from langchain_anthropic import ChatAnthropic
 from langchain_community.callbacks.manager import get_openai_callback
 from langchain_core.runnables import RunnableSerializable
+from langchain_fireworks import ChatFireworks
 from langchain_mistralai import ChatMistralAI
 from langchain_openai.chat_models import ChatOpenAI
 from langchain_openai.chat_models.base import BaseChatModel
@@ -112,13 +113,20 @@ class Augmentation(abc.ABC):
             chat_model = ChatMistralAI(model_name=model_information.model_name, max_tokens=model_information.max_tokens,
                                        top_p=0.000001, timeout=3600)
             chat_model.client = RunnableWrapper(chat_model.client)
-        elif model_information.model_name.startswith('Qwen/') or model_information.model_name.startswith('meta-llama/'):
+        elif model_information.model_name.startswith('Qwen/'):
             chat_model = ChatOpenAI(model_name=model_information.model_name, openai_api_base="https://api.aimlapi.com/",
                                     top_p=0.0, max_tokens=model_information.max_tokens, timeout=3600)
             chat_model.client = RunnableWrapper(chat_model.client)
-        elif model_information.model_name.startswith('yi-large'):
-            chat_model = ChatOpenAI(model_name=model_information.model_name, openai_api_base="https://api.01.ai/v1",
-                                    top_p=0.0, max_tokens=model_information.max_tokens, timeout=3600)
+        elif model_information.model_name.startswith('meta-llama/'):
+            chat_model = ChatOpenAI(model=model_information.model_name, openai_api_base="https://api.aimlapi.com/",
+                                    top_p=0.0, timeout=3600)
+            chat_model.client = RunnableWrapper(chat_model.client)
+        elif model_information.model_name.startswith('accounts/fireworks'):
+            # For Yi Large and Llama 3.1
+            # chat_model = ChatOpenAI(model_name=model_information.model_name, openai_api_base="https://api.01.ai/v1",
+            #                         top_p=0.0, max_tokens=model_information.max_tokens, timeout=3600)
+            chat_model = ChatFireworks(model=model_information.model_name, top_p=0.0,
+                                       max_tokens=model_information.max_tokens, timeout=3600)
             chat_model.client = RunnableWrapper(chat_model.client)
         else:
             raise ValueError(f'Model type currently not supported! Model was: {model_information.model_name}')
@@ -279,13 +287,20 @@ class Augmentation(abc.ABC):
                         result = self._invoke_chat(
                             input_message=lc_c_messages.HumanMessage(content=''),
                             chat=chain)
-                    elif 'Qwen/' in self._model_information.model_name or 'meta-llama/' in self._model_information.model_name:
+                    elif 'Qwen/' in self._model_information.model_name or 'qwen1p5' in self._model_information.model_name or 'qwen2' in self._model_information.model_name:
                         result = self._invoke_chat(
                             input_message=lc_c_messages.HumanMessage(content=''),
                             chat=chain)
                     elif 'yi-large' in self._model_information.model_name:
+                        # result = self._invoke_chat(
+                        #     input_message=lc_c_messages.HumanMessage(content='Now start the generation'),
+                        #     chat=chain)
                         result = self._invoke_chat(
-                            input_message=lc_c_messages.HumanMessage(content='Now start the generation'),
+                            input_message=lc_c_messages.HumanMessage(content=''),
+                            chat=chain)
+                    elif 'llama' in self._model_information.model_name:
+                        result = self._invoke_chat(
+                            input_message=lc_c_messages.HumanMessage(content=''),
                             chat=chain)
                     else:
                         raise NotImplementedError(

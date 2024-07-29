@@ -11,6 +11,6 @@ def set_llm_api_key(model: str) -> None:
     elif 'Qwen/' in model or 'meta-llama/' in model:
         os.environ["OPENAI_API_KEY"] = "<YOUR AIML KEY HERE>"
     elif 'yi-large' in model:
-        os.environ["OPENAI_API_KEY"] = "<YOUR AIML KEY HERE>"
+        os.environ["FIREWORKS_API_KEY"] = "<YOUR FIREWORKS.AI KEY HERE>"
     else:
         raise ValueError(f'No API Key for model with name {model}')
