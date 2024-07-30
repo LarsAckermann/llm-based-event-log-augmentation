@@ -17,10 +17,12 @@ from utils import event_log_utils
 class TaskDescription:
     prompt_name: str
     task_instructions: TaskInitAndRefreshPrompt
+    validate_prompt: bool
 
     def __post_init__(self):
-        TaskDescription.validate_system_prompt(self.task_instructions.task_prompt)
-        TaskDescription.validate_system_prompt(self.task_instructions.refresh_prompt)
+        if self.validate_prompt:
+            TaskDescription.validate_system_prompt(self.task_instructions.task_prompt)
+            TaskDescription.validate_system_prompt(self.task_instructions.refresh_prompt)
 
     @staticmethod
     def validate_system_prompt(sys_prompt: str):

@@ -51,7 +51,8 @@ def run_augmentation_pipeline():
         output_format_spec_path=output_format_spec_path,
         model_information=model_information,
         output_folder_prefix=date_formatted,
-        evaluation_measure=PrefixF1Score()
+        evaluation_measure=PrefixF1Score(),
+        validate_prompt=True
     ).run(
         augmentation_factor=augmentation_factor,
         history_window_size=history_window_size,

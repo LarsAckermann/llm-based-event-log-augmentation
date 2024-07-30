@@ -29,16 +29,16 @@ def run_augmentation_pipeline():
     pd.set_option('display.max_rows', None)
 
     # CONFIGURABLE PARAMETERS
-    prompt = 'prompts/champions/helpdesk/prompt_lars_tmp_0_0_0_1_top_p_-1_0_04_07_2024.txt'
+    prompt = 'prompts/champions/order_to_cash_process/prompt_lars_tmp_0_8_top_p_-1_0_04_07_2024.txt'
     output_format_spec_path = 'formatting/compat_event_chain_cot_light_placeholder_acts_04_07_2024.txt'
-    input_folder = 'data/logs/reallife/Helpdesk'
-    input_file = f'{input_folder}/Helpdesk.xes'
+    input_folder = 'data/logs/artificial/Order_to_Cash_Process'
+    input_file = f'{input_folder}/order_to_cash_process.xes'
     number_of_runs = 1
     number_of_retries_per_run = 2
     model_information = Models.Llama_3_1_405B.value
     eval_measure = PrefixF1Score()
     date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
-    output_folder_prefix = f'hp_llama_3_1_405B_helpdesk_{date_formatted}'
+    output_folder_prefix = f'hp_llama_3_1_405B_order-to-cash_process_{date_formatted}'
     output_folder = f'{input_folder}/{output_folder_prefix}/'
     os.makedirs(output_folder)
 
@@ -75,7 +75,8 @@ def run_augmentation_pipeline():
         output_format_spec_path=output_format_spec_path,
         model_information=model_information,
         output_folder_prefix=output_folder_prefix,
-        evaluation_measure=eval_measure
+        evaluation_measure=eval_measure,
+        validate_prompt=True
     )
     study = optuna.create_study(direction='maximize')
     study.optimize(

@@ -125,7 +125,7 @@ class Augmentation(abc.ABC):
             # For Yi Large and Llama 3.1
             # chat_model = ChatOpenAI(model_name=model_information.model_name, openai_api_base="https://api.01.ai/v1",
             #                         top_p=0.0, max_tokens=model_information.max_tokens, timeout=3600)
-            chat_model = ChatFireworks(model=model_information.model_name, top_p=0.0,
+            chatmodel = ChatFireworks(model=model_information.model_name, top_p=0.0,
                                        max_tokens=model_information.max_tokens, timeout=3600)
             chat_model.client = RunnableWrapper(chat_model.client)
         else:
@@ -311,10 +311,10 @@ class Augmentation(abc.ABC):
                                                      number_of_output_traces=no_of_traces_for_this_round)
                     result = self._invoke_chat(input_message=prompt, chat=chain)
                 return result
-            except Exception as e:
+            except Exception as Argument:
                 # If retries are > 0 then another attempt is about to start
                 print('ERROR during augmentation run!')
-                print(e)
+                print(Argument)
             continue
         raise UnexpectedAugmentationStepError(
             'Should not be reached and mostly means that a parsing error occurred.')
