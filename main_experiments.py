@@ -24,7 +24,7 @@ import matplotlib.pyplot as plt
 from executor.determinism_mode import DeterminismMode, ReproducibilityMode
 from splitting.splitter.time_splitter import TimeSplitter
 
-PBPM_APPROACHES_CONFIG_PATH = Path(__file__).parent / 'data/approaches/approaches_config.yaml'
+PBPM_APPROACHES_CONFIG_PATH = Path(__file__).parent / 'data/approaches/approach_gcn.yaml'
 LOCAL_APPROACHES_WORKSPACE = r'D:/PBPM_Approaches'
 SERVER_APPROACHES_WORKSPACE = r'/home/ai4-admin/workspace/'
 SEED = 42
@@ -50,6 +50,75 @@ def get_parser() -> argparse.ArgumentParser:
                         action=argparse.BooleanOptionalAction)
 
     return parser
+
+
+def collect_performance(output_event_log_dir: str,
+                        result_dir: str,
+                        prediction_metric: AbstractPBPMMetric) -> typing.Dict[str, float]:
+    # Extract approaches
+    approaches = os.listdir(result_dir)
+
+    true_labels_df = pd.read_csv(os.path.join(output_event_log_dir, 'true_result.csv'), encoding='utf-8', sep='\t')
+
+    scores = {}
+    for approach in approaches:
+        approach_dir = os.path.join(result_dir, approach)
+        predictions_df = pd.read_csv(os.path.join(approach_dir, 'result.csv'), encoding='utf8', sep='\t')
+
+        scores[approach] = prediction_metric.calculate(ground_truths=true_labels_df,
+                                                       predictions=predictions_df)
+    return scores
+
+
+def collect_llm_results(output_event_log_dir: str, prediction_metric: AbstractPBPMMetric):
+    common_llm_dir = os.path.join(output_event_log_dir, 'llm')
+    available_llms = os.listdir(common_llm_dir)
+
+    true_labels_df = pd.read_csv(os.path.join(output_event_log_dir, 'true_result.csv'), encoding='utf-8', sep='\t')
+
+    lines = []
+    for llm in available_llms:
+        llm_dir = os.path.join(common_llm_dir, llm)
+        hpo_runs = os.listdir(llm_dir)
+        if '.jobs' in hpo_runs:
+            hpo_runs.remove('.jobs')
+
+        for hpo_run in hpo_runs:
+            hpo_run_dir = os.path.join(llm_dir, hpo_run)
+            trials = os.listdir(hpo_run_dir)
+
+            for trial in trials:
+                trial_dir = os.path.join(hpo_run_dir, trial)
+
+                available_approaches = [d for d in os.listdir(trial_dir)
+                                        if os.path.isdir(os.path.join(trial_dir, d))]
+
+                for approach in available_approaches:
+                    path_prediction_results = os.path.join(trial_dir, approach, 'result.csv')
+                    if os.path.isfile(path_prediction_results):
+                        predictions_df = pd.read_csv(path_prediction_results, encoding='utf8', sep='\t')
+
+                        value = prediction_metric.calculate(ground_truths=true_labels_df,
+                                                            predictions=predictions_df)
+                        lines.append([llm, hpo_run, trial, approach, prediction_metric.get_name(), value])
+    results_df = pd.DataFrame(lines, columns=['llm', 'hpo_run', 'trial', 'approach', 'metric', 'value'])
+    return results_df
+
+
+def get_score_for_llm_per_approach(data_df: pd.DataFrame, llm: str):
+    llm_data_df = data_df[data_df['llm'] == llm]
+
+    mean_scores = llm_data_df.groupby('approach')[['value']].mean()['value'].to_dict()
+    max_scores = llm_data_df.groupby('approach')[['value']].max()['value'].to_dict()
+    min_scores = llm_data_df.groupby('approach')[['value']].min()['value'].to_dict()
+    std_scores = llm_data_df.groupby('approach')[['value']].std()['value'].to_dict()
+
+    return mean_scores, max_scores, min_scores, std_scores
+
+
+
+
+
 
 
 def create_no_augmented_baseline(full_event_log_path: str,
@@ -159,8 +228,6 @@ def create_no_augmented_baseline(full_event_log_path: str,
     executor.run()
 
 
-
-
 def train_augmentations(full_event_log_path: str,
                         run_dir: str,
                         output_dir: str,
@@ -230,7 +297,6 @@ def plot_correlations(event_log: str, event_log_result_dir: str, data_metric: Ab
     full_event_log = pm4py.read_xes(os.path.join(event_log_result_dir, 'full_event_log.xes'))
     labels_df = pd.read_csv(os.path.join(event_log_result_dir, 'true_result.csv'), sep='\t')
 
-
     if gain is not None:
         scarce_event_log = pm4py.read_xes(os.path.join(event_log_result_dir, 'scarce_event_log.xes'))
 
@@ -249,8 +315,6 @@ def plot_correlations(event_log: str, event_log_result_dir: str, data_metric: Ab
                 scarce_pred_value = prediction_metric.calculate(ground_truths=labels_df,
                                                                 predictions=predictions_df)
                 scarce_pred_values[appr] = scarce_pred_value
-
-
 
     lines = []
     llm_dir = os.path.join(event_log_result_dir, 'llm')
@@ -288,7 +352,7 @@ def plot_correlations(event_log: str, event_log_result_dir: str, data_metric: Ab
                                 predictions_df = pd.read_csv(os.path.join(approach_dir, 'result.csv'), sep='\t')
 
                                 pred_value = prediction_metric.calculate(ground_truths=labels_df,
-                                                                     predictions=predictions_df)
+                                                                         predictions=predictions_df)
 
                                 if gain is not None:
                                     lines.append(
@@ -305,8 +369,9 @@ def plot_correlations(event_log: str, event_log_result_dir: str, data_metric: Ab
                     except:
                         print('Invalid xes')
     plot_df = pd.DataFrame(lines,
-                               columns=['event_log', 'llm_model', 'hpo_run', 'trial', 'aug_factor', 'temperature', 'history', 'approach',
-                                        'data_value', 'pred_value'])
+                           columns=['event_log', 'llm_model', 'hpo_run', 'trial', 'aug_factor', 'temperature',
+                                    'history', 'approach',
+                                    'data_value', 'pred_value'])
 
     return plot_df
 
@@ -380,7 +445,7 @@ def plot_black_box_evaluation(event_log_result_dir: str, metric: AbstractPBPMMet
         for run in runs:
             run_dir = os.path.join(llm_model_dir, run)
             trials = os.listdir(run_dir)
-            #trials.remove('.jobs')
+            # trials.remove('.jobs')
 
             for trial in trials:
                 aug_factor, temperature, history = extract_runs_meta_data(trial)
@@ -395,7 +460,7 @@ def plot_black_box_evaluation(event_log_result_dir: str, metric: AbstractPBPMMet
                         predictions_df = pd.read_csv(os.path.join(approach_dir, 'result.csv'), sep='\t')
 
                         value = metric.calculate(ground_truths=labels_df,
-                                                predictions=predictions_df)
+                                                 predictions=predictions_df)
                         lines.append([llm_model, run, trial, aug_factor, temperature, history, approach, value])
 
     plot_df = pd.DataFrame(lines,
@@ -456,7 +521,7 @@ def plot_black_box_evaluation(event_log_result_dir: str, metric: AbstractPBPMMet
 
     plt.savefig(fr'D:\{title}.svg', format='svg', bbox_inches='tight')
 
-    #plt.show()
+    # plt.show()
 
 
 def run_helpdesk():
@@ -474,8 +539,10 @@ def run_form_process():
 def run_order_to_cash_process():
     pass
 
+
 pd.set_option('display.max_columns', None)
 pd.set_option('display.max_rows', None)
+
 
 def plot_correlations_per_approach(plot_df: pd.DataFrame,
                                    data_metric: typing.Type[AbstractDataMetric],
@@ -551,6 +618,7 @@ def plot_correlations_per_approach(plot_df: pd.DataFrame,
 
     return correlations
 
+
 def style_table(pivoted_df: pd.DataFrame, output_file: str):
     def correlation_color(val):
         if float(val) > 0.8:
@@ -581,11 +649,13 @@ def style_table(pivoted_df: pd.DataFrame, output_file: str):
 
     styled_df.to_html(output_file)
 
+
 def continue_experiment(job_dir):
     job_directory = os.path.join(job_dir)
     executor = JobExecutor(job_directory, verbose=True)
     executor.reload_execution_state()
     executor.run()
+
 
 def categorize_correlation(value):
     if value < 0.3:
@@ -594,8 +664,6 @@ def categorize_correlation(value):
         return 'medium'
     else:
         return 'strong'
-
-
 
 
 if __name__ == '__main__':
@@ -623,24 +691,78 @@ if __name__ == '__main__':
         determinism_mode = DeterminismMode(seed=SEED,
                                            mode=ReproducibilityMode.CPU_MODE)
 
+    train_augmentations(full_event_log_path=r'D:\LLM_Experiments\final\input\Form_Process\full_event_log.xes',
+                        run_dir=r'D:\LLM_Experiments\final\input\Form_Process\GPT-4\hp_form_process_2024-07-26_12-15-07',
+                        output_dir=r'D:\LLM_Experiments\final\output\Form_Process',
+                        llm_model='GPT-4',
+                        test_file_path=r'D:\LLM_Experiments\final\output\Form_Process\test_pref.xes',
+                        job_dir=r'D:\LLM_Experiments\final\output\Form_Process\llm\GPT-4\.jobs',
+                        approaches=approaches_to_use,
+                        determinism=determinism_mode)
 
-    #plot_df = pd.read_csv(fr'D:\all_values.csv', sep='\t',
+    train_augmentations(full_event_log_path=r'D:\LLM_Experiments\final\input\Form_Process\full_event_log.xes',
+                        run_dir=r'D:\LLM_Experiments\final\input\Form_Process\Claude\hp_claude_form_process_2024-07-28_13-35-57',
+                        output_dir=r'D:\LLM_Experiments\final\output\Form_Process',
+                        llm_model='Claude',
+                        test_file_path=r'D:\LLM_Experiments\final\output\Form_Process\test_pref.xes',
+                        job_dir=r'D:\LLM_Experiments\final\output\Form_Process\llm\Claude\.jobs',
+                        approaches=approaches_to_use,
+                        determinism=determinism_mode)
+
+    train_augmentations(full_event_log_path=r'D:\LLM_Experiments\final\input\Form_Process\full_event_log.xes',
+                        run_dir=r'D:\LLM_Experiments\final\input\Form_Process\Qwen\hp_form_process_2024-07-27_10-13-16',
+                        output_dir=r'D:\LLM_Experiments\final\output\Form_Process',
+                        llm_model='Qwen',
+                        test_file_path=r'D:\LLM_Experiments\final\output\Form_Process\test_pref.xes',
+                        job_dir=r'D:\LLM_Experiments\final\output\Form_Process\llm\Qwen\.jobs',
+                        approaches=approaches_to_use,
+                        determinism=determinism_mode)
+
+    train_augmentations(full_event_log_path=r'D:\LLM_Experiments\final\input\Form_Process\full_event_log.xes',
+                        run_dir=r'D:\LLM_Experiments\final\input\Form_Process\Llama_3.1_405B\hp_form_process_2024-07-30_00-46-25',
+                        output_dir=r'D:\LLM_Experiments\final\output\Form_Process',
+                        llm_model='Llama_3.1_405B',
+                        test_file_path=r'D:\LLM_Experiments\final\output\Form_Process\test_pref.xes',
+                        job_dir=r'D:\LLM_Experiments\final\output\Form_Process\llm\Llama_3.1_405B\.jobs',
+                        approaches=approaches_to_use,
+                        determinism=determinism_mode)
+
+    train_augmentations(full_event_log_path=r'D:\LLM_Experiments\final\input\Form_Process\full_event_log.xes',
+                        run_dir=r'D:\LLM_Experiments\final\input\Form_Process\GPT-4o\hp_form_process_2024-07-25_22-37-56',
+                        output_dir=r'D:\LLM_Experiments\final\output\Form_Process',
+                        llm_model='GPT-4o',
+                        test_file_path=r'D:\LLM_Experiments\final\output\Form_Process\test_pref.xes',
+                        job_dir=r'D:\LLM_Experiments\final\output\Form_Process\llm\GPT-4o\.jobs',
+                        approaches=approaches_to_use,
+                        determinism=determinism_mode)
+
+
+
+    exit(-1)
+
+
+
+    exit(-1)
+
+    #predictive_performance_table(output_event_log_dir=r'D:\LLM_Experiments\final\output\Form_Process',
+    #                             prediction_metric=PBPMF1Score)
+    exit(-1)
+
+    # plot_df = pd.read_csv(fr'D:\all_values.csv', sep='\t',
     #                      index_col=[0])
 
-    #print(plot_df.pivot(index=['data_metric', 'approach'], columns=['event_log'], values='correlation'))
+    # print(plot_df.pivot(index=['data_metric', 'approach'], columns=['event_log'], values='correlation'))
 
-    #exit(-1)
+    # exit(-1)
 
+    # plot_correlations_per_approach(plot_df, pbpm_metric=PBPMF1Score, data_metric=PrefixF1Score, output_file=r'D:\all.pdf')
+    # exit(-1)
 
-
-    #plot_correlations_per_approach(plot_df, pbpm_metric=PBPMF1Score, data_metric=PrefixF1Score, output_file=r'D:\all.pdf')
-    #exit(-1)
-
-    #data_metrics = [PrefixF1Score, SuffixF1Score, TraceVariantF1Score]
+    # data_metrics = [PrefixF1Score, SuffixF1Score, TraceVariantF1Score]
     prediction_metrics = [PBPMF1Score, PBPMAccuracy]
 
     data_metrics = [PrefixF1Score, SuffixF1Score, TraceVariantF1Score]
-    #prediction_metrics = [PBPMF1Score]
+    # prediction_metrics = [PBPMF1Score]
 
     all_event_logs = {
         'Helpdesk': r'D:\LLM_Experiments\final\output\Helpdesk',
@@ -655,16 +777,14 @@ if __name__ == '__main__':
                 plot_df = plot_correlations(
                     event_log=log,
                     event_log_result_dir=all_event_logs[log],
-                                            data_metric=data_metric,
-                                            prediction_metric=pred_metric, gain='relative')
+                    data_metric=data_metric,
+                    prediction_metric=pred_metric, gain='relative')
                 plot_df.to_csv(fr'D:\correlation\{log}_{data_metric.get_name()}_{pred_metric.get_name()}.csv', sep='\t')
                 plot_correlation(plot_df, data_metric=data_metric, pbpm_metric=pred_metric,
                                  output_file=fr'D:\correlation\{log}_correlation_{data_metric.get_name()}_{pred_metric.get_name()}.pdf',
                                  show=True)
 
     exit(-1)
-
-
 
     approach_names = {
         'Buksh': 'TF',
@@ -695,12 +815,15 @@ if __name__ == '__main__':
             all_correlations[log][data_metric.get_name()] = {}
             for pred_metric in prediction_metrics:
                 all_correlations[log][data_metric.get_name()][pred_metric.get_name()] = {}
-                plot_df = pd.read_csv(fr'D:\correlation\no_gain\{log}_{data_metric.get_name()}_{pred_metric.get_name()}.csv', sep='\t', index_col=[0])
+                plot_df = pd.read_csv(
+                    fr'D:\correlation\no_gain\{log}_{data_metric.get_name()}_{pred_metric.get_name()}.csv', sep='\t',
+                    index_col=[0])
                 all_plots.append(plot_df)
                 correlations = plot_correlations_per_approach(plot_df, data_metric=data_metric, pbpm_metric=pred_metric,
-                                            output_file=fr'D:\correlation_per_approach_{log}_{data_metric.get_name()}_{pred_metric.get_name()}.pdf')
+                                                              output_file=fr'D:\correlation_per_approach_{log}_{data_metric.get_name()}_{pred_metric.get_name()}.pdf')
                 for appr in correlations.keys():
-                    all_correlations[log][data_metric.get_name()][pred_metric.get_name()][appr] = correlations[appr]['r']
+                    all_correlations[log][data_metric.get_name()][pred_metric.get_name()][appr] = correlations[appr][
+                        'r']
 
     lines = []
     for log in all_correlations.keys():
@@ -710,17 +833,14 @@ if __name__ == '__main__':
                     lines.append([log, data_m, pred_m, appr, all_correlations[log][data_m][pred_m][appr]])
     data_df = pd.DataFrame(lines, columns=['event_log', 'data_metric', 'pred_metric', 'approach', 'correlation'])
 
-
     data_df = data_df.drop('pred_metric', axis=1)
     data_df.replace({"approach": approach_names}, inplace=True)
     data_df.replace({"event_log": event_log_names}, inplace=True)
-
 
     pivoted_data_df = data_df.pivot(index=['data_metric', 'approach'], columns=['event_log'], values='correlation')
 
     # Calculate the row-wise average
     pivoted_data_df['average'] = pivoted_data_df.mean(axis=1)
-
 
     # Apply the function to the 'average' column and create a new column 'correlation_strength'
     pivoted_data_df['correlation_strength'] = pivoted_data_df['average'].apply(categorize_correlation)
@@ -729,51 +849,33 @@ if __name__ == '__main__':
 
     plt.rcParams["image.cmap"] = 'RdYlGn'
 
-
     styled = pivoted_data_df.style.background_gradient(axis=None, cmap=None, vmin=-1, vmax=1,
-                                              subset=['Form management', 'Helpdesk', 'Order to cash', 'Sepsis']).format(precision=3)
-
+                                                       subset=['Form management', 'Helpdesk', 'Order to cash',
+                                                               'Sepsis']).format(precision=3)
 
     styled.to_latex(r'D:\correlation_table.tex', convert_css=True, hrules=True)
 
-    #df['mean'] = df.iloc[:, 0:4].mean(axis=1)
+    # df['mean'] = df.iloc[:, 0:4].mean(axis=1)
 
-    #style_table(pivoted_data_df, output_file=r'D:\correlation_table.html')
+    # style_table(pivoted_data_df, output_file=r'D:\correlation_table.html')
 
-   # print(data_df)
+    # print(data_df)
 
- #   all_concatenated = pd.concat(all_plots, ignore_index=True)
-#    all_concatenated.to_csv(fr'D:\all_values_correlation.csv', sep='\t')
+    #   all_concatenated = pd.concat(all_plots, ignore_index=True)
+    #    all_concatenated.to_csv(fr'D:\all_values_correlation.csv', sep='\t')
 
+    #    plot_correlations_per_approach(all_concatenated, pbpm_metric=PBPMF1Score, data_metric=PrefixF1Score, output_file=r'D:\all.pdf')
 
-#    plot_correlations_per_approach(all_concatenated, pbpm_metric=PBPMF1Score, data_metric=PrefixF1Score, output_file=r'D:\all.pdf')
-
+    exit(-1)
 
     exit(-1)
 
 
 
+    # exit(-1)
+    # continue_experiment(r'D:\LLM_Experiments\final\output\Sepsis\llm\GPT-4\.jobs')
 
-
-
-    exit(-1)
-
-    #create_no_augmented_baseline(
-    #    full_event_log_path=r'D:\LLM_Experiments\final\input\Sepsis\full_event_log.xes',
-    #    scarce_event_log_path=r'D:\LLM_Experiments\final\input\Sepsis\scarce_event_log.xes',
-    #    output_dir=r'D:\LLM_Experiments\final\output\Sepsis',
-    #    approaches=approaches_to_use,
-    #    prediction_tasks=[PredictionTask.NEXT_ACTIVITY_PREDICTION, PredictionTask.NEXT_TIMESTAMP_PREDICTION],
-    #    time_unit=TimeUnit.DAYS,
-    #    min_pref_length=2,
-    #    test_size=0.3,
-    #    determinism=determinism_mode
-    #)
-
-    #exit(-1)
-    #continue_experiment(r'D:\LLM_Experiments\final\output\Sepsis\llm\GPT-4\.jobs')
-
-    #train_augmentations(full_event_log_path=r'D:\LLM_Experiments\final\input\Order_to_Cash_Process\full_event_log.xes',
+    # train_augmentations(full_event_log_path=r'D:\LLM_Experiments\final\input\Order_to_Cash_Process\full_event_log.xes',
     #                    run_dir=r'D:\LLM_Experiments\final\input\Order_to_Cash_Process\Llama_3.1_405B\hp_order-to-cash_process_2024-07-30_20-40-02',
     #                    output_dir=r'D:\LLM_Experiments\final\output\Order_to_Cash_Process',
     #                    llm_model='Llama_3.1_405B',
@@ -795,10 +897,9 @@ if __name__ == '__main__':
                               metric=PBPMF1Score, title='Sepsis')
     exit(-1)
 
+    # exit(-1)
 
-    #exit(-1)
-
-    #train_augmentations(full_event_log_path=r'D:\LLM_Experiments\final\input\Sepsis\full_event_log.xes',
+    # train_augmentations(full_event_log_path=r'D:\LLM_Experiments\final\input\Sepsis\full_event_log.xes',
     #                    run_dir=r'D:\LLM_Experiments\final\input\Sepsis\Claude\sepsis_incomplete_hpo',
     #                    output_dir=r'D:\LLM_Experiments\final\output\Sepsis',
     #                    llm_model='Claude',
@@ -807,7 +908,7 @@ if __name__ == '__main__':
     #                    approaches=approaches_to_use,
     #                    determinism=determinism_mode)
 
-    #train_augmentations(full_event_log_path=r'D:\LLM_Experiments\final\input\Sepsis\full_event_log.xes',
+    # train_augmentations(full_event_log_path=r'D:\LLM_Experiments\final\input\Sepsis\full_event_log.xes',
     #                    run_dir=r'D:\LLM_Experiments\final\input\Sepsis\GPT-4o\hp_sepsis_2024-07-29_13-55-29',
     #                    output_dir=r'D:\LLM_Experiments\final\output\Sepsis',
     #                    llm_model='GPT-4o',
@@ -837,14 +938,12 @@ if __name__ == '__main__':
     plot_black_box_evaluation(event_log_result_dir=r'D:\LLM_Experiments\final\output\Sepsis',
                               metric=PBPMF1Score)
 
-
     exit(-1)
     exit(-1)
 
-
-    #exit(-1)
-    #all_correlations = {}
-    #for data_metric in data_metrics:
+    # exit(-1)
+    # all_correlations = {}
+    # for data_metric in data_metrics:
     #    all_correlations[data_metric.get_name()] = {}
     #    for pred_metric in prediction_metrics:
     #        all_correlations[data_metric.get_name()][pred_metric.get_name()] = {}
@@ -856,7 +955,7 @@ if __name__ == '__main__':
 
     lines = []
     for data_m in all_correlations.keys():
-        for pred_m in all_correlations[data_m].keys():#
+        for pred_m in all_correlations[data_m].keys():  #
             for appr in all_correlations[data_m][pred_m].keys():
                 lines.append([data_m, pred_m, appr, all_correlations[data_m][pred_m][appr]])
     data_df = pd.DataFrame(lines, columns=['data_metric', 'pred_metric', 'approach', 'correlation'])

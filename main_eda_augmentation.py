@@ -25,8 +25,8 @@ def run_eda_augmentation_pipeline(augmentation_factor, repetition):
     date_formatted = datetime.datetime.now().strftime("%Y-%m-%d_%H-%M-%S")
 
     # CONFIGURABLE PARAMETERS
-    training_size = 0.01
-    input_folder = r'D:\LLM_Experiments\eda_new\Helpdesk'
+    training_size = 0.05
+    input_folder = r'D:\LLM_Experiments\eda_new\input\Sepsis'
     input_file = f'{input_folder}/full_event_log.xes'
 
     # PARAMETERS/FUNCTION CALLS YOU SHOULD NOT CHANGE
@@ -91,7 +91,7 @@ def format_train_file_name(file_basename: str, aug_factor: float, aug_type: str)
 
 
 if __name__ == '__main__':
-    aug_factors = [1.2, 1.4, 1.6, 1.8, 2.0]
+    aug_factors = [1.1, 1.2, 1.3, 1.4, 1.5, 1.6, 1.7, 1.8, 1.9, 2.0]
     repetition = [1, 2, 3, 4, 5]
 
     for aug_factor in aug_factors:

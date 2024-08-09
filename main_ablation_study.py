@@ -91,7 +91,7 @@ def run_prompt_component_analysis(input_dir: str, approaches: typing.List[Approa
                     ))
                 else:
                     print(f'WARNING: {os.path.join(prompt_dir, run)} contains no augmented file')
-    job_dir = os.path.join(output_dir, '.join')
+    job_dir = os.path.join(output_dir, '.jobs')
     os.makedirs(job_dir, exist_ok=True)
     executor = JobExecutor(job_dir, jobs, verbose=True)
     executor.run()
@@ -137,8 +137,10 @@ def get_gpt_4_values_for_event_log(output_dir: str, prediction_metric: AbstractP
 
 
 def plot_results_prediction_metrics(event_log: str, event_log_dir: str, prediction_metric: AbstractPBPMMetric):
-    ablations = ['no_cot', 'no_domain_knowledge_w_activities',
-                 'no_event_log_description', 'no_format_description', 'complete']
+    ablations = ['no_cot', 'no_domain_knowledge_w_activities', 'complete', 'minimalist']
+
+    #ablations = ['no_cot', 'no_domain_knowledge_w_activities',
+    #             'no_event_log_description', 'no_format_description', 'complete']
     ground_truth_file = pd.read_csv(os.path.join(event_log_dir, 'true_result.csv'), encoding='utf-8', sep='\t')
 
     lines = []
@@ -160,7 +162,20 @@ def plot_results_prediction_metrics(event_log: str, event_log_dir: str, predicti
 
                     pred_value = prediction_metric.calculate(ground_truths=ground_truth_file, predictions=result_file)
                     lines.append([event_log, ablation, run, approach, prediction_metric.get_name(), pred_value])
-    all_df = pd.DataFrame(lines, columns=['Event Log', 'Ablation', 'run', 'approach', 'metric', 'value'])
+    all_df = pd.DataFrame(lines, columns=['Event Log', 'Ablation', 'run', 'approach', 'metric', prediction_metric.get_name()])
+
+    ablation_names = {
+        'no_cot': 'COT',
+        'no_domain_knowledge': 'DOM',
+        'no_event_log_description': 'DESCR',
+        'not_format_description': 'FORMAT',
+        'no_domain_knowledge_w_activities': 'DOM-ACT',
+        'complete': 'ALL'
+    }
+    all_df.replace({'Ablation': ablation_names}, inplace=True)
+
+
+
     all_df.to_csv(r'D:\temp_ablation_prediction', encoding='utf-8', sep='\t')
     print(all_df)
 
@@ -171,7 +186,7 @@ def plot_results_prediction_metrics(event_log: str, event_log_dir: str, predicti
     g = sns.FacetGrid(all_df, col='approach', col_wrap=4,
                       height=4)
 
-    g.map_dataframe(sns.barplot, x='Ablation', y='value', hue='Event Log', palette='viridis')
+    g.map_dataframe(sns.barplot, x='Ablation', y=prediction_metric.get_name(), hue='Event Log', palette='viridis')
 
     g.add_legend()  # Fügt eine Legende hinzu
 
@@ -326,34 +341,42 @@ if __name__ == '__main__':
         determinism_mode = DeterminismMode(seed=SEED,
                                            mode=ReproducibilityMode.CPU_MODE)
 
+    #plot_results_prediction_metrics('Helpdesk',
+    #                                r'D:\LLM_Experiments\final_ablation_study\output\ablation_helpdesk_2024-07-31_10-26-19',
+    #                                PBPMF1Score)
+
+    #exit(-1)
+
+
+
     plot_results_prediction_metrics('Form management',
-                                    r'D:\LLM_Experiments\final_ablation_study\output\ablation_form_process_2024-07-31_01-19-31',
+                                    r'D:\LLM_Experiments\final_ablation_study\output\GPT-4-own\ablation_gpt4_form_process_own_params_5_runs_2024-08-06_13-50-23',
                                     PBPMF1Score)
     exit(-1)
     #plot_results_new('Form management',
     #                 r'D:\LLM_Experiments\final_ablation_study\input\ablation_form_process_2024-07-31_01-19-31',
     #                 PrefixF1Score)
     #exit(-1)
-    plot_ablation_study(pd.read_csv(r'D:\temp_ablation_intrinsic', encoding='utf-8', sep='\t'))
-    exit(-1)
+    #plot_ablation_study(pd.read_csv(r'D:\temp_ablation_intrinsic', encoding='utf-8', sep='\t'))
+    #exit(-1)
 
 
-    exit(-1)
+    #exit(-1)
 
-    plot_results(output_dir=r'D:\LLM_Experiments\final_ablation_study\output',
-                 prediction_metric=PBPMF1Score, data_metric=PrefixF1Score)
+    #plot_results(output_dir=r'D:\LLM_Experiments\final_ablation_study\output',
+    #             prediction_metric=PBPMF1Score, data_metric=PrefixF1Score)
 
-    exit(-1)
-    run_prompt_component_analysis(input_dir=r'D:\LLM_Experiments\final_ablation_study\input'
-                                            r'\ablation_helpdesk_2024-07-31_10-26-19',
-                                  approaches=approaches_to_use,
-                                  output_dir=r'D:\LLM_Experiments\final_ablation_study\output\ablation_helpdesk_2024-07-31_10-26-19',
-                                  ablations=['no_domain_knowledge_w_activities'],
-                                  determinism=determinism_mode)
+    #exit(-1)
+    #run_prompt_component_analysis(input_dir=r'D:\LLM_Experiments\final_ablation_study\input\GPT-4-own\ablation_gpt4_form_process_own_params_5_runs_2024-08-06_13-50-23',
+    #                              approaches=approaches_to_use,
+    #                              output_dir=r'D:\LLM_Experiments\final_ablation_study\output\GPT-4-own\ablation_gpt4_form_process_own_params_5_runs_2024-08-06_13-50-23',
+    #                              ablations=['minimalist'],
+                                  #, 'no_event_log_description', 'no_format_description'],
+    #                              determinism=determinism_mode)
 
-    run_prompt_component_analysis(input_dir=r'D:\LLM_Experiments\final_ablation_study\input'
-                                            r'\ablation_form_process_2024-07-31_01-19-31',
-                                  approaches=approaches_to_use,
-                                  output_dir=r'D:\LLM_Experiments\final_ablation_study\output\ablation_form_process_2024-07-31_01-19-31',
-                                  ablations=['no_domain_knowledge_w_activities'],
-                                  determinism=determinism_mode)
+    #run_prompt_component_analysis(input_dir=r'D:\LLM_Experiments\final_ablation_study\input'
+    #                                        r'\ablation_form_process_2024-07-31_01-19-31',
+    #                              approaches=approaches_to_use,
+    #                              output_dir=r'D:\LLM_Experiments\final_ablation_study\output\ablation_form_process_2024-07-31_01-19-31',
+    #                              ablations=['no_domain_knowledge_w_activities'],
+    #                              determinism=determinism_mode)

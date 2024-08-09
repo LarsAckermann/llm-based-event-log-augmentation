@@ -9,6 +9,9 @@ buksh:
     learning_rate: 0.001
     gpu: 0
 
+
+
+
 pasquadibisceglie:
   name: Pasquadibisceglie
   env_name: pasquadibisceglie
@@ -107,7 +110,16 @@ xgboost:
     algorithm: xgb
 
 
-
+taymouri:
+  name: Taymouri
+  env_name: GanPredictiveMonitoring
+  dir: pbpm-gan/main.py
+  hyperparameter:
+    task: next_activity_time
+    epochs: 25
+    batch_size: 5
+    learning_rate: 0.0002
+    gpu: 0
 
 
 #camargo:

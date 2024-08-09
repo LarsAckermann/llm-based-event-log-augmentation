@@ -11,6 +11,22 @@ ALLOWED_AGGREGATIONS = ['min', 'max', 'avg']
 pd.set_option('display.max_columns', None)
 pd.set_option('display.max_rows', None)
 
+def collect_performance(output_event_log_dir: str,
+                        result_dir: str,
+                        prediction_metric: AbstractPBPMMetric) -> typing.Dict[str, float]:
+    # Extract approaches
+    approaches = os.listdir(result_dir)
+
+    true_labels_df = pd.read_csv(os.path.join(output_event_log_dir, 'true_result.csv'), encoding='utf-8', sep='\t')
+
+    scores = {}
+    for approach in approaches:
+        approach_dir = os.path.join(result_dir, approach)
+        predictions_df = pd.read_csv(os.path.join(approach_dir, 'result.csv'), encoding='utf8', sep='\t')
+
+        scores[approach] = prediction_metric.calculate(ground_truths=true_labels_df,
+                                                       predictions=predictions_df)
+    return scores
 
 def get_prediction_ranking_for_event_log(event_log_result_dir: str, llms_to_rank: typing.List[str],
                                          approaches: typing.List[str],
@@ -18,6 +34,11 @@ def get_prediction_ranking_for_event_log(event_log_result_dir: str, llms_to_rank
                                          aggregation: str = 'avg'):
     assert aggregation in ALLOWED_AGGREGATIONS, f'Aggregation only allows values {ALLOWED_AGGREGATIONS} ' \
                                                 f'but was {aggregation}'
+
+    scarce_scores = collect_performance(output_event_log_dir=r'D:\LLM_Experiments\final\output\Form_Process',
+                                        result_dir=os.path.join(r'D:\LLM_Experiments\final\output\Form_Process', 'scarce'),
+                                        prediction_metric=metric)
+    print(scarce_scores)
 
     common_llm_dir = os.path.join(event_log_result_dir, 'llm')
 
@@ -53,13 +74,16 @@ def get_prediction_ranking_for_event_log(event_log_result_dir: str, llms_to_rank
 
     result_df = pd.DataFrame(lines, columns=['llm', 'run', 'trial', 'approach', 'value'])
     result_df.to_csv(fr'D:\log_helpdesk.csv')
+    result_df['scarce_value'] = result_df.apply(lambda x: scarce_scores[x['approach']], axis=1)
+    result_df['gain'] = result_df['value'] - result_df['scarce_value']
 
-    grouped_df = result_df.groupby(['trial'])[['value']].mean()
-    grouped_df['rank'] = grouped_df['value'].rank(ascending=False, method='max')
+    grouped_df = result_df.groupby(['trial'])[['gain']].mean()
+    grouped_df['rank'] = grouped_df['gain'].rank(ascending=False, method='max')
 
 
 
     print(result_df)
+    print(grouped_df)
     exit(-1)
 
     if aggregation == 'max':
@@ -93,6 +117,31 @@ def get_prediction_ranking_for_event_log(event_log_result_dir: str, llms_to_rank
 if __name__ == '__main__':
     llms_all = ['Claude', 'GPT-4', 'GPT-4o', 'Qwen', 'Llama_3.1_405B']
     llms_current = ['Claude', 'GPT-4', 'GPT-4o', 'Qwen']
+    llms_now = ['GPT-4o']
+
+    ranking_form_process = get_prediction_ranking_for_event_log(
+        event_log_result_dir=r'D:\LLM_Experiments\final\output\Form_Process',
+        llms_to_rank=llms_now,
+        approaches=['Buksh', 'DecisionTree', 'GaussianNB', 'KNeighbors',
+                    'LogisticRegression', 'Pasquadibisceglie', 'RandomForest',
+                    'SVM', 'Tax', 'Theis', 'XGBoost'],
+        metric=PBPMF1Score,
+        )
+    exit(-1)
+
+
+    print("Helpdesk Process")
+
+    ranking_helpdesk = get_prediction_ranking_for_event_log(
+        event_log_result_dir=r'D:\LLM_Experiments\final\output\Helpdesk',
+        llms_to_rank=llms_now,
+        approaches=['Buksh', 'DecisionTree', 'GaussianNB', 'KNeighbors',
+                    'LogisticRegression', 'Pasquadibisceglie', 'RandomForest',
+                    'SVM', 'Tax', 'Theis', 'XGBoost'],
+        metric=PBPMF1Score,
+    )
+    print(ranking_helpdesk)
+    exit(-1)
 
     print("Sepsis Process")
     ranking_sepsis = get_prediction_ranking_for_event_log(
@@ -118,16 +167,7 @@ if __name__ == '__main__':
     print(ranking_sepsis)
 
 
-    print("Helpdesk Process")
-    ranking_helpdesk = get_prediction_ranking_for_event_log(
-        event_log_result_dir=r'D:\LLM_Experiments\final\output\Helpdesk',
-        llms_to_rank=llms_all,
-        approaches=['Buksh', 'DecisionTree', 'GaussianNB', 'KNeighbors',
-                    'LogisticRegression', 'Pasquadibisceglie', 'RandomForest',
-                    'SVM', 'Tax', 'Theis', 'XGBoost'],
-        metric=PBPMF1Score,
-        )
-    print(ranking_helpdesk)
+
 
 
     print("Form Process")
