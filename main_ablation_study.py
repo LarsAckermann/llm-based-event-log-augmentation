@@ -349,10 +349,10 @@ if __name__ == '__main__':
 
 
 
-    plot_results_prediction_metrics('Form management',
-                                    r'D:\LLM_Experiments\final_ablation_study\output\GPT-4-own\ablation_gpt4_form_process_own_params_5_runs_2024-08-06_13-50-23',
-                                    PBPMF1Score)
-    exit(-1)
+    #plot_results_prediction_metrics('Form management',
+    #                                r'D:\LLM_Experiments\final_ablation_study\output\GPT-4-own\ablation_gpt4_form_process_own_params_5_runs_2024-08-06_13-50-23',
+    #                                PBPMF1Score)
+    #exit(-1)
     #plot_results_new('Form management',
     #                 r'D:\LLM_Experiments\final_ablation_study\input\ablation_form_process_2024-07-31_01-19-31',
     #                 PrefixF1Score)
@@ -367,12 +367,12 @@ if __name__ == '__main__':
     #             prediction_metric=PBPMF1Score, data_metric=PrefixF1Score)
 
     #exit(-1)
-    #run_prompt_component_analysis(input_dir=r'D:\LLM_Experiments\final_ablation_study\input\GPT-4-own\ablation_gpt4_form_process_own_params_5_runs_2024-08-06_13-50-23',
-    #                              approaches=approaches_to_use,
-    #                              output_dir=r'D:\LLM_Experiments\final_ablation_study\output\GPT-4-own\ablation_gpt4_form_process_own_params_5_runs_2024-08-06_13-50-23',
-    #                              ablations=['minimalist'],
+    run_prompt_component_analysis(input_dir=r'D:\LLM_Experiments\final_ablation_study\input\ablation_helpdesk_2024-07-31_10-26-19',
+                                  approaches=approaches_to_use,
+                                  output_dir=r'D:\LLM_Experiments\final_ablation_study\output\ablation_helpdesk_2024-07-31_10-26-19',
+                                  ablations=['minimalist'],
                                   #, 'no_event_log_description', 'no_format_description'],
-    #                              determinism=determinism_mode)
+                                  determinism=determinism_mode)
 
     #run_prompt_component_analysis(input_dir=r'D:\LLM_Experiments\final_ablation_study\input'
     #                                        r'\ablation_form_process_2024-07-31_01-19-31',
