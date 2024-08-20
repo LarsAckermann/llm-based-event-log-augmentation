@@ -294,6 +294,7 @@ def plot_correlations(event_log: str, event_log_result_dir: str, data_metric: Ab
     assert gain in allowed_gain_values, f'Invalid gain value. Gain can only take values {allowed_gain_values} ' \
                                         f'but was {gain}'
 
+    print(f'{event_log}: {event_log_result_dir}')
     full_event_log = pm4py.read_xes(os.path.join(event_log_result_dir, 'full_event_log.xes'))
     labels_df = pd.read_csv(os.path.join(event_log_result_dir, 'true_result.csv'), sep='\t')
 
@@ -658,9 +659,11 @@ def continue_experiment(job_dir):
 
 
 def categorize_correlation(value):
-    if value < 0.3:
+    if value < 0.1:
+        return 'very weak'
+    elif 0.1 <= value < 0.3:
         return 'weak'
-    elif 0.3 <= value < 0.7:
+    elif 0.3 <= value < 0.5:
         return 'medium'
     else:
         return 'strong'
@@ -709,44 +712,44 @@ if __name__ == '__main__':
      #                   approaches=approaches_to_use,
      #                   determinism=determinism_mode)
 
-    train_augmentations(full_event_log_path=r'D:\LLM_Experiments\final\input\Sepsis\full_event_log.xes',
-                        run_dir=r'D:\LLM_Experiments\final\input\Sepsis\Qwen\hp_qwen_sepsis_2024-07-26_23-01-10',
-                        output_dir=r'D:\LLM_Experiments\final\output\Sepsis',
-                        llm_model='Qwen',
-                        test_file_path=r'D:\LLM_Experiments\final\output\Sepsis\test_pref.xes',
-                        job_dir=r'D:\LLM_Experiments\final\output\Sepsis\llm\Qwen\.jobs',
-                        approaches=approaches_to_use,
-                        determinism=determinism_mode)
+    #train_augmentations(full_event_log_path=r'D:\LLM_Experiments\final\input\Sepsis\full_event_log.xes',
+    #                    run_dir=r'D:\LLM_Experiments\final\input\Sepsis\Qwen\hp_qwen_sepsis_2024-07-26_23-01-10',
+    #                   output_dir=r'D:\LLM_Experiments\final\output\Sepsis',
+    #                    llm_model='Qwen',
+    #                    test_file_path=r'D:\LLM_Experiments\final\output\Sepsis\test_pref.xes',
+    #                    job_dir=r'D:\LLM_Experiments\final\output\Sepsis\llm\Qwen\.jobs',
+    #                    approaches=approaches_to_use,
+    #                    determinism=determinism_mode)
 
-    train_augmentations(full_event_log_path=r'D:\LLM_Experiments\final\input\Sepsis\full_event_log.xes',
-                        run_dir=r'D:\LLM_Experiments\final\input\Sepsis\Llama_3.1_405B\hp_sepsis_2024-07-30_08-03-53',
-                        output_dir=r'D:\LLM_Experiments\final\output\Sepsis',
-                        llm_model='Llama_3.1_405B',
-                        test_file_path=r'D:\LLM_Experiments\final\output\Sepsis\test_pref.xes',
-                        job_dir=r'D:\LLM_Experiments\final\output\Sepsis\llm\Llama_3.1_405B\.jobs',
-                        approaches=approaches_to_use,
-                        determinism=determinism_mode)
+    #train_augmentations(full_event_log_path=r'D:\LLM_Experiments\final\input\Sepsis\full_event_log.xes',
+    #                    run_dir=r'D:\LLM_Experiments\final\input\Sepsis\Llama_3.1_405B\hp_sepsis_2024-07-30_08-03-53',
+    #                    output_dir=r'D:\LLM_Experiments\final\output\Sepsis',
+    #                    llm_model='Llama_3.1_405B',
+    #                    test_file_path=r'D:\LLM_Experiments\final\output\Sepsis\test_pref.xes',
+    #                    job_dir=r'D:\LLM_Experiments\final\output\Sepsis\llm\Llama_3.1_405B\.jobs',
+    #                    approaches=approaches_to_use,
+    #                    determinism=determinism_mode)
 
-    train_augmentations(full_event_log_path=r'D:\LLM_Experiments\final\input\Sepsis\full_event_log.xes',
-                        run_dir=r'D:\LLM_Experiments\final\input\Sepsis\GPT-4o\hp_sepsis_2024-07-29_13-55-29',
-                        output_dir=r'D:\LLM_Experiments\final\output\Sepsis',
-                        llm_model='GPT-4o',
-                        test_file_path=r'D:\LLM_Experiments\final\output\Sepsis\test_pref.xes',
-                        job_dir=r'D:\LLM_Experiments\final\output\Sepsis\llm\GPT-4o\.jobs',
-                        approaches=approaches_to_use,
-                        determinism=determinism_mode)
-
-
-
-    exit(-1)
+    #train_augmentations(full_event_log_path=r'D:\LLM_Experiments\final\input\Sepsis\full_event_log.xes',
+    #                    run_dir=r'D:\LLM_Experiments\final\input\Sepsis\GPT-4o\hp_sepsis_2024-07-29_13-55-29',
+    #                    output_dir=r'D:\LLM_Experiments\final\output\Sepsis',
+    #                    llm_model='GPT-4o',
+    #                    test_file_path=r'D:\LLM_Experiments\final\output\Sepsis\test_pref.xes',
+    #                    job_dir=r'D:\LLM_Experiments\final\output\Sepsis\llm\GPT-4o\.jobs',
+    #                    approaches=approaches_to_use,
+    #                    determinism=determinism_mode)
 
 
 
-    exit(-1)
+    #exit(-1)
+
+
+
+    #exit(-1)
 
     #predictive_performance_table(output_event_log_dir=r'D:\LLM_Experiments\final\output\Form_Process',
     #                             prediction_metric=PBPMF1Score)
-    exit(-1)
+    #exit(-1)
 
     # plot_df = pd.read_csv(fr'D:\all_values.csv', sep='\t',
     #                      index_col=[0])
@@ -759,32 +762,34 @@ if __name__ == '__main__':
     # exit(-1)
 
     # data_metrics = [PrefixF1Score, SuffixF1Score, TraceVariantF1Score]
-    prediction_metrics = [PBPMF1Score, PBPMAccuracy]
+
+
+    #prediction_metrics = [PBPMF1Score, PBPMAccuracy]
 
     data_metrics = [PrefixF1Score, SuffixF1Score, TraceVariantF1Score]
-    # prediction_metrics = [PBPMF1Score]
+    prediction_metrics = [PBPMF1Score]
 
     all_event_logs = {
-        'Helpdesk': r'D:\LLM_Experiments\final\output\Helpdesk',
-        'Form Process': r'D:\LLM_Experiments\final\output\Form_Process',
-        'Sepsis': r'D:\LLM_Experiments\final\output\Sepsis',
-        'Order to Cash Process': r'D:\LLM_Experiments\final\output\Order_to_Cash_Process'
+        'Helpdesk': r'D:\LLM_Experiments\final_10\output\Helpdesk',
+        'Form Process': r'D:\LLM_Experiments\final_10\output\Form_Process',
+        'Sepsis': r'D:\LLM_Experiments\final_10\output\Sepsis',
+        'Order to Cash Process': r'D:\LLM_Experiments\final_10\output\Order_to_Cash_Process'
     }
 
-    for log in all_event_logs.keys():
-        for data_metric in data_metrics:
-            for pred_metric in prediction_metrics:
-                plot_df = plot_correlations(
-                    event_log=log,
-                    event_log_result_dir=all_event_logs[log],
-                    data_metric=data_metric,
-                    prediction_metric=pred_metric, gain='relative')
-                plot_df.to_csv(fr'D:\correlation\{log}_{data_metric.get_name()}_{pred_metric.get_name()}.csv', sep='\t')
-                plot_correlation(plot_df, data_metric=data_metric, pbpm_metric=pred_metric,
-                                 output_file=fr'D:\correlation\{log}_correlation_{data_metric.get_name()}_{pred_metric.get_name()}.pdf',
-                                 show=True)
+    #for log in all_event_logs.keys():
+    #    for data_metric in data_metrics:
+    #        for pred_metric in prediction_metrics:
+    #            plot_df = plot_correlations(
+    #                event_log=log,
+    #                event_log_result_dir=all_event_logs[log],
+    #                data_metric=data_metric,
+    #                prediction_metric=pred_metric, gain='relative')
+    #            plot_df.to_csv(fr'D:\correlation\{log}_{data_metric.get_name()}_{pred_metric.get_name()}.csv', sep='\t')
+    #            plot_correlation(plot_df, data_metric=data_metric, pbpm_metric=pred_metric,
+    #                             output_file=fr'D:\correlation\{log}_correlation_{data_metric.get_name()}_{pred_metric.get_name()}.pdf',
+    #                             show=True)
 
-    exit(-1)
+    #exit(-1)
 
     approach_names = {
         'Buksh': 'TF',
@@ -797,6 +802,7 @@ if __name__ == '__main__':
         'SVM': 'SVM',
         'Tax': 'LSTM',
         'Theis': 'MLP',
+        'Taymouri': 'GAN',
         'XGBoost': 'XGB'
     }
 
@@ -816,7 +822,7 @@ if __name__ == '__main__':
             for pred_metric in prediction_metrics:
                 all_correlations[log][data_metric.get_name()][pred_metric.get_name()] = {}
                 plot_df = pd.read_csv(
-                    fr'D:\correlation\no_gain\{log}_{data_metric.get_name()}_{pred_metric.get_name()}.csv', sep='\t',
+                    fr'D:\correlation\{log}_{data_metric.get_name()}_{pred_metric.get_name()}.csv', sep='\t',
                     index_col=[0])
                 all_plots.append(plot_df)
                 correlations = plot_correlations_per_approach(plot_df, data_metric=data_metric, pbpm_metric=pred_metric,
@@ -853,7 +859,7 @@ if __name__ == '__main__':
                                                        subset=['Form management', 'Helpdesk', 'Order to cash',
                                                                'Sepsis']).format(precision=3)
 
-    styled.to_latex(r'D:\correlation_table.tex', convert_css=True, hrules=True)
+    styled.to_latex(r'D:\correlation\correlation_table.tex', convert_css=True, hrules=True)
 
     # df['mean'] = df.iloc[:, 0:4].mean(axis=1)
 

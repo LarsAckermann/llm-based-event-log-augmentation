@@ -17,7 +17,7 @@ from model.approach import Approach
 from pathlib import Path
 import matplotlib.pyplot as plt
 
-PBPM_APPROACHES_CONFIG_PATH = Path(__file__).parent / 'data/approaches/approaches_config.yaml'
+PBPM_APPROACHES_CONFIG_PATH = Path(__file__).parent / 'data/approaches/approach_gcn.yaml'
 LOCAL_APPROACHES_WORKSPACE = r'D:/PBPM_Approaches'
 SERVER_APPROACHES_WORKSPACE = r'/home/ai4-admin/workspace/'
 SEED = 42
@@ -136,68 +136,7 @@ def get_gpt_4_values_for_event_log(output_dir: str, prediction_metric: AbstractP
     return plot_df
 
 
-def plot_results_prediction_metrics(event_log: str, event_log_dir: str, prediction_metric: AbstractPBPMMetric):
-    ablations = ['no_cot', 'no_domain_knowledge_w_activities', 'complete', 'minimalist']
 
-    #ablations = ['no_cot', 'no_domain_knowledge_w_activities',
-    #             'no_event_log_description', 'no_format_description', 'complete']
-    ground_truth_file = pd.read_csv(os.path.join(event_log_dir, 'true_result.csv'), encoding='utf-8', sep='\t')
-
-    lines = []
-    for ablation in ablations:
-        ablation_dir = os.path.join(event_log_dir, ablation)
-
-        runs = [d for d in os.listdir(ablation_dir) if os.path.isdir(os.path.join(ablation_dir, d))]
-
-        for run in runs:
-            run_dir = os.path.join(ablation_dir, run)
-            approaches = [d for d in os.listdir(run_dir) if os.path.isdir(os.path.join(run_dir, d))]
-
-            for approach in approaches:
-                approach_dir = os.path.join(run_dir, approach)
-                result_file_path = os.path.join(approach_dir, 'result.csv')
-
-                if os.path.isfile(result_file_path):
-                    result_file = pd.read_csv(result_file_path, encoding='utf-8', sep='\t')
-
-                    pred_value = prediction_metric.calculate(ground_truths=ground_truth_file, predictions=result_file)
-                    lines.append([event_log, ablation, run, approach, prediction_metric.get_name(), pred_value])
-    all_df = pd.DataFrame(lines, columns=['Event Log', 'Ablation', 'run', 'approach', 'metric', prediction_metric.get_name()])
-
-    ablation_names = {
-        'no_cot': 'COT',
-        'no_domain_knowledge': 'DOM',
-        'no_event_log_description': 'DESCR',
-        'not_format_description': 'FORMAT',
-        'no_domain_knowledge_w_activities': 'DOM-ACT',
-        'complete': 'ALL'
-    }
-    all_df.replace({'Ablation': ablation_names}, inplace=True)
-
-
-
-    all_df.to_csv(r'D:\temp_ablation_prediction', encoding='utf-8', sep='\t')
-    print(all_df)
-
-    #TODO: man muss eigentlich scarce abziehen. Weil schlechter als Scarce kann es ja kaum werden. Im Endeffekt dürfte man
-    # die Veränderung nur auf den Gain messen
-
-    sns.set_theme()
-    g = sns.FacetGrid(all_df, col='approach', col_wrap=4,
-                      height=4)
-
-    g.map_dataframe(sns.barplot, x='Ablation', y=prediction_metric.get_name(), hue='Event Log', palette='viridis')
-
-    g.add_legend()  # Fügt eine Legende hinzu
-
-    #for ax in g.axes.flat:
-    #    ax.set_xticklabels(ax.get_xticklabels(), rotation=90)
-
-    plt.tight_layout()
-    plt.show()
-
-
-    return all_df
 
 
 def plot_results_data_metrics(event_log: str, event_log_dir: str, data_metric: AbstractDataMetric):
@@ -347,12 +286,10 @@ if __name__ == '__main__':
 
     #exit(-1)
 
+    print(approaches_to_use)
 
 
-    #plot_results_prediction_metrics('Form management',
-    #                                r'D:\LLM_Experiments\final_ablation_study\output\GPT-4-own\ablation_gpt4_form_process_own_params_5_runs_2024-08-06_13-50-23',
-    #                                PBPMF1Score)
-    #exit(-1)
+
     #plot_results_new('Form management',
     #                 r'D:\LLM_Experiments\final_ablation_study\input\ablation_form_process_2024-07-31_01-19-31',
     #                 PrefixF1Score)
@@ -367,10 +304,10 @@ if __name__ == '__main__':
     #             prediction_metric=PBPMF1Score, data_metric=PrefixF1Score)
 
     #exit(-1)
-    run_prompt_component_analysis(input_dir=r'D:\LLM_Experiments\final_ablation_study\input\ablation_helpdesk_2024-07-31_10-26-19',
+    run_prompt_component_analysis(input_dir=r'D:\LLM_Experiments\final_ablation_study\input\GPT-4-own\ablation_helpdesk_2024-07-31_10-26-19',
                                   approaches=approaches_to_use,
-                                  output_dir=r'D:\LLM_Experiments\final_ablation_study\output\ablation_helpdesk_2024-07-31_10-26-19',
-                                  ablations=['minimalist'],
+                                  output_dir=r'D:\LLM_Experiments\final_ablation_study\output\GPT-4-own\ablation_helpdesk_2024-07-31_10-26-19',
+                                  ablations=['complete', 'no_cot', 'no_domain_knowledge_w_activities'],
                                   #, 'no_event_log_description', 'no_format_description'],
                                   determinism=determinism_mode)
 
