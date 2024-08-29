@@ -98,7 +98,7 @@ def train(input_event_log_dir: str, output_event_log_dir: str, approaches: typin
 
 
 
-PBPM_APPROACHES_CONFIG_PATH = Path(__file__).parent / 'data/approaches/approaches_config.yaml'
+PBPM_APPROACHES_CONFIG_PATH = Path(__file__).parent / 'data/approaches/approach_gcn.yaml'
 LOCAL_APPROACHES_WORKSPACE = r'D:/PBPM_Approaches'
 SERVER_APPROACHES_WORKSPACE = r'/home/ai4-admin/workspace/'
 SEED = 42
@@ -157,14 +157,26 @@ if __name__ == '__main__':
 
     #continue_experiment(r'D:\LLM_Experiments\eda_new\output\Helpdesk\.jobs\2024-08-02_18-59-11_0e2e5a1c-7b0f-4390-980f-90e55ee6399b')
     #exit(-1)
-    train(input_event_log_dir=r'D:\LLM_Experiments\eda_new\input\Order_to_Cash_Process',
-          output_event_log_dir=r'D:\LLM_Experiments\eda_new\output\Order_to_Cash_Process',
-          approaches=approaches_to_use,
-          excluded_runs=[],
-          determinism=determinism_mode)
+    #train(input_event_log_dir=r'D:\LLM_Experiments\eda_new\input\Order_to_Cash_Process',
+    #      output_event_log_dir=r'D:\LLM_Experiments\eda_new\output\Order_to_Cash_Process',
+    #      approaches=approaches_to_use,
+    #      excluded_runs=[],
+    #      determinism=determinism_mode)
+
+    #train(input_event_log_dir=r'D:\LLM_Experiments\eda_new\input\Form_Process',
+    #      output_event_log_dir=r'D:\LLM_Experiments\eda_new\output\Form_Process',
+    #      approaches=approaches_to_use,
+    #      excluded_runs=[],
+    #      determinism=determinism_mode)
+
+    #train(input_event_log_dir=r'D:\LLM_Experiments\eda_new\input\Helpdesk',
+    #      output_event_log_dir=r'D:\LLM_Experiments\eda_new\output\Helpdesk',
+    #      approaches=approaches_to_use,
+    #      excluded_runs=[],
+    #      determinism=determinism_mode)
 
     train(input_event_log_dir=r'D:\LLM_Experiments\eda_new\input\Sepsis',
           output_event_log_dir=r'D:\LLM_Experiments\eda_new\output\Sepsis',
           approaches=approaches_to_use,
-          excluded_runs=[],
+          excluded_runs=['run_1', 'run_10', 'run_2', 'run_3', 'run_4', 'run_5'],
           determinism=determinism_mode)

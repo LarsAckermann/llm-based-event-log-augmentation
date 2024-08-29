@@ -16,10 +16,10 @@ BASE_DIRECTORY = 'base'
 SCARCE_DIRECTORY = 'scarce'
 
 PBPM_APPROACHES_NAMES = {
-    'Buksh': 'TF',
+    'Buksh': 'TR',
     'DecisionTree': 'DT',
-    'GaussianNB': 'GNB',
-    'KNeighbors': 'KN',
+    'GaussianNB': 'NB',
+    'KNeighbors': 'KNN',
     'LogisticRegression': 'LR',
     'Pasquadibisceglie': 'CNN',
     'RandomForest': 'RF',
@@ -174,19 +174,19 @@ def bold_formatter_2(eda_scores, scarce_scores, x, num_decimals=3) -> str:
         if x['type'] != 'eda':
             try:
                 eda_reference = round(eda_scores['max'][x['approach']], num_decimals)
-                if x['metric'] == 'max' and round(x['value'], num_decimals) >= eda_reference:
+                if x['metric'] == 'max' and round(x['value'], num_decimals) > eda_reference:
                     underlined = True
 
                 eda_reference = round(eda_scores['min'][x['approach']], num_decimals)
-                if x['metric'] == 'min' and round(x['value'], num_decimals) >= eda_reference:
+                if x['metric'] == 'min' and round(x['value'], num_decimals) > eda_reference:
                     underlined = True
 
                 eda_reference = round(eda_scores['mean'][x['approach']], num_decimals)
-                if x['metric'] == 'mean' and round(x['value'], num_decimals) >= eda_reference:
+                if x['metric'] == 'mean' and round(x['value'], num_decimals) > eda_reference:
                     underlined = True
             except:
                 pass
-        if round(x['value'], num_decimals) >= round(scarce_scores[x['approach']], num_decimals):
+        if round(x['value'], num_decimals) > round(scarce_scores[x['approach']], num_decimals):
             bold_faced = True
 
     if bold_faced is True and underlined is True:
@@ -207,7 +207,8 @@ def predictive_performance_table_for_event_log(output_event_log_dir: str,
                                                prediction_metric: AbstractPBPMMetric):
     eda_results_df = collect_easy_data_augmentation_results_for_event_log(
         output_event_log_dir=r'D:\LLM_Experiments\eda_new\output\Sepsis',
-        runs=['run_1', 'run_2', 'run_3', 'run_4', 'run_5'],
+        runs=['run_1', 'run_2', 'run_3', 'run_4', 'run_5', 'run_6', 'run_7', 'run_8', 'run_9', 'run_10'],
+        #runs=['run_1', 'run_2', 'run_3', 'run_4', 'run_5'],
         pbpm_approaches=pbpm_approaches,
         prediction_metric=prediction_metric)
 
@@ -293,7 +294,7 @@ def predictive_performance_table_for_event_log(output_event_log_dir: str,
     latex_new = latex_new.replace('approach', '')
     latex_new = latex_new.replace('metric', '')
     latex_new = latex_new.replace('F1 Score', 'F1-score')
-    latex_new = latex_new.replace('Llama_3.1_405B', 'Llama\_3.1\_405B')
+    latex_new = latex_new.replace('Llama_3.1_405B', 'Llama\_3.1')
     latex_new = latex_new.replace('\multicolumn{7}{r}', '\multicolumn{7}{c|}')
     latex_new = latex_new.replace('\multicolumn{5}{r}', '\multicolumn{5}{c}')
     latex_new = latex_new.replace('nan', '')
@@ -303,6 +304,7 @@ def predictive_performance_table_for_event_log(output_event_log_dir: str,
     latex_new = latex_new.replace('min', '\\textit{min}')
     latex_new = latex_new.replace('std', '$\sigma$')
     latex_new = latex_new.replace('mean', '$\emptyset$')
+    latex_new = latex_new.replace('\\num{}', '-')
 
     print(latex_new)
 
@@ -322,7 +324,7 @@ if __name__ == '__main__':
 
         approaches_to_use.append(approach.name)
 
-    predictive_performance_table_for_event_log(output_event_log_dir=r'D:\LLM_Experiments\final\output\Sepsis',
+    predictive_performance_table_for_event_log(output_event_log_dir=r'D:\LLM_Experiments\final_10\output\Sepsis',
                                                llms=llms_all,
                                                pbpm_approaches=approaches_to_use,
                                                prediction_metric=PBPMF1Score)

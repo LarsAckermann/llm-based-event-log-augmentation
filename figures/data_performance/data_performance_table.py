@@ -12,24 +12,24 @@ from metrics.data.trace_variant_metrics.trace_variant_precision import TraceVari
 from metrics.data.trace_variant_metrics.trace_variant_recall import TraceVariantRecall
 
 
-
 def collect_results(llm_output_dir: str,
                     eda_output_dir: str,
                     event_logs: typing.List[str],
                     llms: typing.List[str],
                     data_metrics: typing.List[AbstractDataMetric],
                     evaluation_dir: str):
-    #scarcity_performance_df = get_scarcity_performance(output_dir=llm_output_dir, event_logs=event_logs,
+    # scarcity_performance_df = get_scarcity_performance(output_dir=llm_output_dir, event_logs=event_logs,
     #                                                   data_metrics=data_metrics)
-    #scarcity_performance_df.to_csv(os.path.join(evaluation_dir, 'scarcity_data_performance.csv'), encoding='utf8',
+    # scarcity_performance_df.to_csv(os.path.join(evaluation_dir, 'scarcity_data_performance.csv'), encoding='utf8',
     #                               sep='\t')
 
-    eda_performance_df = get_eda_performance(output_dir=eda_output_dir, event_logs=event_logs, data_metrics=data_metrics)
+    eda_performance_df = get_eda_performance(output_dir=eda_output_dir, event_logs=event_logs,
+                                             data_metrics=data_metrics)
     eda_performance_df.to_csv(os.path.join(evaluation_dir, 'eda_data_performance.csv'), encoding='utf8', sep='\t')
 
-    #llm_performance_df = get_llm_performance(output_dir=llm_output_dir, event_logs=event_logs, llms=llms,
+    # llm_performance_df = get_llm_performance(output_dir=llm_output_dir, event_logs=event_logs, llms=llms,
     #                                         data_metrics=data_metrics)
-    #llm_performance_df.to_csv(os.path.join(evaluation_dir, 'llm_data_performance.csv'), encoding='utf8', sep='\t')
+    # llm_performance_df.to_csv(os.path.join(evaluation_dir, 'llm_data_performance.csv'), encoding='utf8', sep='\t')
 
 
 def generate_table(scarcity_performance_df: pd.DataFrame, eda_performance_df: pd.DataFrame,
@@ -75,10 +75,10 @@ def generate_table(scarcity_performance_df: pd.DataFrame, eda_performance_df: pd
     pivoted_data_df = data_df.pivot(index=['event_log', 'metric', 'aggregation'], columns=['type', 'approach'],
                                     values='value')
 
-
     latex_code = styled.to_latex(convert_css=True, hrules=True)
 
     return latex_code
+
 
 EVENT_LOG_NAMES = {
     'Form_Process': 'Form management process',
@@ -87,11 +87,12 @@ EVENT_LOG_NAMES = {
     'Order_to_Cash_Process': 'Order to Cash Process'
 }
 
+
 def generate_latex_table(formatted_df: pd.DataFrame):
     formatted_df.replace({'event_log': EVENT_LOG_NAMES}, inplace=True)
 
     pivoted_data_df = formatted_df.pivot(index=['event_log', 'metric', 'aggregation'], columns=['type', 'approach'],
-                                    values='value')
+                                         values='value')
     pivoted_data_df = pivoted_data_df.sort_index(axis=1, level=['type', 'approach'], ascending=[False, False])
 
     styled = pivoted_data_df.style.format(precision=3)
@@ -110,14 +111,12 @@ def generate_latex_table(formatted_df: pd.DataFrame):
     latex_list = latex_new.splitlines()
     new_latex_list = []
     for line in latex_list:
-        if '& \multirow[c]{2}{*}{Suffix F1 Score}' in line or  '& \multirow[c]{2}{*}{Trace Variant F1 Score}' in line:
+        if '& \multirow[c]{2}{*}{Suffix F1 Score}' in line or '& \multirow[c]{2}{*}{Trace Variant F1 Score}' in line:
             new_latex_list.append('\cmidrule{2-10}')
         new_latex_list.append(line)
 
     # Join the modified list back into a single string
     latex_new = '\n'.join(new_latex_list)
-
-
 
     latex_new = latex_new.replace('llllllllll', 'llllllll|ll')
     latex_new = latex_new.replace('\multicolumn{5}{r}', '\multicolumn{5}{c|}')
@@ -125,8 +124,7 @@ def generate_latex_table(formatted_df: pd.DataFrame):
     latex_new = latex_new.replace('LLM', '\\textbf{Large Language Models}')
     latex_new = latex_new.replace('Baseline', '\\textbf{Baselines}')
 
-
-    latex_new = latex_new.replace('Llama_3.1_405B', 'Llama\_3.1\_405B')
+    latex_new = latex_new.replace('Llama_3.1_405B', 'Llama\_3.1')
     latex_new = latex_new.replace('metric', '')
     latex_new = latex_new.replace('aggregation', '')
     latex_new = latex_new.replace('approach', '')
@@ -136,14 +134,112 @@ def generate_latex_table(formatted_df: pd.DataFrame):
     latex_new = latex_new.replace('event_log', '\\textbf{Event Log}')
     latex_new = latex_new.replace('scarcity', 'Scarcity Baseline')
 
-    latex_new = latex_new.replace('Form management process', r'\multirow{9}{*}{\rotatebox[origin=c]{90}{Form Process management}}')
+    latex_new = latex_new.replace('Form management process',
+                                  r'\multirow{9}{*}{\rotatebox[origin=c]{90}{Form Process management}}')
     latex_new = latex_new.replace('Helpdesk', r'\multirow{9}{*}{\rotatebox[origin=c]{90}{Helpdesk}}')
     latex_new = latex_new.replace('Sepsis', r'\multirow{9}{*}{\rotatebox[origin=c]{90}{Sepsis}}')
-    latex_new = latex_new.replace('Order to Cash Process', r'\multirow{9}{*}{\rotatebox[origin=c]{90}{Order to Cash Process}}')
-
+    latex_new = latex_new.replace('Order to Cash Process',
+                                  r'\multirow{9}{*}{\rotatebox[origin=c]{90}{Order to Cash Process}}')
 
     print(latex_new)
     return latex_new
+
+
+def bold_formatter(scarcity_reference, eda_reference, value, precision: int = 3):
+    bold_faced = False
+    underlined = False
+
+    if round(value, precision) > round(scarcity_reference, precision):
+        bold_faced = True
+    if round(value, precision) > round(eda_reference, precision):
+        underlined = True
+
+    if bold_faced is True and underlined is True:
+        faced = f"\\textbf{{{value:.{precision}f}}}"
+        return f'\\underline{{{faced}}}'
+    if bold_faced is True and underlined is False:
+        return f"\\textbf{{{value:.{precision}f}}}"
+    if bold_faced is False and underlined is True:
+        return f"\\underline{{{value:.{precision}f}}}"
+    if bold_faced is False and underlined is False:
+        return f"\\num{{{value:.{precision}f}}}"
+
+
+def create_formatted_dataframe_2(scarcity_scores, eda_scores, llm_scores, precision: int = 3):
+    columns = ['type', 'event_log', 'metric', 'aggregation', 'approach', 'value']
+
+    # Create dataframe
+    lines = []
+    for event_log in eda_scores.keys():
+        for metric in eda_scores[event_log].keys():
+            mean_formatted = bold_formatter(scarcity_reference=scarcity_scores[event_log][metric]['mean'],
+                                            eda_reference=eda_scores[event_log][metric]['mean'],
+                                            value=eda_scores[event_log][metric]['mean'])
+
+            min_formatted = bold_formatter(scarcity_reference=scarcity_scores[event_log][metric]['min'],
+                                           eda_reference=eda_scores[event_log][metric]['min'],
+                                           value=eda_scores[event_log][metric]['min'])
+
+            max_formatted = bold_formatter(scarcity_reference=scarcity_scores[event_log][metric]['max'],
+                                           eda_reference=eda_scores[event_log][metric]['max'],
+                                           value=eda_scores[event_log][metric]['max'])
+
+            std_rounded = round(eda_scores[event_log][metric]["std"], precision)
+
+            formatted_mean = f'{mean_formatted}$\pm${std_rounded:.3f}'
+            formatted_range = f'{min_formatted}$-${max_formatted}'
+
+            lines.append(['Baseline', event_log, metric, 'mean', 'eda', formatted_mean])
+            lines.append(['Baseline', event_log, metric, 'range', 'eda', formatted_range])
+
+    for event_log in llm_scores.keys():
+        for llm in llm_scores[event_log].keys():
+            for metric in llm_scores[event_log][llm].keys():
+                mean_formatted = bold_formatter(scarcity_reference=scarcity_scores[event_log][metric]['mean'],
+                                                eda_reference=eda_scores[event_log][metric]['mean'],
+                                                value=llm_scores[event_log][llm][metric]['mean'])
+
+                min_formatted = bold_formatter(scarcity_reference=scarcity_scores[event_log][metric]['min'],
+                                               eda_reference=eda_scores[event_log][metric]['min'],
+                                               value=llm_scores[event_log][llm][metric]['min'])
+
+                max_formatted = bold_formatter(scarcity_reference=scarcity_scores[event_log][metric]['max'],
+                                               eda_reference=eda_scores[event_log][metric]['max'],
+                                               value=llm_scores[event_log][llm][metric]['max'])
+
+                std_rounded = round(llm_scores[event_log][llm][metric]["std"], precision)
+
+                formatted_mean = f'{mean_formatted}$\pm${std_rounded:.3f}'
+                formatted_range = f'{min_formatted}$-${max_formatted}'
+
+                lines.append(['LLM', event_log, metric, 'mean', llm, formatted_mean])
+                lines.append(['LLM', event_log, metric, 'range', llm, formatted_range])
+
+    for event_log in scarcity_scores.keys():
+        for metric in scarcity_scores[event_log].keys():
+            mean_formatted = bold_formatter(scarcity_reference=scarcity_scores[event_log][metric]['mean'],
+                                            eda_reference=eda_scores[event_log][metric]['mean'],
+                                            value=scarcity_scores[event_log][metric]['mean'])
+
+            min_formatted = bold_formatter(scarcity_reference=scarcity_scores[event_log][metric]['min'],
+                                           eda_reference=eda_scores[event_log][metric]['min'],
+                                           value=scarcity_scores[event_log][metric]['min'])
+
+            max_formatted = bold_formatter(scarcity_reference=scarcity_scores[event_log][metric]['max'],
+                                           eda_reference=eda_scores[event_log][metric]['max'],
+                                           value=scarcity_scores[event_log][metric]['max'])
+
+            std_rounded = round(scarcity_scores[event_log][metric]["std"], precision)
+
+            formatted_mean = f'{mean_formatted}$\pm${std_rounded:.3f}'
+            formatted_range = f'{min_formatted}$-${max_formatted}'
+
+            lines.append(['Baseline', event_log, metric, 'mean', 'scarcity', formatted_mean])
+            lines.append(['Baseline', event_log, metric, 'range', 'scarcity', formatted_range])
+
+    formatted_df = pd.DataFrame(lines, columns=columns)
+
+    return formatted_df
 
 
 def create_formatted_dataframe(scarcity_scores, eda_scores, llm_scores, precision: int = 3):
@@ -194,7 +290,6 @@ def create_formatted_dataframe(scarcity_scores, eda_scores, llm_scores, precisio
     formatted_df = pd.DataFrame(lines, columns=columns)
 
     return formatted_df
-
 
 
 def create_table_simple(data: pd.DataFrame, event_logs: typing.List[str]) -> str:
@@ -273,7 +368,6 @@ def create_table_compact(llm_data: pd.DataFrame, scarcity_data: pd.DataFrame, ed
 
 
 if __name__ == '__main__':
-
     pd.set_option('display.max_columns', None)
     pd.set_option('display.max_rows', None)
 
@@ -283,20 +377,21 @@ if __name__ == '__main__':
     test_llms = ['Claude', 'GPT-4']
     test_event_logs = ['Form_Process', 'Sepsis']
 
-    #all_results = pd.read_csv(r'D:\all_data_metric_results.csv', encoding='utf8', sep='\t')
-    data_metrics_name = [TraceVariantRecall.get_name(), TraceVariantPrecision.get_name(), TraceVariantF1Score.get_name(),
-                    PrefixRecall.get_name(), PrefixPrecision.get_name(), PrefixF1Score.get_name(),
-                    SuffixRecall.get_name(), SuffixPrecision.get_name(), SuffixF1Score.get_name()]
+    # all_results = pd.read_csv(r'D:\all_data_metric_results.csv', encoding='utf8', sep='\t')
+    data_metrics_name = [TraceVariantRecall.get_name(), TraceVariantPrecision.get_name(),
+                         TraceVariantF1Score.get_name(),
+                         PrefixRecall.get_name(), PrefixPrecision.get_name(), PrefixF1Score.get_name(),
+                         SuffixRecall.get_name(), SuffixPrecision.get_name(), SuffixF1Score.get_name()]
 
     data_metrics = [TraceVariantRecall, TraceVariantPrecision,
-                         TraceVariantF1Score,
-                         PrefixRecall, PrefixPrecision, PrefixF1Score,
-                         SuffixRecall, SuffixPrecision, SuffixF1Score]
+                    TraceVariantF1Score,
+                    PrefixRecall, PrefixPrecision, PrefixF1Score,
+                    SuffixRecall, SuffixPrecision, SuffixF1Score]
 
-    #collect_results(llm_output_dir=r'D:\LLM_Experiments\final_10\output', eda_output_dir=r'D:\LLM_Experiments\eda_new\output',
+    # collect_results(llm_output_dir=r'D:\LLM_Experiments\final_10\output', eda_output_dir=r'D:\LLM_Experiments\eda_new\output',
     #                event_logs=all_event_logs, llms=all_llms,
     #                data_metrics=data_metrics, evaluation_dir=r'D:\\')
-    #exit(-1)
+    # exit(-1)
 
     EVALUATION_DIR = r'D:\\'
     eda_df = pd.read_csv(os.path.join(EVALUATION_DIR, 'eda_data_performance.csv'), encoding='utf8', sep='\t')
@@ -307,11 +402,9 @@ if __name__ == '__main__':
     eda_scores = get_baseline_values(eda_df)
     llm_scores = get_llm_scores(llm_df)
 
-    generate_latex_table(create_formatted_dataframe(scarcity_scores, eda_scores, llm_scores))
+    generate_latex_table(create_formatted_dataframe_2(scarcity_scores, eda_scores, llm_scores))
 
-
-    #generate_table(scarcity_performance_df=scarcity_df, eda_performance_df=eda_df, llm_performance_df=llm_df)
-
+    # generate_table(scarcity_performance_df=scarcity_df, eda_performance_df=eda_df, llm_performance_df=llm_df)
 
     exit(-1)
 
