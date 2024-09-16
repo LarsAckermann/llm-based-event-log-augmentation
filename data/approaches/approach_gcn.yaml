@@ -1,0 +1,24 @@
+#gcn:
+#  name: GCN
+#  env_name: GCN-ProcessPrediction
+#  dir: pbpm-gcn/main.py
+#  hyperparameter:
+#    task: next_activity
+#    epochs: 10
+#    batch_size: 12
+#    learning_rate: 0.001
+#    weighted_adjacency: True
+#    binary_adjacency: False
+#    laplacian_matrix: False
+#    variant: laplacianOnBinary
+
+taymouri:
+  name: Taymouri
+  env_name: GanPredictiveMonitoring
+  dir: pbpm-gan/main.py
+  hyperparameter:
+    task: next_activity_time
+    epochs: 25
+    batch_size: 5
+    learning_rate: 0.0002
+    gpu: 0

@@ -13,6 +13,9 @@ import pandas as pd
 from datetime import timedelta
 
 
+def df_number_of_traces(df) -> int:
+    return df['case:concept:name'].nunique()
+
 def df_average_trace_length(df):
     """Calculates the average trace length from a DataFrame."""
     trace_lengths = df.groupby('case:concept:name').size()
