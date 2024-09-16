@@ -111,7 +111,7 @@ class TraceVariantsEvaluation(BaseEvaluationPipelineStep):
                     ),
                 'Gefunden [wie viel Prozent der zu findenden Varianten wurden gefunden]': len(
                     variants_augmented_log_novel_and_valid) / len(variants_to_find),
-                'Fehlerquote [wie viele der neu gefundenen Varianten sind falsch] (aug)': len(
+                'Fehlerquote [wie viele der neu gefundenen Varianten sind falsch] (aug)': 0.0 if len(variants_augmented_log_novel) == 0 else len(
                     variants_augmented_log_novel_and_invalid) / len(variants_augmented_log_novel),
             }
 
