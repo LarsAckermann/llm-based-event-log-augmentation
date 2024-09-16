@@ -9,6 +9,7 @@ from utils.viz import PlotExporter
 
 OVERALL_RESULT_METRIC = 'F1 Score (Bestandsdaten + aug)'
 
+
 class TraceVariantsEvaluation(BaseEvaluationPipelineStep):
 
     def __init__(self,
@@ -104,15 +105,16 @@ class TraceVariantsEvaluation(BaseEvaluationPipelineStep):
                 'F1 Score (Bestandsdaten)': self.calculate_f1_score(
                     precision=len(variants_scarce_log_valid) / len(variants_scarce_log),
                     recall=len(variants_scarce_log_valid) / len(variants_full_event_log)
-                    ),
+                ),
                 'F1 Score (Bestandsdaten + aug)': self.calculate_f1_score(
                     precision=len(variants_augmented_log_valid) / len(variants_augmented_log),
                     recall=len(variants_augmented_log_valid) / len(variants_full_event_log)
-                    ),
+                ),
                 'Gefunden [wie viel Prozent der zu findenden Varianten wurden gefunden]': len(
                     variants_augmented_log_novel_and_valid) / len(variants_to_find),
-                'Fehlerquote [wie viele der neu gefundenen Varianten sind falsch] (aug)': 0.0 if len(variants_augmented_log_novel) == 0 else len(
-                    variants_augmented_log_novel_and_invalid) / len(variants_augmented_log_novel),
+                'Fehlerquote [wie viele der neu gefundenen Varianten sind falsch] (aug)': 0.0 if len(
+                    variants_augmented_log_novel) == 0 else len(
+                    variants_augmented_log_novel_and_invalid) / len(variants_augmented_log_novel)
             }
 
             self.new_variants[aug_factor] = [v for v in variants_augmented_log_novel_and_valid]

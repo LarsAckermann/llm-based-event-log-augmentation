@@ -20,7 +20,8 @@ from pm4py.objects.bpmn.obj import BPMN
 
 class Evaluation(BasePipelineStep):
     def __init__(self, evaluations_dir: str, augmentation_factors: typing.List[float],
-                 evaluation_steps: typing.List[str], metric: AbstractDataMetric, console_only=True, process_model: BPMN=None):
+                 evaluation_steps: typing.List[str], metric: AbstractDataMetric, console_only=True,
+                 process_model: BPMN = None):
         self._evaluations_dir = evaluations_dir
         self._augmentation_factors = [str(aug_factor) for aug_factor in augmentation_factors]
         self._evaluation_steps = evaluation_steps
@@ -36,10 +37,10 @@ class Evaluation(BasePipelineStep):
 
         if 'ConformanceEvaluation' in self._evaluation_steps:
             self._steps.append(ConformanceEvaluation(context.get_full_event_log(),
-                                               context.get_unaugmented_scarce_data(),
-                                               train_aug,
-                                               self._augmentation_factors,
-                                               self._process_model))
+                                                     context.get_unaugmented_scarce_data(),
+                                                     train_aug,
+                                                     self._augmentation_factors,
+                                                     self._process_model))
         if 'SyntacticalEvaluation' in self._evaluation_steps:
             self._steps.append(
                 SyntacticalEvaluation(context.get_full_event_log(),
@@ -54,9 +55,9 @@ class Evaluation(BasePipelineStep):
                                                  self._augmentation_factors))
         if 'TimeFeatureEvaluation' in self._evaluation_steps:
             self._steps.append(DurationEvaluation(context.get_full_event_log(),
-                                            context.get_unaugmented_scarce_data(),
-                                            train_aug,
-                                            self._augmentation_factors))
+                                                  context.get_unaugmented_scarce_data(),
+                                                  train_aug,
+                                                  self._augmentation_factors))
         if 'EventLogCharacteristicEvaluation' in self._evaluation_steps:
             self._steps.append(
                 EventLogCharacteristicEvaluation(context.get_full_event_log(),
@@ -65,9 +66,9 @@ class Evaluation(BasePipelineStep):
                                                  self._augmentation_factors))
         if 'TraceVariantsEvaluation' in self._evaluation_steps:
             self._steps.append(TraceVariantsEvaluation(context.get_full_event_log(),
-                                                 context.get_unaugmented_scarce_data(),
-                                                 train_aug,
-                                                 self._augmentation_factors))
+                                                       context.get_unaugmented_scarce_data(),
+                                                       train_aug,
+                                                       self._augmentation_factors))
         if 'GenericEvaluation' in self._evaluation_steps:
             self._steps.append(GenericEvaluation(context.get_full_event_log(),
                                                  context.get_unaugmented_scarce_data(),
@@ -86,10 +87,18 @@ class Evaluation(BasePipelineStep):
         return train_aug
 
     def get_logging_content(self) -> typing.Dict | typing.List | str:
-        return {
+        logging_content = {
             'evaluation_steps': self._evaluation_steps,
             'augmentation_factors': self._augmentation_factors
         }
+        generic_measurement = None
+        for measurement in self.get_steps():
+            if GenericEvaluation.get_name() == measurement.get_name():
+                generic_measurement = measurement
+        if generic_measurement is not None:
+            assert isinstance(generic_measurement, GenericEvaluation)
+            logging_content['generic_eval_metric'] = generic_measurement.metric.get_name()
+        return logging_content
 
     def get_steps(self) -> typing.List[BaseEvaluationPipelineStep]:
         return self._steps
