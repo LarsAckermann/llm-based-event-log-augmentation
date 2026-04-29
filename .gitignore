@@ -1,4 +1,5 @@
 # custom files and folders to ignore
+test.py
 api_key.py
 data/logs/reallife
 data/logs/trial
