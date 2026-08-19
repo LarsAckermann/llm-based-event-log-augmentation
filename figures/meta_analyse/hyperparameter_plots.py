@@ -109,26 +109,42 @@ def get_prediction_ranking_for_event_log(event_log_result_dir: str, llms_to_rank
     return result_df
 
 
+
 def plot_history_effect(data_df: pd.DataFrame, output_dir: str):
-    data_df.replace({'history': {True: 'Yes', False: 'No'}}, inplace=True)
-    data_df.replace({'event_log': {'Form_Process': 'Form management',
-                                   'Helpdesk': 'Helpdesk',
-                                   'Sepsis': 'Sepsis',
-                                   'Order_to_Cash_Process': 'Order to cash'}}, inplace=True)
+    # Kopie erstellen, um Originaldaten nicht zu verändern
+    df = data_df.copy()
 
-    min_values = data_df.groupby(['event_log', 'history'])['relative_gain'].min()
-    max_values = data_df.groupby(['event_log', 'history'])['relative_gain'].max()
+    # Werte ersetzen für bessere Lesbarkeit
+    df.replace({'history': {True: 'Ja', False: 'Nein'}}, inplace=True)
+    df.replace({'event_log': {
+        'Form_Process': 'Form-Management',
+        'Helpdesk': 'Helpdesk',
+        'Sepsis': 'Sepsis',
+        'Order_to_Cash_Process': 'Order-to-Cash'
+    }}, inplace=True)
 
+    # Gruppieren nach event_log und history
+    min_values = df.groupby(['event_log', 'history'])['relative_gain'].min()
+    max_values = df.groupby(['event_log', 'history'])['relative_gain'].max()
+
+    # Mittelwerte zur Zuordnung der Balken extrahieren
+    bars_data = df.groupby(['event_log', 'history'])['relative_gain'].mean().reset_index()
+
+    # Plot erstellen
     sns.set_theme()
-    # Erstellen Sie den Plot ohne Fehlerbalken
-    ax = sns.barplot(data=data_df, x='event_log', y='relative_gain', hue='history', palette='viridis', errorbar=None)
+    ax = sns.barplot(data=bars_data, x='event_log', y='relative_gain', hue='history', errorbar=None)
 
-    # Manuell Min-Max-Fehlerbalken hinzufügen
+    # Fehlerbalken manuell hinzufügen
     for i, bar in enumerate(ax.patches):
-        event_log = data_df['event_log'].unique()[i // 2]  # Zugriff auf die richtige 'event_log'-Gruppe
-        history = 'Yes' if i % 2 == 0 else 'No'  # Zugriff auf die richtige 'history'-Gruppe
-        min_val = min_values[(event_log, history)]
-        max_val = max_values[(event_log, history)]
+        row = bars_data.iloc[i]
+        event_log = row['event_log']
+        history = row['history']
+
+        try:
+            min_val = min_values.loc[(event_log, history)]
+            max_val = max_values.loc[(event_log, history)]
+        except KeyError:
+            continue  # Kombination existiert nicht, Fehlerbalken überspringen
 
         ax.errorbar(x=bar.get_x() + bar.get_width() / 2,
                     y=bar.get_height(),
@@ -137,31 +153,32 @@ def plot_history_effect(data_df: pd.DataFrame, output_dir: str):
                     color='black',
                     capsize=5)
 
-    ax.set_xlabel('', fontsize=14)
-    ax.set_ylabel('Relative Macro F1-Score Gain', fontsize=14)
+    # Achsenbeschriftungen
+    ax.set_xlabel('Ereignisprotokoll', fontsize=13)
+    ax.set_ylabel('Relativer Macro-F1-Score-Zuwachs', fontsize=13)
+    ax.tick_params(axis='x', labelsize=10)
+    ax.tick_params(axis='y', labelsize=10)
 
-    ax.tick_params(axis='x', labelsize=14)
-    ax.tick_params(axis='y', labelsize=14)
-
-    plt.legend(
-        title='History',
+    # Legende anpassen
+    legend = ax.legend(
+        title='Einbezug der Historie',
         frameon=False,
-        fontsize=12
+        fontsize=10,
+        title_fontsize=11
     )
+    legend.get_title().set_weight('bold')
 
+    # Layout & Speichern
     plt.tight_layout()
-    plt.savefig(os.path.join(output_dir, 'effect_history.pdf'),
-                format='pdf', bbox_inches='tight')
-
+    plt.savefig(os.path.join(output_dir, 'effect_history.pdf'), format='pdf', bbox_inches='tight')
     plt.show()
 
-
 def plot_augmentation_factor(data_df: pd.DataFrame, output_dir: str):
-    data_df.replace({'history': {True: 'Yes', False: 'No'}}, inplace=True)
-    data_df.replace({'event_log': {'Form_Process': 'Form management',
+    data_df.replace({'history': {True: 'Ja', False: 'Nein'}}, inplace=True)
+    data_df.replace({'event_log': {'Form_Process': 'Form-Management',
                                              'Helpdesk': 'Helpdesk',
                                              'Sepsis': 'Sepsis',
-                                             'Order_to_Cash_Process': 'Order to cash'}}, inplace=True)
+                                             'Order_to_Cash_Process': 'Order-to-Cash'}}, inplace=True)
     sns.set_theme()
 
     def scatter_with_reg(data, x, y, hue, palette, **kwargs):
@@ -175,7 +192,7 @@ def plot_augmentation_factor(data_df: pd.DataFrame, output_dir: str):
                 data=data[data[hue] == hue_value], x=x, y=y,
                 scatter=False, truncate=False, order=2,
                 color=color,
-                label=f"Regression fit for history {hue_value}",
+                label=f"Regressionslinie für Einbeziehen der Historie {hue_value}",
                 ax=ax,
                 x_bins=(1.0, 2.0, 0.25)
             )
@@ -185,12 +202,12 @@ def plot_augmentation_factor(data_df: pd.DataFrame, output_dir: str):
 
     # Achsenbeschriftungen für den gesamten FacetGrid anpassen
     for ax in g.axes.flat:
-        ax.set_xlabel('Augmentation Factor', fontsize=14)
-        ax.set_ylabel('Relative Macro F1-Score Gain', fontsize=14)
-        ax.tick_params(axis='x', labelsize=14)
-        ax.tick_params(axis='y', labelsize=14)
+        ax.set_xlabel('Augmentierungsfaktor', fontsize=13)
+        ax.set_ylabel('Relativer Macro-F1-Score-Zuwachs', fontsize=13)
+        ax.tick_params(axis='x', labelsize=10)
+        ax.tick_params(axis='y', labelsize=10)
 
-    g.set_titles('{col_name}', size=14)
+    g.set_titles('{col_name}', size=15)
 
     plt.tight_layout()
     plt.subplots_adjust(bottom=0.2)  # Platz für die Legende unten lassen
@@ -198,13 +215,13 @@ def plot_augmentation_factor(data_df: pd.DataFrame, output_dir: str):
 
     plt.legend(
         bbox_to_anchor=(0, -0.5),
-        title_fontsize=12,
+        title_fontsize=11,
         loc='lower center',
         borderaxespad=0,
-        title='History',
+        title=r'$\bf{Einbezug\ der\ Historie}$',
         frameon=False,
         ncol=2,
-        fontsize=12  # Schriftgröße der Legende ändern
+        fontsize=10  # Schriftgröße der Legende ändern
     )
 
     plt.savefig(os.path.join(output_dir, 'effect_augmentation_factor.pdf'),
@@ -214,11 +231,11 @@ def plot_augmentation_factor(data_df: pd.DataFrame, output_dir: str):
 
 def plot_temperature(data_df: pd.DataFrame, output_dir: str):
     processed_data_df = rescale_temperature_for_claude(data_df)
-    processed_data_df.replace({'history': {True: 'Yes', False: 'No'}}, inplace=True)
-    processed_data_df.replace({'event_log': {'Form_Process': 'Form management',
+    processed_data_df.replace({'history': {True: 'Ja', False: 'Nein'}}, inplace=True)
+    processed_data_df.replace({'event_log': {'Form_Process': 'Form-Management',
                                              'Helpdesk': 'Helpdesk',
                                              'Sepsis': 'Sepsis',
-                                             'Order_to_Cash_Process': 'Order to cash'}}, inplace=True)
+                                             'Order_to_Cash_Process': 'Order-to-Cash'}}, inplace=True)
     sns.set_theme()
 
     def scatter_with_reg(data, x, y, hue, palette, **kwargs):
@@ -232,7 +249,7 @@ def plot_temperature(data_df: pd.DataFrame, output_dir: str):
                 data=data[data[hue] == hue_value], x=x, y=y,
                 scatter=False, truncate=False, order=2,
                 color=color,
-                label=f"Regression fit for history {hue_value}",
+                label=f"Regressionslinie für Einbeziehen der Historie  {hue_value}",
                 ax=ax,
                 x_bins=(0.0, 2.0, 0.7)
             )
@@ -242,13 +259,13 @@ def plot_temperature(data_df: pd.DataFrame, output_dir: str):
 
     # Achsenbeschriftungen für den gesamten FacetGrid anpassen
     for ax in g.axes.flat:
-        ax.set_xlabel('Temperature', fontsize=14)
-        ax.set_ylabel('Relative Macro F1-Score Gain', fontsize=14)
-        ax.tick_params(axis='x', labelsize=14)
-        ax.tick_params(axis='y', labelsize=14)
+        ax.set_xlabel('Temperatur', fontsize=13)
+        ax.set_ylabel('Relativer Macro-F1-Score-Zuwachs', fontsize=13)
+        ax.tick_params(axis='x', labelsize=10)
+        ax.tick_params(axis='y', labelsize=10)
 
 
-    g.set_titles('{col_name}', size=14)
+    g.set_titles('{col_name}', size=15)
 
     plt.tight_layout()
     plt.subplots_adjust(bottom=0.2)  # Platz für die Legende unten lassen
@@ -256,13 +273,13 @@ def plot_temperature(data_df: pd.DataFrame, output_dir: str):
 
     plt.legend(
         bbox_to_anchor=(0, -0.5),
-        title_fontsize=12,
+        title_fontsize=11,
         loc='lower center',
         borderaxespad=0,
-        title='History',
+        title=r'$\bf{Einbezug\ der\ Historie}$',
         frameon=False,
         ncol=2,
-        fontsize=12  # Schriftgröße der Legende ändern
+        fontsize=10  # Schriftgröße der Legende ändern
     )
 
     plt.savefig(os.path.join(output_dir, 'effect_temperature.pdf'),
@@ -288,9 +305,10 @@ if __name__ == '__main__':
     event_logs = ['Form_Process', 'Helpdesk', 'Order_to_Cash_Process', 'Sepsis']
 
     readed_results_df = pd.read_csv(os.path.join(output_dir, 'all_results_black_box.csv'), encoding='utf-8', sep='\t')
+    plot_history_effect(readed_results_df, output_dir=output_dir)
     plot_temperature(readed_results_df, output_dir=output_dir)
     plot_augmentation_factor(readed_results_df, output_dir=output_dir)
-    plot_history_effect(readed_results_df, output_dir=output_dir)
+    exit(-1)
 
     exit(-1)
 

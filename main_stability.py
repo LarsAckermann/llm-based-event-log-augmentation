@@ -82,10 +82,10 @@ def optuna_best_intrinsic_evaluation(event_log: str, event_log_dir: str, exclude
 
 def stability_only_best(result_file_path: str, excluded_llms: typing.List[str], excluded_logs: typing.List[str]):
     event_log_names = {
-        'Form Process': 'Form management',
+        'Form Process': 'Form-Management',
         'Helpdesk': 'Helpdesk',
         'Sepsis': 'Sepsis',
-        'Order to Cash Process': 'Order to cash'
+        'Order to Cash Process': 'Order-to-Cash'
     }
 
     with open(result_file_path, 'r', encoding='utf8') as log:
@@ -104,6 +104,15 @@ def stability_only_best(result_file_path: str, excluded_llms: typing.List[str], 
     plot_df['failure_ratio'] = plot_df['failures'] / (plot_df['successful'] + plot_df['failures'])
 
     plot_df.replace({"Event Log": event_log_names}, inplace=True)
+    llm_rename_map = {
+        'Claude': 'Claude',
+        'GPT-4': 'GPT-4',
+        'GPT-4o': 'GPT-4o',
+        'Qwen': 'Qwen',
+        'Llama-3.1_405B': 'Llama 3.1'
+    }
+
+    plot_df['LLM'] = plot_df['LLM'].replace(llm_rename_map)
 
     sns.set_theme()
 
@@ -112,7 +121,12 @@ def stability_only_best(result_file_path: str, excluded_llms: typing.List[str], 
 
     # Creating the heatmap again
     plt.figure(figsize=(10, 6))
-    sns.heatmap(heatmap_data, annot=True, cmap="RdYlGn", cbar=True, vmin=0, vmax=1)
+    ax = sns.heatmap(heatmap_data, annot=True, cmap="RdYlGn", cbar=True, vmin=0, vmax=1)
+    ax.set_xlabel("Ereignisprotokoll", fontsize=13)
+    ax.set_ylabel("Großes Sprachmodell", fontsize=13)
+
+    ax.tick_params(axis='x', labelsize=10)
+    ax.tick_params(axis='y', labelsize=10)
     plt.tight_layout()
     plt.savefig(r'D:\success_ratio.pdf')
     plt.show()
@@ -139,6 +153,10 @@ def optuna_best_intrinsic_table(result_dir: str):
 
 
 if __name__ == '__main__':
+    stability_only_best(r'D:\failures.json', ['Yi-Large'], excluded_logs=['old'])
+    exit(-1)
+
+
     optuna_best_intrinsic_table(r'D:\LLM_Experiments\optuna_best')
     exit(-1)
 
@@ -163,4 +181,3 @@ if __name__ == '__main__':
 
 
 
-    #stability_only_best(r'D:\failures.json', ['Yi-Large'], excluded_logs=['old'])

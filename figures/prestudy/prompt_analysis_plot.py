@@ -129,8 +129,14 @@ def plot_results_prediction_metrics(event_logs: typing.List[str], event_log_dirs
         'XGBoost': 'XGB'
     }
 
+    EVENT_LOG = {
+        'Form management': 'Form-Management',
+        'Helpdesk': 'Helpdesk'
+    }
+
     plot_df.replace({'ablation': ABLATION_NAMES}, inplace=True)
     plot_df.replace({'approach': APPROACH_NAMES}, inplace=True)
+    plot_df.replace({'event_log': EVENT_LOG}, inplace=True)
 
     min_max_df = plot_df.groupby(['ablation', 'event_log', 'approach']).agg(min_value=('value', 'min'),
                                                                             max_value=('value', 'max'),
@@ -152,14 +158,15 @@ def plot_results_prediction_metrics(event_logs: typing.List[str], event_log_dirs
 
         # Achsenbeschriftungen anpassen
         ax.set_xlabel('', fontsize=16)
-        ax.set_ylabel('Relative Macro F1-Score Gain', fontsize=16)
+        ax.set_ylabel('Relativer Macro-F1-Score-Zuwachs', fontsize=16)
 
         # Schriftgröße der Achsenwerte anpassen
         ax.tick_params(axis='x', labelsize=16)
         ax.tick_params(axis='y', labelsize=16)
 
     sns.set_theme()
-    g = sns.FacetGrid(min_max_df, col='approach', col_wrap=4, height=4)
+    min_max_df = min_max_df.rename(columns={'approach': 'Ansatz'})
+    g = sns.FacetGrid(min_max_df, col='Ansatz', col_wrap=4, height=4)
     g.map_dataframe(custom_barplot)
 
     g.set_titles(size=16)
